@@ -122,7 +122,9 @@ jobs:
       # Chinese values, and placeholders match the key. The few strings that
       # quote Chinese on purpose are allowlisted in the script.
       - name: English strings
-        run: python3 scripts/check-en-strings.py
+        run: |
+          python3 scripts/check-en-strings.py
+          python3 scripts/check-time-insights-strings.py
 
   # Decides whether the macOS job runs. The repository variable CI_MACOS
   # (Settings > Secrets and variables > Actions > Variables) picks the mode:
@@ -332,6 +334,7 @@ jobs:
         shell: bash
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CI_RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           dir=$(xcodebuild -project Docket.xcodeproj -scheme Docket -configuration Debug -showBuildSettings 2>/dev/null \
@@ -340,6 +343,8 @@ jobs:
           test -d "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
           mkdir -p dist
+          python3 scripts/write-time-insights-build-info.py --app "$app" --output dist/BUILD-INFO.json
+          cp docs/time-insights-testing.txt dist/TESTING.txt
           zipname="Dockling-TimeInsights-Test-${HEAD_SHA:0:8}.zip"
           # .app 必须用 ditto，不可用 zip -r（会损坏符号链接及可执行权限）。
           ditto -c -k --keepParent "$app" "dist/$zipname"

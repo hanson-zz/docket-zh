@@ -323,6 +323,12 @@ final class TimeInsightsTracker {
         return snapshot
     }
 
+    func historyDays() -> [TimeInsightsHistoryDay]? {
+        guard storageProblem == nil, let database, var sessions = try? database.allSessions() else { return nil }
+        if let live = recorder.provisional(now: .now) { sessions.append(live) }
+        return TimeInsightsHistory.make(sessions)
+    }
+
     /// 基础 CSV（免费）：时间、App、分类和来源，不含窗口标题和域名。
     func exportCSV(to url: URL) throws {
         var sessions = (try database?.allSessions()) ?? []

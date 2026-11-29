@@ -76308,6 +76308,468 @@
           }
         }
       }
+    },
+    "时间洞察 · 完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Insights · Full Statistics"
+          }
+        }
+      }
+    },
+    "日统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily"
+          }
+        }
+      }
+    },
+    "周统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
+          }
+        }
+      }
+    },
+    "月统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        }
+      }
+    },
+    "暂无活动记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity recorded"
+          }
+        }
+      }
+    },
+    "本机数据不可用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local data is unavailable"
+          }
+        }
+      }
+    },
+    "本机活动统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local activity statistics"
+          }
+        }
+      }
+    },
+    "上一期" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous period"
+          }
+        }
+      }
+    },
+    "下一期" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next period"
+          }
+        }
+      }
+    },
+    "本机记录暂时无法读取，请检查隐私与数据设置。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local records cannot be read right now. Check privacy and data settings."
+          }
+        }
+      }
+    },
+    "有效活跃" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active time"
+          }
+        }
+      }
+    },
+    "已分类工作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classified work"
+          }
+        }
+      }
+    },
+    "这一天没有有效活跃记录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active time recorded for this day."
+          }
+        }
+      }
+    },
+    "常用应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most-used apps"
+          }
+        }
+      }
+    },
+    "每日活动分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily activity distribution"
+          }
+        }
+      }
+    },
+    "这一段时间没有有效活跃记录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active time recorded for this period."
+          }
+        }
+      }
+    },
+    "查看该应用的活动分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View this app's activity distribution"
+          }
+        }
+      }
+    },
+    "该应用的 24 小时分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app's 24-hour distribution"
+          }
+        }
+      }
+    },
+    "该应用的每日活动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app's daily activity"
+          }
+        }
+      }
+    },
+    "最近活动片段 · Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent activity segments · Pro"
+          }
+        }
+      }
+    },
+    "这一段时间没有活动片段。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity segments for this period."
+          }
+        }
+      }
+    },
+    "周、月趋势属于码头 Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly and monthly trends require Dockling Pro"
+          }
+        }
+      }
+    },
+    "免费版仍可查看今日应用使用时间。解锁 Pro 后可查看真实的每周、每月分类和应用趋势。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free version still shows daily app usage. Unlock Pro for weekly and monthly category and app trends."
+          }
+        }
+      }
+    },
+    "了解码头 Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore Dockling Pro"
+          }
+        }
+      }
+    },
+    "当前应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current app"
+          }
+        }
+      }
+    },
+    "今日时间分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's time distribution"
+          }
+        }
+      }
+    },
+    "常用应用 Top 5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top 5 apps"
+          }
+        }
+      }
+    },
+    "活动时间轴（预览）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity timeline (preview)"
+          }
+        }
+      }
+    },
+    "按小时展示主要活动分类，详细记录请打开完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the main activity categories by hour. Open full statistics for details."
+          }
+        }
+      }
+    },
+    "打开完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open full statistics"
+          }
+        }
+      }
+    },
+    "查看日、周、月统计及应用详情；高级数据需 Pro 和单独授权。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View daily, weekly and monthly statistics and app details. Advanced data requires Pro and separate consent."
+          }
+        }
+      }
+    },
+    "数据仅保存在本机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data stays on this Mac"
+          }
+        }
+      }
+    },
+    "排除当前应用或打开隐私设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude the current app or open privacy settings"
+          }
+        }
+      }
+    },
+    "历史" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "分类规则" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category rules"
+          }
+        }
+      }
+    },
+    "无活跃应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active app"
+          }
+        }
+      }
+    },
+    "前台停留含 %@ 无操作时间；未分类不会计入工作。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreground time includes %@ without input; uncategorized time is not counted as work."
+          }
+        }
+      }
+    },
+    "每段时间都由本机活动记录计算。更细的窗口标题、网站域名和完整时间轴仍在开发中。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every duration is calculated from local activity records. Window titles, website domains and the full timeline are still in development."
+          }
+        }
+      }
+    },
+    "有效活跃 · 共 %@ 段" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active time · %@ segments"
+          }
+        }
+      }
+    },
+    "这里只显示应用级活动时长。网站域名、窗口标题和页面内容尚未接通。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only app activity durations are shown here. Website domains, window titles and page content are not connected yet."
+          }
+        }
+      }
+    },
+    "0 分" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 min"
+          }
+        }
+      }
+    },
+    "已分类工作占活跃时间 %@%%" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classified work accounts for %@%% of active time"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -32,6 +32,7 @@ struct TimeInsightsDetail: View {
                 heroCards(day)
                 currentActivity
                 distribution(day)
+                hourlyActivity(day)
                 topApps(day)
                 activityPreview(day)
                 actions
@@ -133,15 +134,15 @@ struct TimeInsightsDetail: View {
                 Text(tr("今日活跃"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.panelSecondary)
-                Text(TimeInsightsFormat.compactDuration(day.active))
+                Text(TimeInsightsFormat.compactDuration(day.active, narrow: contentWidth < 400))
                     .font(.system(size: 21, weight: .bold, design: .rounded))
                     .foregroundStyle(.panelPrimary)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.65)
                 if let change {
                     Text(tr("较昨日 \(TimeInsightsStats.changeText(change))"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(.panelTertiary)
                         .lineLimit(1)
                 }
@@ -166,13 +167,13 @@ struct TimeInsightsDetail: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.panelSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(TimeInsightsFormat.compactDuration(day.work))
+                    .minimumScaleFactor(1)
+                Text(TimeInsightsFormat.compactDuration(day.work, narrow: contentWidth < 400))
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundStyle(.panelPrimary)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ZStack {
@@ -184,7 +185,7 @@ struct TimeInsightsDetail: View {
                             style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text("\(percentage)%")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(.panelPrimary)
                     .monospacedDigit()
             }
@@ -216,7 +217,7 @@ struct TimeInsightsDetail: View {
             } else {
                 Image(systemName: tracker.status.symbol)
                     .foregroundStyle(.panelSecondary)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                 Text(tracker.status.shortTitle)
                     .foregroundStyle(.panelSecondary)
                     .font(.system(size: 13))
@@ -264,6 +265,16 @@ struct TimeInsightsDetail: View {
         }
     }
 
+    private func hourlyActivity(_ day: TimeInsightsDay) -> some View {
+        TimeInsightsCard(title: tr("24 小时活动分布")) {
+            if day.active <= 0 {
+                TimeInsightsEmptyNote(text: emptyText, symbol: "chart.bar")
+            } else {
+                TimeInsightsHourChart(slices: TimeInsightsChart.byCategory(day), height: 150)
+            }
+        }
+    }
+
     private var emptyText: String {
         switch tracker.status {
         case .paused: tr("已暂停记录，今天还没有数据。")
@@ -272,12 +283,12 @@ struct TimeInsightsDetail: View {
         }
     }
 
-    // MARK: 常用应用 Top 3
+    // MARK: 常用应用 Top 5
 
     private func topApps(_ day: TimeInsightsDay) -> some View {
-        let top = day.top(3)
+        let top = day.top(5)
         let leader = top.first?.active ?? 0
-        return TimeInsightsCard(title: tr("常用应用 Top 3")) {
+        return TimeInsightsCard(title: tr("常用应用 Top 5")) {
             if top.isEmpty {
                 TimeInsightsEmptyNote(text: tr("还没有应用记录。"), symbol: "app.dashed")
             } else {
@@ -303,7 +314,7 @@ struct TimeInsightsDetail: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Text(usage.category.title)
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(.panelSecondary)
                             .lineLimit(1)
                     }
@@ -342,7 +353,7 @@ struct TimeInsightsDetail: View {
                         Spacer()
                         Text("24:00")
                     }
-                    .font(.system(size: 11))
+                    .font(.system(size: 13))
                     .foregroundStyle(.panelTertiary)
                     HStack(spacing: 2) {
                         ForEach(0..<24, id: \.self) { hour in
@@ -353,7 +364,7 @@ struct TimeInsightsDetail: View {
                     }
                     .frame(height: 10)
                     Text(tr("按小时展示主要活动分类，详细记录请打开完整统计"))
-                        .font(.system(size: 11))
+                        .font(.system(size: 13))
                         .foregroundStyle(.panelTertiary)
                         .lineLimit(2)
                 }
@@ -408,7 +419,7 @@ struct TimeInsightsDetail: View {
                     Text(tr("隐私与设置…"))
                         .font(.system(size: 13))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                        .minimumScaleFactor(1)
                 }
                 .foregroundStyle(.panelSecondary)
                 .padding(.horizontal, 10)
@@ -424,10 +435,10 @@ struct TimeInsightsDetail: View {
     private var privacyFooter: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.shield")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(.panelTertiary)
             Text(tr("数据仅保存在本机"))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(.panelTertiary)
             Spacer(minLength: 4)
             if let app = tracker.lastOtherApp, !tracker.settings.isExcluded(app.bundleID),
