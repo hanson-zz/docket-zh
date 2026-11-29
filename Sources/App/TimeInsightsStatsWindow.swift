@@ -54,6 +54,7 @@ struct TimeInsightsStatsView: View {
 
     var body: some View {
         let _ = tracker.today
+        let _ = tracker.historyRevision
         NavigationSplitView {
             List {
                 ForEach(TimeInsightsStatsTab.allCases) { item in
@@ -122,21 +123,18 @@ struct TimeInsightsStatsView: View {
     }
 
     private var rulesPage: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(tr("分类规则")).font(.system(size: 24, weight: .bold))
-            TimeInsightsEmptyNote(text: tr("开发中"), symbol: "hammer")
-            Button(tr("隐私与设置…")) { tracker.openSettings() }
-            Spacer()
+        Form {
+            TimeInsightsRulesEditor()
         }
+        .formStyle(.grouped)
         .font(.system(size: 13))
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var statisticsContent: some View {
         // 观察每日真实记录，让窗口在采集或暂停时更新，不依赖演示数据。
         let _ = tracker.today
+        let _ = tracker.historyRevision
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
                 TimeInsightsBrandIcon().frame(width: 42, height: 42)
@@ -469,7 +467,7 @@ struct TimeInsightsStatsView: View {
                     // 不读取窗口标题、域名或其他敏感内容；完整跨应用时间轴仍待接通。
                     if unlocked {
                         let rows = TimeInsightsActivityDetail.recentSessions(
-                            sessions, bundleID: usage.bundleID, interval: interval
+                            sessions, bundleID: usage.bundleID, interval: interval, includeTitles: unlocked && tracker.settings.windowTitlesOptIn && tracker.accessibilityTrusted
                         )
                         TimeInsightsCard(title: tr("最近活动片段 · Pro")) {
                             if rows.isEmpty {
@@ -487,9 +485,17 @@ struct TimeInsightsStatsView: View {
                                                     + row.end.formatted(.dateTime.month().day().hour().minute()))
                                                     .font(.system(size: 13, weight: .medium))
                                                     .foregroundStyle(.panelPrimary)
-                                                Text(row.classification.title)
-                                                    .font(.system(size: 13))
-                                                    .foregroundStyle(.panelSecondary)
+                                                if let windowTitle = row.windowTitle {
+                                                    Text(verbatim: windowTitle)
+                                                        .font(.system(size: 13))
+                                                        .foregroundStyle(.panelSecondary)
+                                                        .lineLimit(2)
+                                                        .truncationMode(.middle)
+                                                } else {
+                                                    Text(row.classification.title)
+                                                        .font(.system(size: 13))
+                                                        .foregroundStyle(.panelSecondary)
+                                                }
                                             }
                                             Spacer(minLength: 4)
                                             Text(TimeInsightsFormat.compactDuration(row.duration))
@@ -508,7 +514,7 @@ struct TimeInsightsStatsView: View {
                                           symbol: "exclamationmark.triangle")
                 }
 
-                Text(tr("这里只显示应用级活动时长。网站域名、窗口标题和页面内容尚未接通。"))
+                Text(tr("窗口标题需独立授权；浏览器及敏感应用默认不记，关闭授权后隐藏历史标题。网站统计在后续阶段接入。"))
                     .font(.system(size: 13))
                     .foregroundStyle(.panelSecondary)
             }

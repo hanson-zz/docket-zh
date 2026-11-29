@@ -19,13 +19,17 @@ struct TimeInsightsSettingsPane: View {
     private var unlocked: Bool { licenseUnlocked || supporter }
 
     @State private var confirmingClear = false
+    @State private var confirmingTitleClear = false
     @State private var message: String? = nil
+    @State private var permissionChecks = 0
 
     var body: some View {
         Form {
             basicSection
             excludedSection
             advancedSection
+            titleExclusionsSection
+            TimeInsightsRulesEditor()
             privacySection
         }
         .formStyle(.grouped)
@@ -97,9 +101,33 @@ struct TimeInsightsSettingsPane: View {
                        isOn: tracker.settings.windowTitlesOptIn) { on in
                 tracker.update { $0.windowTitlesOptIn = on }
             }
+            if unlocked && tracker.settings.windowTitlesOptIn {
+                let _ = permissionChecks
+                HStack(spacing: 8) {
+                    Image(systemName: tracker.accessibilityTrusted ? "checkmark.shield" : "lock.shield")
+                        .foregroundStyle(tracker.accessibilityTrusted ? Color.green : Color.secondary)
+                    Text(tracker.accessibilityTrusted
+                         ? tr("辅助功能已授权，非敏感 App 的标题可以记录")
+                         : tr("尚未获得 macOS 辅助功能权限，不会读取任何窗口标题"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 6)
+                    if !tracker.accessibilityTrusted {
+                        Button(tr("申请授权…")) {
+                            NativeTimeInsightsWindowTitleSource.requestAccessibilityPermission()
+                            permissionChecks += 1
+                        }
+                    }
+                    Button(tr("检查状态")) { permissionChecks += 1; tracker.refreshTitlePermissions() }
+                        .buttonStyle(.borderless)
+                }
+                Text(tr("浏览器、邮件、聊天、金融及系统安全窗口默认不采集标题；标题会先隐藏邮箱和长数字。"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            }
             consentRow(.websites,
                        title: tr("网站域名统计"),
-                       detail: tr("在 Safari、Chrome、Edge 里只记当前标签页的域名，不记网址路径和查询内容，私密窗口不记。需要自动化权限。"),
+                       detail: tr("在 Safari、Chrome、Edge 里只记当前标签页的域名，不记网址路径和查询内容，私密窗口不记。需要浏览器扩展；扩展尚未接通，不会采集。"),
                        isOn: tracker.settings.websitesOptIn) { on in
                 tracker.update { $0.websitesOptIn = on }
             }
@@ -113,7 +141,7 @@ struct TimeInsightsSettingsPane: View {
                     Button(tr("解锁码头 Pro…")) { PaywallWindow.shared.show() }
                 }
             }
-            Text(tr("购买 Pro 不等于同意采集：每一项都要你在这里单独打开，默认关闭，随时可以关掉。关掉后不再采集，已记录的仍可查看、导出或清空。"))
+            Text(tr("购买 Pro 不等于同意采集：每一项都要单独打开，默认关闭。关闭授权后隐藏对应历史标题或域名，应用时长仍可查看、免费导出或清空。"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -151,6 +179,26 @@ struct TimeInsightsSettingsPane: View {
               : (!unlocked ? tr("解锁码头 Pro 后才能打开") : tr("单独授权，随时可以关掉")))
     }
 
+    private var titleExclusionsSection: some View {
+        Section {
+            ForEach(tracker.settings.titleExcludedBundleIDs, id: \.self) { id in
+                HStack {
+                    Text(verbatim: Self.displayName(id)).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button(tr("移除")) {
+                        tracker.update { $0.titleExcludedBundleIDs.removeAll { $0 == id } }
+                    }
+                }
+            }
+            Button(tr("排除应用标题…")) { pickApp(titlesOnly: true) }
+            Text(tr("只阻止这些应用的标题采集，不影响免费应用时长统计。隐私控制不需要 Pro。"))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        } header: {
+            Text(tr("标题采集排除"))
+        }
+    }
+
     // MARK: 隐私与数据（免费）
 
     private var privacySection: some View {
@@ -167,6 +215,13 @@ struct TimeInsightsSettingsPane: View {
                 Spacer()
                 Button(tr("清空数据…"), role: .destructive) { confirmingClear = true }
             }
+            Button(tr("清除已记录标题…"), role: .destructive) { confirmingTitleClear = true }
+                .confirmationDialog(tr("仅清除已记录标题？应用和时长保留，此操作不能撤销。"), isPresented: $confirmingTitleClear) {
+                    Button(tr("清除标题"), role: .destructive) {
+                        message = tracker.clearRecordedTitles() ? tr("已清除已记录标题。") : tr("清除失败，请稍后重试。")
+                    }
+                    Button(tr("取消"), role: .cancel) {}
+                }
             Text(tr("基础导出包括时间、应用和分类，免费。暂停、排除、清空也都免费。"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
@@ -226,7 +281,7 @@ struct TimeInsightsSettingsPane: View {
             .replacingOccurrences(of: ".app", with: "")
     }
 
-    private func pickApp() {
+    private func pickApp(titlesOnly: Bool = false) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
@@ -234,7 +289,11 @@ struct TimeInsightsSettingsPane: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
-            if let id = Bundle(url: url)?.bundleIdentifier { tracker.exclude(id) }
+            if let id = Bundle(url: url)?.bundleIdentifier {
+                if titlesOnly {
+                    tracker.update { if !$0.titleExcludedBundleIDs.contains(id) { $0.titleExcludedBundleIDs.append(id) } }
+                } else { tracker.exclude(id) }
+            }
         }
     }
 

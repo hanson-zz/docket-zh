@@ -76770,6 +76770,358 @@
           }
         }
       }
+    },
+    "窗口标题需独立授权；浏览器及敏感应用默认不记，关闭授权后隐藏历史标题。网站统计在后续阶段接入。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window titles require separate consent. Browsers and sensitive apps are excluded by default, and revoking consent hides historical titles. Website statistics arrive in a later phase."
+          }
+        }
+      }
+    },
+    "还没有自定义分类规则。未匹配的应用依然保持未分类。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No custom category rules yet. Unmatched apps remain uncategorized."
+          }
+        }
+      }
+    },
+    "匹配方式" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match by"
+          }
+        }
+      }
+    },
+    "窗口标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window title"
+          }
+        }
+      }
+    },
+    "网站域名" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website domain"
+          }
+        }
+      }
+    },
+    "分类" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        }
+      }
+    },
+    "添加规则" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add rule"
+          }
+        }
+      }
+    },
+    "网站域名规则会保存在本机，但浏览器扩展接通前不会自动识别网站。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website domain rules are saved locally, but websites cannot be identified until the browser extension is connected."
+          }
+        }
+      }
+    },
+    "标题规则只有在你单独开启窗口标题采集并授权辅助功能后才会匹配。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title rules apply only after you enable window title collection and grant Accessibility permission."
+          }
+        }
+      }
+    },
+    "按列表顺序优先匹配自定义规则，再使用内置分类。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom rules are matched in list order before built-in categories."
+          }
+        }
+      }
+    },
+    "自定义分类规则属于码头 Pro；移除规则始终免费，基础统计不受影响。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom category rules require Dockling Pro. Removing rules is always free, and basic statistics are unaffected."
+          }
+        }
+      }
+    },
+    "了解 Pro…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore Pro…"
+          }
+        }
+      }
+    },
+    "规则只改变统计分类，不修改已记录的活动时长。编辑后日、周、月统计会重新按规则计算。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules change categories, not recorded durations. Daily, weekly and monthly statistics are recalculated after edits."
+          }
+        }
+      }
+    },
+    "例如：设计稿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: Design draft"
+          }
+        }
+      }
+    },
+    "标题包含" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title contains"
+          }
+        }
+      }
+    },
+    "请输入有效的应用标识、关键词或域名。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid app identifier, keyword or domain."
+          }
+        }
+      }
+    },
+    "相同的匹配规则已经存在。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rule with the same match already exists."
+          }
+        }
+      }
+    },
+    "辅助功能已授权，非敏感 App 的标题可以记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission is granted. Titles from eligible apps can be recorded."
+          }
+        }
+      }
+    },
+    "尚未获得 macOS 辅助功能权限，不会读取任何窗口标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS Accessibility permission has not been granted. No window titles will be read."
+          }
+        }
+      }
+    },
+    "申请授权…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request permission…"
+          }
+        }
+      }
+    },
+    "检查状态" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check status"
+          }
+        }
+      }
+    },
+    "在 Safari、Chrome、Edge 里只记当前标签页的域名，不记网址路径和查询内容，私密窗口不记。需要浏览器扩展；扩展尚未接通，不会采集。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records only the current tab's domain in Safari, Chrome and Edge, excluding URL paths, queries and private windows. A browser extension is required; it is not connected in this phase, so no domains are collected."
+          }
+        }
+      }
+    },
+    "排除应用标题…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude app titles…"
+          }
+        }
+      }
+    },
+    "只阻止这些应用的标题采集，不影响免费应用时长统计。隐私控制不需要 Pro。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only stops title collection for these apps. Free app duration statistics are unaffected. Privacy controls do not require Pro."
+          }
+        }
+      }
+    },
+    "标题采集排除" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title collection exclusions"
+          }
+        }
+      }
+    },
+    "清除已记录标题…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded titles…"
+          }
+        }
+      }
+    },
+    "仅清除已记录标题？应用和时长保留，此操作不能撤销。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded titles only? Apps and durations are kept. This cannot be undone."
+          }
+        }
+      }
+    },
+    "清除标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear titles"
+          }
+        }
+      }
+    },
+    "已清除已记录标题。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded titles cleared."
+          }
+        }
+      }
+    },
+    "清除失败，请稍后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearing failed. Please try again later."
+          }
+        }
+      }
+    },
+    "浏览器、邮件、聊天、金融及系统安全窗口默认不采集标题；标题会先隐藏邮箱和长数字。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser, email, chat, finance and system security window titles are excluded by default. Email addresses and long numbers are redacted from other titles."
+          }
+        }
+      }
+    },
+    "购买 Pro 不等于同意采集：每一项都要单独打开，默认关闭。关闭授权后隐藏对应历史标题或域名，应用时长仍可查看、免费导出或清空。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying Pro does not grant collection consent. Each option is off by default and must be enabled separately. Revoking consent hides the corresponding historical titles or domains; app durations remain available to view, export or clear for free."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

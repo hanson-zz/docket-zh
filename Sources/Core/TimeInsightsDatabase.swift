@@ -182,6 +182,23 @@ public final class TimeInsightsDatabase {
         try run("DELETE FROM sessions WHERE bundle_id = ?") { bind($0, 1, bundleID) }
     }
 
+    /// 只清除标题和崩溃恢复快照，应用、时长和域名保持不变。
+    public func eraseRecordedTitles() throws {
+        let open = try loadOpen()
+        try exec("PRAGMA secure_delete = ON")
+        try transaction {
+            try exec("UPDATE sessions SET window_title = NULL")
+            if var open {
+                open.windowTitle = nil
+                try saveOpen(open)
+            } else {
+                try exec("DELETE FROM open_session")
+            }
+        }
+        try exec("VACUUM")
+        try? exec("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
     /// 清空全部记录和开着的那段，再压缩文件。
     public func deleteAll() throws {
         try transaction {
