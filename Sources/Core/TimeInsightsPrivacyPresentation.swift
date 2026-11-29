@@ -14,3 +14,12 @@ public enum TimeInsightsHistoryPrivacy {
         }
     }
 }
+
+/// 网站专用高频检查只服务于已授权、正在记录的前台浏览器。
+public enum TimeInsightsBrowserWatchdogPolicy {
+    public static func runs(enabled: Bool, placed: Bool, recording: Bool,
+                            browserBundleID: String?, foregroundBundleID: String?) -> Bool {
+        enabled && placed && recording && browserBundleID == foregroundBundleID
+            && TimeInsightsBrowserSamplePolicy.chromiumBrowsers.contains(browserBundleID ?? "")
+    }
+}

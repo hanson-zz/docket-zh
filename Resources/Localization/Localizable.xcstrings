@@ -1,6 +1,83 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "这个时段没有网站记录。请在隐私与设置中检查记录授权和扩展连接。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No website activity for this period. Check consent and the extension connection under Privacy and Settings."
+          }
+        }
+      }
+    },
+    "每段时间都由本机活动记录计算。完整时间轴仍在开发中。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totals use activity recorded on this Mac. The full timeline is in development."
+          }
+        }
+      }
+    },
+    "扩展缺少权限。仅记录应用。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension needs permission. App activity only."
+          }
+        }
+      }
+    },
+    "扩展已断开。仅记录应用。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension disconnected. App activity only."
+          }
+        }
+      }
+    },
+    "扩展未连接，请检查安装。仅记录应用。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension not connected. Check installation. App activity only."
+          }
+        }
+      }
+    },
+    "扩展已连接" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected"
+          }
+        }
+      }
+    },
+    "需要 Chrome 或 Edge 扩展。只记录符合条件的前台网站域名，跳过私密窗口和敏感页面。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires the Chrome or Edge extension. Records eligible foreground domains and skips private windows and sensitive pages."
+          }
+        }
+      }
+    },
     "\n\n\n---\n码头 %@ · macOS %@ · %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -77119,6 +77196,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buying Pro does not grant collection consent. Each option is off by default and must be enabled separately. Revoking consent hides the corresponding historical titles or domains; app durations remain available to view, export or clear for free."
+          }
+        }
+      }
+    },
+    "窗口标题与网站域名分别授权；浏览器及敏感应用默认不记标题。撤销对应授权后隐藏历史字段，可在设置中免费清除。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window titles and website domains require separate consent. Titles from browsers and sensitive apps are excluded by default. Revoking consent hides the corresponding historical fields; clearing them in Settings is free."
+          }
+        }
+      }
+    },
+    "网站统计未开启" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website statistics are off"
+          }
+        }
+      }
+    },
+    "放置时间洞察小组件后开始记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place the Time Insights widget to start recording"
+          }
+        }
+      }
+    },
+    "扩展已连接，等待此浏览器在前台" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; waiting for this browser to be foreground"
+          }
+        }
+      }
+    },
+    "扩展已连接，当前仅记录应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; currently recording app activity only"
+          }
+        }
+      }
+    },
+    "扩展已连接，正在统计前台网站" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; recording the foreground website"
+          }
+        }
+      }
+    },
+    "清除已记录域名…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded domains…"
+          }
+        }
+      }
+    },
+    "仅清除已记录域名？标题和应用时长保留，此操作不能撤销。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear only recorded domains? Titles and app durations will be kept. This cannot be undone."
+          }
+        }
+      }
+    },
+    "清除域名" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear domains"
+          }
+        }
+      }
+    },
+    "已清除已记录域名。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded domains cleared."
+          }
+        }
+      }
+    },
+    "网站助手尚未就绪，请检查安装，或退出其它码头版本后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The website helper is not ready. Check the installation, or quit other Dockling versions and retry."
+          }
+        }
+      }
+    },
+    "浏览器助手更新失败，请重新安装本机主机。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update the browser helper. Reinstall the native host."
           }
         }
       }
