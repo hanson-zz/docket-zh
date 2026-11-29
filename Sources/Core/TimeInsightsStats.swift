@@ -176,7 +176,8 @@ public enum TimeInsightsActivityDetail {
     /// 最近 `limit` 个有效活跃片段（不含无操作的前台停留）。默认不读取
     /// 窗口标题、域名，且在返回界面前清空这些敏感字段。
     public static func recentSessions(_ sessions: [ActivitySession], bundleID: String,
-                                      interval: DateInterval, limit: Int = 8) -> [ActivitySession] {
+                                      interval: DateInterval, limit: Int = 8,
+                                      includeTitles: Bool = false) -> [ActivitySession] {
         guard limit > 0 else { return [] }
         return matchingSessions(sessions, bundleID: bundleID, interval: interval)
             .filter { $0.source.isActive }
@@ -184,7 +185,9 @@ public enum TimeInsightsActivityDetail {
             .prefix(limit)
             .map { segment in
                 var safe = segment
-                safe.windowTitle = nil
+                // 旧数据库里可能含未脱敏内容：展示之前再次过滤。
+                safe.windowTitle = includeTitles && TimeInsightsTitlePrivacy.allows(bundleID: segment.bundleID, appName: segment.appName)
+                    ? TimeInsightsTitlePrivacy.sanitize(segment.windowTitle) : nil
                 safe.domain = nil
                 return safe
             }
@@ -342,8 +345,7 @@ public struct TimeInsightsPeriod: Equatable, Sendable {
 // MARK: 面板宽度
 
 public enum TimeInsightsLayout {
-    /// Dock 展开面板用 440pt 紧凑布局；极窄屏退到 340pt，指标转为纵排。
-    /// 24 小时柱状图留给独立的完整统计窗口，不让 Dock 面板过宽。
+    /// 标准宽度 680pt，窄屏回退到 560pt 或可用宽度，主面板保留按小时图表。
     public static let wideWidth: CGFloat = 680
     public static let narrowWidth: CGFloat = 560
 
@@ -354,7 +356,7 @@ public enum TimeInsightsLayout {
         return min(narrowWidth, max(320, screenWidth - 80))
     }
 
-    /// 内容区宽 380pt 及以上时主数字与辅助指标并排，否则纵排。
+    /// 内容区宽 600pt 及以上时主数字与辅助指标并排，否则纵排。
     public static func isWide(contentWidth: CGFloat) -> Bool { contentWidth >= 600 }
 }
 
