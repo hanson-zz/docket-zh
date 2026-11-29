@@ -211,6 +211,9 @@ struct TimeInsightsStatsView: View {
                 let period = TimeInsightsPeriod.make(sessions, interval: interval)
                 periodStatistics(period)
             }
+            if unlocked && tracker.settings.websitesOptIn {
+                websiteRanking(TimeInsightsWebsiteUsage.ranking(sessions, interval: interval))
+            }
         } else {
             TimeInsightsEmptyNote(text: tr("本机记录暂时无法读取，请检查隐私与数据设置。"),
                                   symbol: "exclamationmark.triangle")
@@ -316,9 +319,28 @@ struct TimeInsightsStatsView: View {
                     categoryBreakdown(period.categories, total: period.active)
                 }
             }
-            Text(tr("每段时间都由本机活动记录计算。更细的窗口标题、网站域名和完整时间轴仍在开发中。"))
+            Text(tr("每段时间都由本机活动记录计算。完整时间轴仍在开发中。"))
                 .font(.system(size: 13))
                 .foregroundStyle(.panelSecondary)
+        }
+    }
+
+    private func websiteRanking(_ websites: [TimeInsightsWebsiteUsage]) -> some View {
+        TimeInsightsCard(title: tr("网站域名统计")) {
+            if websites.isEmpty {
+                TimeInsightsEmptyNote(text: tr("这个时段没有网站记录。请在隐私与设置中检查记录授权和扩展连接。"),
+                                      symbol: "globe")
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(websites) { website in
+                        LabeledContent {
+                            Text(TimeInsightsFormat.duration(website.active)).monospacedDigit()
+                        } label: {
+                            Text(verbatim: website.domain).textSelection(.enabled)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -403,7 +425,7 @@ struct TimeInsightsStatsView: View {
         }
     }
 
-    /// 只用本机真实前台活动数据展示应用级详情；标题、网站等高级字段尚不读取。
+    /// 只用本机真实活动数据；标题与域名显示受各自授权控制。
     private func appDetail(_ usage: TimeInsightsAppUsage) -> some View {
         let interval = intervalForSelection
         return ScrollView {
@@ -514,7 +536,7 @@ struct TimeInsightsStatsView: View {
                                           symbol: "exclamationmark.triangle")
                 }
 
-                Text(tr("窗口标题需独立授权；浏览器及敏感应用默认不记，关闭授权后隐藏历史标题。网站统计在后续阶段接入。"))
+                Text(tr("窗口标题与网站域名分别授权；浏览器及敏感应用默认不记标题。撤销对应授权后隐藏历史字段，可在设置中免费清除。"))
                     .font(.system(size: 13))
                     .foregroundStyle(.panelSecondary)
             }

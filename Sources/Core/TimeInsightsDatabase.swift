@@ -190,6 +190,33 @@ public final class TimeInsightsDatabase {
             try exec("UPDATE sessions SET window_title = NULL")
             if var open {
                 open.windowTitle = nil
+                open.precedingWebsiteSlices = open.precedingWebsiteSlices?.map { record in
+                    var clean = record
+                    clean.windowTitle = nil
+                    return clean
+                }
+                try saveOpen(open)
+            } else {
+                try exec("DELETE FROM open_session")
+            }
+        }
+        try exec("VACUUM")
+        try? exec("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
+    /// 免费清除域名及恢复快照内的待写切片，不改时长或标题。
+    public func eraseRecordedDomains() throws {
+        let open = try loadOpen()
+        try exec("PRAGMA secure_delete = ON")
+        try transaction {
+            try exec("UPDATE sessions SET domain = NULL")
+            if var open {
+                open.domain = nil
+                open.precedingWebsiteSlices = open.precedingWebsiteSlices?.map { record in
+                    var clean = record
+                    clean.domain = nil
+                    return clean
+                }
                 try saveOpen(open)
             } else {
                 try exec("DELETE FROM open_session")
