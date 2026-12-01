@@ -19,6 +19,8 @@ struct TimeInsightsSettingsPane: View {
     private var unlocked: Bool { licenseUnlocked || supporter }
 
     @State private var confirmingClear = false
+    @State private var confirmingTitleClear = false
+    @State private var confirmingDomainClear = false
     @State private var message: String? = nil
     @State private var permissionChecks = 0
 
@@ -27,6 +29,7 @@ struct TimeInsightsSettingsPane: View {
             basicSection
             excludedSection
             advancedSection
+            titleExclusionsSection
             TimeInsightsRulesEditor()
             privacySection
         }
@@ -116,11 +119,11 @@ struct TimeInsightsSettingsPane: View {
                             permissionChecks += 1
                         }
                     }
-                    Button(tr("检查状态")) { permissionChecks += 1 }
+                    Button(tr("检查状态")) { permissionChecks += 1; tracker.refreshTitlePermissions() }
                         .buttonStyle(.borderless)
                 }
-                Text(tr("出于隐私考虑，浏览器、密码管理器及系统安全窗口不采集标题；标题会先隐藏邮箱和长数字。"))
-                    .font(.system(size: 12))
+                Text(tr("浏览器、邮件、聊天、金融及系统安全窗口默认不采集标题；标题会先隐藏邮箱和长数字。"))
+                    .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
             consentRow(.websites,
@@ -132,12 +135,12 @@ struct TimeInsightsSettingsPane: View {
             if unlocked && tracker.settings.websitesOptIn {
                 websiteConnection("Chrome", bundleID: "com.google.Chrome")
                 websiteConnection("Edge", bundleID: "com.microsoft.edgemac")
-                Text(tr("网页加载中、私密窗口或敏感页面只记录应用，不记录网站域名。"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let problem = tracker.browserHostProblem {
+                    Text(problem).font(.system(size: 13)).foregroundStyle(.orange)
+                }
                 Button(tr("检查状态")) { tracker.refreshBrowserConnections() }
                     .buttonStyle(.borderless)
+
             }
             if !unlocked {
                 HStack(spacing: 8) {
@@ -149,7 +152,7 @@ struct TimeInsightsSettingsPane: View {
                     Button(tr("解锁码头 Pro…")) { PaywallWindow.shared.show() }
                 }
             }
-            Text(tr("购买 Pro 不等于同意采集：每一项都要你在这里单独打开，默认关闭，随时可以关掉。关掉后不再采集，已记录的仍可查看、导出或清空。"))
+            Text(tr("购买 Pro 不等于同意采集：每一项都要单独打开，默认关闭。关闭授权后隐藏对应历史标题或域名，应用时长仍可查看、免费导出或清空。"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -193,6 +196,26 @@ struct TimeInsightsSettingsPane: View {
               : (!unlocked ? tr("解锁码头 Pro 后才能打开") : tr("单独授权，随时可以关掉")))
     }
 
+    private var titleExclusionsSection: some View {
+        Section {
+            ForEach(tracker.settings.titleExcludedBundleIDs, id: \.self) { id in
+                HStack {
+                    Text(verbatim: Self.displayName(id)).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button(tr("移除")) {
+                        tracker.update { $0.titleExcludedBundleIDs.removeAll { $0 == id } }
+                    }
+                }
+            }
+            Button(tr("排除应用标题…")) { pickApp(titlesOnly: true) }
+            Text(tr("只阻止这些应用的标题采集，不影响免费应用时长统计。隐私控制不需要 Pro。"))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        } header: {
+            Text(tr("标题采集排除"))
+        }
+    }
+
     // MARK: 隐私与数据（免费）
 
     private var privacySection: some View {
@@ -209,6 +232,20 @@ struct TimeInsightsSettingsPane: View {
                 Spacer()
                 Button(tr("清空数据…"), role: .destructive) { confirmingClear = true }
             }
+            Button(tr("清除已记录标题…"), role: .destructive) { confirmingTitleClear = true }
+                .confirmationDialog(tr("仅清除已记录标题？应用和时长保留，此操作不能撤销。"), isPresented: $confirmingTitleClear) {
+                    Button(tr("清除标题"), role: .destructive) {
+                        message = tracker.clearRecordedTitles() ? tr("已清除已记录标题。") : tr("清除失败，请稍后重试。")
+                    }
+                    Button(tr("取消"), role: .cancel) {}
+                }
+            Button(tr("清除已记录域名…"), role: .destructive) { confirmingDomainClear = true }
+                .confirmationDialog(tr("仅清除已记录域名？标题和应用时长保留，此操作不能撤销。"), isPresented: $confirmingDomainClear) {
+                    Button(tr("清除域名"), role: .destructive) {
+                        message = tracker.clearRecordedDomains() ? tr("已清除已记录域名。") : tr("清除失败，请稍后重试。")
+                    }
+                    Button(tr("取消"), role: .cancel) {}
+                }
             Text(tr("基础导出包括时间、应用和分类，免费。暂停、排除、清空也都免费。"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
@@ -268,7 +305,7 @@ struct TimeInsightsSettingsPane: View {
             .replacingOccurrences(of: ".app", with: "")
     }
 
-    private func pickApp() {
+    private func pickApp(titlesOnly: Bool = false) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = true
@@ -276,7 +313,11 @@ struct TimeInsightsSettingsPane: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls {
-            if let id = Bundle(url: url)?.bundleIdentifier { tracker.exclude(id) }
+            if let id = Bundle(url: url)?.bundleIdentifier {
+                if titlesOnly {
+                    tracker.update { if !$0.titleExcludedBundleIDs.contains(id) { $0.titleExcludedBundleIDs.append(id) } }
+                } else { tracker.exclude(id) }
+            }
         }
     }
 

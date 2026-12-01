@@ -55,18 +55,14 @@ struct TimeInsightsTile: View {
                     .opacity(status == .recording ? 1 : 0.75)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(tr("时间洞察"))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(WidgetStyle.secondary)
-                    .lineLimit(1)
                 Text(TimeInsightsFormat.duration(day.active))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(WidgetStyle.primary)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(1)
                 Text(caption(status))
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundStyle(WidgetStyle.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -92,7 +88,7 @@ struct TimeInsightsTile: View {
                 .font(.system(size: 13))
                 .foregroundStyle(WidgetStyle.secondary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(1)
             TimeInsightsBar(fraction: TimeInsightsFormat.barFraction(day.active), color: accent)
                 .frame(height: 4)
                 .padding(.horizontal, 4)
@@ -124,54 +120,15 @@ struct TimeInsightsBrandIcon: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
-            ZStack {
-                RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: scheme == .dark
-                                ? [Color(hex: "#346DBA"), Color(hex: "#173F85")]
-                                : [Color(hex: "#67CBF8"), Color(hex: "#385DE7")],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    )
-                RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.4), lineWidth: max(0.5, side * 0.018))
-                Circle()
-                    .trim(from: 0.04, to: 0.81)
-                    .stroke(Color.white.opacity(0.95),
-                            style: StrokeStyle(lineWidth: side * 0.075, lineCap: .round))
-                    .rotationEffect(.degrees(-102))
-                    .frame(width: side * 0.58, height: side * 0.58)
-                    .offset(x: -side * 0.07, y: -side * 0.055)
-                Path { path in
-                    path.move(to: CGPoint(x: side * 0.45, y: side * 0.26))
-                    path.addLine(to: CGPoint(x: side * 0.45, y: side * 0.45))
-                    path.addLine(to: CGPoint(x: side * 0.56, y: side * 0.45))
-                }
-                .stroke(Color.white, style: StrokeStyle(lineWidth: side * 0.065, lineCap: .round, lineJoin: .round))
-                HStack(alignment: .bottom, spacing: side * 0.026) {
-                    RoundedRectangle(cornerRadius: side * 0.035, style: .continuous)
-                        .frame(width: side * 0.105, height: side * 0.20)
-                    RoundedRectangle(cornerRadius: side * 0.035, style: .continuous)
-                        .frame(width: side * 0.105, height: side * 0.29)
-                    RoundedRectangle(cornerRadius: side * 0.035, style: .continuous)
-                        .frame(width: side * 0.105, height: side * 0.37)
-                }
-                .foregroundStyle(
-                    LinearGradient(colors: [Color(hex: "#66E0ED"), Color(hex: "#18B4DC")],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-                .offset(x: side * 0.19, y: side * 0.22)
-            }
-            .frame(width: side, height: side)
-        }
+        Image(systemName: "clock.badge.checkmark")
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(TimeInsightsStyle.accent)
         .accessibilityHidden(true)
     }
 }
 
 /// 时间洞察的默认强调色与专属时钟图标统一；用户自定义 WidgetTint 仍优先。
 enum TimeInsightsStyle {
-    static let accent = Color(hex: "#3B8DEA")
+    static let accent = Color(hex: "#2BA58C")
 }

@@ -37,14 +37,24 @@ final class TimeInsightsTracker {
     /// 数据库打不开时给用户看的一句话。
     private(set) var storageProblem: String?
     private(set) var settings: TimeInsightsSettings
+    private(set) var historyRevision = 0
     private(set) var browserStates: [String: BrowserBridgeState] = [:]
-    /// Only publish the browser identity, never a URL, for recording status UI.
-    private(set) var currentWebsiteBrowserID: String?
     @ObservationIgnored private let browserBridge = TimeInsightsChromiumBridge()
     @ObservationIgnored private var browserTimer: Timer?
+    @ObservationIgnored private var helperRefreshTask: Task<Void, Never>?
+    private(set) var browserHostProblem: String?
+    private(set) var currentWebsiteBrowserID: String?
     /// macOS 原生窗口标题来源：只有主动同意、Pro 解锁且系统辅助功能授权后调用。
     @ObservationIgnored private let titleSource = NativeTimeInsightsWindowTitleSource()
     var accessibilityTrusted: Bool { titleSource.isConnected }
+    @ObservationIgnored private let titleMonitor = NativeTimeInsightsWindowTitleMonitor.shared
+    @ObservationIgnored private var isRunning = false
+    @ObservationIgnored private var titleTask: Task<Void, Never>?
+    @ObservationIgnored private var titleDebounceTask: Task<Void, Never>?
+    @ObservationIgnored private var titleRequestID = UUID()
+    @ObservationIgnored private var titleRefreshPending = false
+    @ObservationIgnored private var lastTitleRead = Date.distantPast
+    @ObservationIgnored private var registeredBrowserIDs: Set<String>?
 
     /// 每个布局里的每个小组件。DocketApp 接上。
     @ObservationIgnored var widgets: @MainActor () -> [WidgetInstance] = { [] }
@@ -80,6 +90,9 @@ final class TimeInsightsTracker {
 
     func start() {
         guard timer == nil else { return }
+        isRunning = true
+        browserBridge.onRequest = { [weak self] report in self?.receiveBrowserReport(report) }
+        titleMonitor.onChange = { [weak self] rebind in self?.windowTitleChanged(rebind: rebind) }
         openDatabase()
         let now = Date.now
         if settings.paused { feed(.blocked(.paused), at: now) }
@@ -90,14 +103,7 @@ final class TimeInsightsTracker {
             feed(.foreground(front), at: now)
         }
         observe()
-        browserBridge.onRequest = { [weak self] report in self?.receiveBrowserReport(report) }
-        browserBridge.start()
-        let browserTimer = Timer(timeInterval: 0.5, repeats: true) { _ in
-            MainActor.assumeIsolated { TimeInsightsTracker.shared.checkBrowser() }
-        }
-        browserTimer.tolerance = 0.1
-        RunLoop.main.add(browserTimer, forMode: .common)
-        self.browserTimer = browserTimer
+        updateBrowserIntegration()
         let timer = Timer(timeInterval: Self.sampleInterval, repeats: true) { _ in
             MainActor.assumeIsolated { TimeInsightsTracker.shared.sample() }
         }
@@ -108,10 +114,21 @@ final class TimeInsightsTracker {
 
     /// 退出时：开着的那段在这一刻结束、写盘，清掉心跳。
     func stop() {
+        isRunning = false
+        browserTimer?.invalidate()
+        browserTimer = nil
+        helperRefreshTask?.cancel()
+        helperRefreshTask = nil
+        cancelTitleRead()
+        titleMonitor.stop()
+        timer?.invalidate()
+        timer = nil
         let now = Date.now
         settleWebsiteIdle(at: now)
         synchronizeBrowser(at: now)
         persist(recorder.flush(at: now))
+        browserBridge.stop()
+        browserBridge.onRequest = nil
         try? database?.saveOpen(nil)
         checkpointID = nil
     }
@@ -180,39 +197,130 @@ final class TimeInsightsTracker {
     }
 
     /// 授权与采样都由用户控制；未授权时不调用辅助功能 API 读取窗口。
-    private func refreshTitleAndRules(at now: Date) {
-        let rules = ProAccess.isUnlocked ? settings.customRules : []
-        if recorder.rules != rules { recorder.rules = rules }
-        guard let segment = recorder.segment, !segment.idle,
-              let app = recorder.eligibleApp,
-              !(TimeInsightsBrowserSamplePolicy.chromiumBrowsers.contains(app.bundleID) && recorder.hasWebsiteSlices)
-        else { return }
-        let permitted = TimeInsightsPro.collectsWindowTitles(settings, unlocked: ProAccess.isUnlocked)
-            && titleSource.isConnected && TimeInsightsTitlePrivacy.allows(bundleID: app.bundleID)
-        let title: String?
-        if permitted, let running = NSWorkspace.shared.frontmostApplication,
-           running.bundleIdentifier == app.bundleID {
-            title = titleSource.title(forProcess: running.processIdentifier)
-        } else {
-            title = nil
-        }
-        persist(recorder.updateWindowTitle(title, at: now))
-        checkpoint(now)
-        publish(now)
+    private func cancelTitleRead() {
+        titleRequestID = UUID()
+        titleRefreshPending = false
+        titleTask?.cancel()
+        titleTask = nil
+        titleDebounceTask?.cancel()
+        titleDebounceTask = nil
     }
 
-    private func feed(_ event: TimeInsightsRecorder.Event, at now: Date = .now) {
+    private var registeredBrowsers: Set<String> {
+        if let registeredBrowserIDs { return registeredBrowserIDs }
+        let url = URL(string: "https://example.invalid")!
+        let ids = Set(NSWorkspace.shared.urlsForApplications(toOpen: url).compactMap { Bundle(url: $0)?.bundleIdentifier })
+        registeredBrowserIDs = ids
+        return ids
+    }
+
+    private func titleAllowed(for running: NSRunningApplication) -> Bool {
+        let id = running.bundleIdentifier ?? ""
+        guard !settings.titleExcludedBundleIDs.contains(id), !registeredBrowsers.contains(id) else { return false }
+        let info = running.bundleURL.flatMap { Bundle(url: $0)?.infoDictionary } ?? [:]
+        let types = info["CFBundleURLTypes"] as? [[String: Any]] ?? []
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }.map { $0.lowercased() }
+        return TimeInsightsTitlePrivacy.allows(bundleID: id,
+            handlesWebURLs: schemes.contains("http") || schemes.contains("https"),
+            category: info["LSApplicationCategoryType"] as? String, appName: running.localizedName)
+    }
+
+    private func windowTitleChanged(rebind: Bool) {
+        guard isRunning, recorder.status == .recording,
+              TimeInsightsPro.collectsWindowTitles(settings, unlocked: ProAccess.isUnlocked), titleSource.isConnected,
+              let front = NSWorkspace.shared.frontmostApplication, titleAllowed(for: front) else {
+            titleMonitor.stop()
+            return
+        }
+        if rebind { titleMonitor.start(pid: front.processIdentifier, force: true) }
+        titleDebounceTask?.cancel()
+        titleDebounceTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.titleDebounceTask = nil
+            self.refreshTitleAndRules(at: .now, force: true)
+        }
+    }
+
+    private func refreshTitleAndRules(at now: Date, force: Bool = false, publishSnapshot: Bool = true) {
+        let rules = ProAccess.isUnlocked ? settings.customRules : []
+        if recorder.rules != rules { recorder.rules = rules }
+        guard let segment = recorder.segment, !segment.idle, let app = recorder.eligibleApp,
+              !(TimeInsightsBrowserSamplePolicy.chromiumBrowsers.contains(app.bundleID) && recorder.hasWebsiteSlices) else {
+            cancelTitleRead()
+            titleMonitor.stop()
+            return
+        }
+        guard TimeInsightsPro.collectsWindowTitles(settings, unlocked: ProAccess.isUnlocked), titleSource.isConnected,
+              let running = NSWorkspace.shared.frontmostApplication, running.bundleIdentifier == app.bundleID,
+              titleAllowed(for: running) else {
+            cancelTitleRead()
+            titleMonitor.stop()
+            let before = recorder.segment?.id
+            persist(recorder.updateWindowTitle(nil, at: now))
+            if before != recorder.segment?.id {
+                checkpoint(now)
+                if publishSnapshot { publish(now) }
+            }
+            return
+        }
+        let pid = running.processIdentifier
+        let receivesEvents = titleMonitor.observesTitles(for: pid)
+        titleMonitor.start(pid: pid)
+        // 正常依靠 AX 事件，原有采样只作一分钟健康检查；不支持事件的 App 保留低频兜底。
+        guard force || !receivesEvents || now.timeIntervalSince(lastTitleRead) >= 60 else { return }
+        guard titleTask == nil else { titleRefreshPending = titleRefreshPending || force; return }
+        let segmentID = segment.id
+        let requestID = UUID()
+        titleRequestID = requestID
+        let source = titleSource
+        titleTask = Task { [weak self] in
+            let title = await Task.detached(priority: .utility) { source.title(forProcess: pid) }.value
+            guard let self, self.titleRequestID == requestID else { return }
+            self.titleTask = nil
+            defer {
+                if self.titleRefreshPending {
+                    self.titleRefreshPending = false
+                    self.windowTitleChanged(rebind: false)
+                }
+            }
+            guard !Task.isCancelled, self.isRunning, self.recorder.segment?.id == segmentID,
+                  self.recorder.status == .recording,
+                  TimeInsightsPro.collectsWindowTitles(self.settings, unlocked: ProAccess.isUnlocked), self.titleSource.isConnected,
+                  let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier == pid,
+                  self.titleAllowed(for: front) else { return }
+            let completed = Date.now
+            self.lastTitleRead = completed
+            let before = self.recorder.segment?.id
+            self.persist(self.recorder.updateWindowTitle(title, at: completed))
+            if before != self.recorder.segment?.id {
+                self.checkpoint(completed)
+                self.publish(completed)
+            }
+        }
+    }
+
+    private func feed(_ event: TimeInsightsRecorder.Event, at now: Date = .now, publishSnapshot: Bool = true) {
         switch event {
-        case .foreground, .blocked:
+        case .foreground:
             settleWebsiteIdle(at: now)
             synchronizeBrowser(at: now)
-        default:
-            break
+            registeredBrowserIDs = nil
+            cancelTitleRead()
+            titleMonitor.stop()
+        case .blocked:
+            settleWebsiteIdle(at: now)
+            synchronizeBrowser(at: now)
+            cancelTitleRead()
+            titleMonitor.stop()
+        default: break
         }
         persist(recorder.handle(event, at: now))
         synchronizeBrowser(at: now)
         checkpoint(now)
-        publish(now)
+        if publishSnapshot { publish(now) }
+        if recorder.status != .recording { titleMonitor.stop() }
+        updateBrowserIntegration()
     }
 
     private func settleWebsiteIdle(at now: Date) {
@@ -227,7 +335,7 @@ final class TimeInsightsTracker {
     private func synchronizeBrowser(at now: Date) {
         let bundleID = recorder.eligibleApp?.bundleID
         let unlocked = ProAccess.isUnlocked
-        let eligible = TimeInsightsPro.collectsWebsites(settings, unlocked: unlocked)
+        let eligible = isRunning && browserBridge.isRunning && TimeInsightsPro.collectsWebsites(settings, unlocked: unlocked)
             && isPlaced && recorder.segment != nil && !recorder.isIdle
             && Self.idleSeconds() < recorder.idleAfter
             && bundleID == NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -237,8 +345,7 @@ final class TimeInsightsTracker {
         guard let bundleID, TimeInsightsBrowserSamplePolicy.chromiumBrowsers.contains(bundleID) else { return }
         let tab = browserBridge.currentTab(for: bundleID)
         guard tab != nil || recorder.hasWebsiteSlices else { return }
-        // When the bridge expires, fall back from the last verified sample.
-        // Consent and foreground changes otherwise take effect at the system event.
+        // 桥接过期时从最后核验的样本退回应用统计；授权与前台变化按系统事件立即生效。
         let expired = observation.map { now.timeIntervalSince($0) > TimeInsightsChromiumBridge.expiry } ?? false
         let edge = eligible || expired ? (observation ?? now) : now
         recorder.updateWebsite(tab?.domain, at: edge, observedAt: now)
@@ -246,7 +353,7 @@ final class TimeInsightsTracker {
 
     private func receiveBrowserReport(_ report: TimeInsightsChromiumBridge.Report) -> UUID? {
         let now = Date.now
-        // Check the macOS state before granting access or accepting a sample.
+        // 发放许可或接受样本前，先检查 macOS 当前状态。
         checkBrowser(at: now)
         let grant = browserBridge.ingest(report, now: now, settings: settings, unlocked: ProAccess.isUnlocked)
         if report.status != "ready" { checkBrowser(at: now) }
@@ -254,6 +361,7 @@ final class TimeInsightsTracker {
     }
 
     private func checkBrowser(at now: Date = .now) {
+        updateBrowserIntegration()
         let next = Dictionary(uniqueKeysWithValues: TimeInsightsBrowserSamplePolicy.chromiumBrowsers.map {
             ($0, browserBridge.state(for: $0, now: now))
         })
@@ -264,6 +372,92 @@ final class TimeInsightsTracker {
         if before?.id != recorder.segment?.id {
             checkpoint(now)
             publish(now)
+        }
+        updateBrowserIntegration()
+    }
+
+    private func updateBrowserIntegration() {
+        let enabled = isRunning && TimeInsightsPro.collectsWebsites(settings, unlocked: ProAccess.isUnlocked)
+            && isPlaced && storageProblem == nil && recorder.status != .away && recorder.status != .storageError
+        guard enabled else {
+            browserTimer?.invalidate()
+            browserTimer = nil
+            helperRefreshTask?.cancel()
+            helperRefreshTask = nil
+            if browserBridge.isRunning { browserBridge.stop() }
+            if !browserStates.isEmpty { browserStates = [:] }
+            browserHostProblem = nil
+            return
+        }
+        if !browserBridge.isRunning {
+            guard browserBridge.start() else {
+                browserHostProblem = tr("网站助手尚未就绪，请检查安装，或退出其它码头版本后重试。")
+                return
+            }
+            browserHostProblem = nil
+            let app = Bundle.main.bundleURL
+            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+            let home = FileManager.default.homeDirectoryForCurrentUser
+            helperRefreshTask = Task { [weak self] in
+                let work = Task.detached(priority: .utility) {
+                    TimeInsightsHostUpdate.refresh(app: app, build: build, home: home)
+                }
+                let result = await withTaskCancellationHandler(operation: { await work.value }, onCancel: { work.cancel() })
+                guard let self, !Task.isCancelled, self.isRunning else { return }
+                self.helperRefreshTask = nil
+                self.browserHostProblem = result.failed.isEmpty ? nil : tr("浏览器助手更新失败，请重新安装本机主机。")
+            }
+        }
+        let needsWatchdog = TimeInsightsBrowserWatchdogPolicy.runs(enabled: enabled, placed: isPlaced,
+            recording: recorder.status == .recording, browserBundleID: recorder.eligibleApp?.bundleID,
+            foregroundBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        guard needsWatchdog else {
+            browserTimer?.invalidate()
+            browserTimer = nil
+            return
+        }
+        guard browserTimer == nil else { return }
+        let browserTimer = Timer(timeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated { TimeInsightsTracker.shared.checkBrowser() }
+        }
+        browserTimer.tolerance = 0.2
+        RunLoop.main.add(browserTimer, forMode: .common)
+        self.browserTimer = browserTimer
+    }
+
+    func websiteConnection(for bundleID: String) -> TimeInsightsWebsiteConnection {
+        .resolve(bridge: browserStates[bundleID] ?? .notConnected, status: status,
+            enabled: ProAccess.isUnlocked && settings.websitesOptIn, placed: isPlaced,
+            excluded: settings.isExcluded(bundleID), foreground: currentApp?.bundleID == bundleID,
+            hasWebsite: currentWebsiteBrowserID == bundleID)
+    }
+
+    func refreshBrowserConnections() {
+        sample()
+        checkBrowser()
+    }
+
+    func clearRecordedDomains() -> Bool {
+        guard let database else { return false }
+        // 轮换许可并清掉旧样本，防止刚清除的历史域名被缓存重新补回。
+        browserBridge.authorize(nil)
+        do {
+            let now = Date.now
+            persist(recorder.handle(.tick, at: now))
+            try database.eraseRecordedDomains()
+            recorder.eraseRecordedDomains()
+            todaySessions = todaySessions.map { record in
+                var clean = record
+                clean.domain = nil
+                return clean
+            }
+            try database.saveOpen(recorder.checkpoint)
+            historyRevision &+= 1
+            publish(now)
+            return true
+        } catch {
+            timeInsightsLog.error("time insights domain clearing failed")
+            return false
         }
     }
 
@@ -354,23 +548,11 @@ final class TimeInsightsTracker {
         if category != currentCategory { currentCategory = category }
         let segmentStart = app == nil ? nil : recorder.segment?.start
         if segmentStart != currentSegmentStart { currentSegmentStart = segmentStart }
-        let websiteBrowser = nextStatus == .recording && recorder.segment?.domain != nil ? app?.bundleID : nil
-        if websiteBrowser != currentWebsiteBrowserID { currentWebsiteBrowserID = websiteBrowser }
+        let website = nextStatus == .recording && recorder.segment?.domain != nil ? app?.bundleID : nil
+        if website != currentWebsiteBrowserID { currentWebsiteBrowserID = website }
     }
 
     // MARK: 用户操作（全部免费）
-
-    func websiteConnection(for bundleID: String) -> TimeInsightsWebsiteConnection {
-        .resolve(bridge: browserStates[bundleID] ?? .notConnected, status: status,
-                 enabled: ProAccess.isUnlocked && settings.websitesOptIn, placed: isPlaced,
-                 excluded: settings.isExcluded(bundleID), foreground: currentApp?.bundleID == bundleID,
-                 hasWebsite: currentWebsiteBrowserID == bundleID)
-    }
-
-    func refreshBrowserConnections() {
-        sample()
-        checkBrowser()
-    }
 
     func update(_ change: (inout TimeInsightsSettings) -> Void) {
         var next = settings
@@ -382,12 +564,15 @@ final class TimeInsightsTracker {
         recorder.idleAfter = next.idleThreshold
         recorder.excluded = Set(next.excludedBundleIDs)
         recorder.rules = ProAccess.isUnlocked ? next.customRules : []
+        let now = Date.now
         if next.paused != wasPaused {
-            feed(next.paused ? .blocked(.paused) : .unblocked(.paused))
+            feed(next.paused ? .blocked(.paused) : .unblocked(.paused), at: now, publishSnapshot: false)
         } else {
-            feed(.tick)
+            feed(.tick, at: now, publishSnapshot: false)
         }
-        refreshTitleAndRules(at: .now)
+        refreshTitleAndRules(at: now, force: true, publishSnapshot: false)
+        historyRevision &+= 1
+        publish(now)
     }
 
     /// 历史分类按当前规则重新计算，只影响显示，不改原始时间和数据库记录。
@@ -395,6 +580,35 @@ final class TimeInsightsTracker {
         TimeInsightsClassifier.reclassify(
             sessions, rules: ProAccess.isUnlocked ? settings.customRules : []
         )
+    }
+
+    func refreshTitlePermissions() {
+        registeredBrowserIDs = nil
+        historyRevision &+= 1
+        refreshTitleAndRules(at: .now, force: true)
+    }
+
+    func clearRecordedTitles() -> Bool {
+        guard let database else { return false }
+        cancelTitleRead()
+        do {
+            let now = Date.now
+            persist(recorder.handle(.tick, at: now))
+            try database.eraseRecordedTitles()
+            recorder.eraseRecordedTitles()
+            todaySessions = todaySessions.map { record in
+                var clean = record
+                clean.windowTitle = nil
+                return clean
+            }
+            try database.saveOpen(recorder.checkpoint)
+            historyRevision &+= 1
+            publish(.now)
+            return true
+        } catch {
+            timeInsightsLog.error("time insights title clearing failed")
+            return false
+        }
     }
 
     func setPaused(_ paused: Bool) { update { $0.paused = paused } }
@@ -431,13 +645,22 @@ final class TimeInsightsTracker {
     /// 独立统计窗口读取一段时间的真实会话，追加尚未写盘的当前活动段。
     /// 返回 nil 表示数据库不可用；不能把读取失败伪装成 0 分钟。
     func sessions(overlapping interval: DateInterval) -> [ActivitySession]? {
+        let _ = historyRevision
         guard storageProblem == nil, let database,
               let finished = try? database.sessions(overlapping: interval) else { return nil }
         var snapshot = finished
         snapshot += recorder.provisionalSessions(now: .now)
             .filter { $0.end > interval.start && $0.start < interval.end }
             .flatMap { TimeInsightsMath.splitByDay($0) }
-        return categorized(snapshot)
+        return TimeInsightsHistoryPrivacy.redacted(categorized(snapshot),
+            includeTitles: TimeInsightsPro.collectsWindowTitles(settings, unlocked: ProAccess.isUnlocked) && titleSource.isConnected,
+            includeDomains: ProAccess.isUnlocked && settings.websitesOptIn, titleExclusions: Set(settings.titleExcludedBundleIDs).union(registeredBrowsers))
+    }
+
+    func historyDays() -> [TimeInsightsHistoryDay]? {
+        guard storageProblem == nil, let database, var sessions = try? database.allSessions() else { return nil }
+        sessions += recorder.provisionalSessions(now: .now)
+        return TimeInsightsHistory.make(categorized(sessions))
     }
 
     /// 基础 CSV（免费）：时间、App、分类和来源，不含窗口标题和域名。

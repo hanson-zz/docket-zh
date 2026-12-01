@@ -1,8 +1,7 @@
 import Darwin
 import Foundation
-import Network
 
-/// Native Messaging hosts can reach this socket inside the current macOS user's temporary directory.
+/// 仅当前用户的受信任 Native Messaging helper 可以提交域名样本。
 @MainActor
 final class TimeInsightsChromiumBridge: TimeInsightsBrowserBridge {
     struct Report: Decodable {
@@ -25,8 +24,9 @@ final class TimeInsightsChromiumBridge: TimeInsightsBrowserBridge {
         let tab: BrowserTabSample?
     }
 
-    static let expiry: TimeInterval = 2.5
-    private var listener: NWListener?
+    static let expiry: TimeInterval = 5
+    private let server = TimeInsightsLocalSocketServer()
+    var isRunning: Bool { server.isRunning }
     private var presence: [String: Presence] = [:]
     private var reading: Reading?
     private var eligibleBrowser: String?
@@ -40,7 +40,8 @@ final class TimeInsightsChromiumBridge: TimeInsightsBrowserBridge {
 
     func state(for bundleID: String, now: Date) -> BrowserBridgeState {
         guard let presence = presence[bundleID] else { return .notConnected }
-        return now.timeIntervalSince(presence.lastSeen) > Self.expiry ? .offline : presence.status
+        let expiry: TimeInterval = eligibleBrowser == bundleID ? Self.expiry : 25
+        return now.timeIntervalSince(presence.lastSeen) > expiry ? .offline : presence.status
     }
 
     func currentTab(for bundleID: String) -> BrowserTabSample? {
@@ -93,58 +94,24 @@ final class TimeInsightsChromiumBridge: TimeInsightsBrowserBridge {
         return nil
     }
 
-    func start() {
-        guard listener == nil else { return }
+    @discardableResult
+    func start() -> Bool {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("com.docket-zh.time-insights")
-        let socket = directory.appendingPathComponent("host.sock")
-        do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
-                                                    attributes: [.posixPermissions: 0o700])
-        } catch {
-            guard (try? directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]))?.isDirectory == true,
-                  (try? directory.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == false,
-                  let attributes = try? FileManager.default.attributesOfItem(atPath: directory.path),
-                  (attributes[.ownerAccountID] as? NSNumber)?.uint32Value == getuid(),
-                  (attributes[.posixPermissions] as? NSNumber)?.intValue == 0o700 else { return }
+        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/DocklingBrowserHost")
+        server.onMessage = { [weak self] data in
+            guard let self, let report = try? JSONDecoder().decode(Report.self, from: data) else { return nil }
+            let grant = self.onRequest?(report)
+            return Data(((grant?.uuidString ?? "-") + "\n").utf8)
         }
-        if FileManager.default.fileExists(atPath: socket.path) {
-            try? FileManager.default.removeItem(at: socket)
-        }
-        let parameters = NWParameters(tls: nil, tcp: NWProtocolTCP.Options())
-        parameters.requiredLocalEndpoint = .unix(path: socket.path)
-        guard let server = try? NWListener(using: parameters) else { return }
-        server.newConnectionHandler = { [weak self] connection in
-            MainActor.assumeIsolated {
-                guard let self else { connection.cancel(); return }
-                connection.start(queue: .main)
-                self.receive(connection, prefix: Data())
-            }
-        }
-        server.start(queue: .main)
-        listener = server
+        return server.start(directory: directory, expectedHelper: helper)
     }
 
-    private func receive(_ connection: NWConnection, prefix: Data) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 2048) { [weak self] chunk, _, complete, error in
-            MainActor.assumeIsolated {
-                guard let self, let chunk, error == nil, prefix.count + chunk.count <= 2048 else {
-                    connection.cancel()
-                    return
-                }
-                let data = prefix + chunk
-                if let newline = data.firstIndex(of: 10) {
-                    let report = try? JSONDecoder().decode(Report.self, from: data.prefix(upTo: newline))
-                    let grant = report.flatMap { self.onRequest?($0) }
-                    let response = (grant?.uuidString ?? "-") + "\n"
-                    connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in
-                        connection.cancel()
-                    })
-                } else if complete {
-                    connection.cancel()
-                } else {
-                    self.receive(connection, prefix: data)
-                }
-            }
-        }
+    func stop() {
+        server.stop()
+        server.onMessage = nil
+        presence.removeAll()
+        reading = nil
+        eligibleBrowser = nil
+        lease = UUID()
     }
 }

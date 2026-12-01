@@ -186,7 +186,7 @@ public enum TimeInsightsActivityDetail {
             .map { segment in
                 var safe = segment
                 // 旧数据库里可能含未脱敏内容：展示之前再次过滤。
-                safe.windowTitle = includeTitles && TimeInsightsTitlePrivacy.allows(bundleID: segment.bundleID)
+                safe.windowTitle = includeTitles && TimeInsightsTitlePrivacy.allows(bundleID: segment.bundleID, appName: segment.appName)
                     ? TimeInsightsTitlePrivacy.sanitize(segment.windowTitle) : nil
                 safe.domain = nil
                 return safe
@@ -323,8 +323,7 @@ public struct TimeInsightsPeriod: Equatable, Sendable {
         var apps: [String: TimeInsightsAppUsage] = [:]
         var categories: [TimeInsightsCategory: TimeInterval] = [:]
         var active: TimeInterval = 0, work: TimeInterval = 0, uncategorized: TimeInterval = 0
-        // Use the same global normalization as the day and website summaries.
-        // Filtering by date first can choose a different duplicate checkpoint.
+        // 先按区间裁一遍，后面每天只看和这一天有重叠的。
         let counted = sessions.filter { !TimeInsightsDefaults.alwaysSkipped.contains($0.bundleID) }
         let relevant = TimeInsightsMath.clipped(TimeInsightsMath.normalized(counted), to: interval)
         var cursor = calendar.startOfDay(for: interval.start)
@@ -365,19 +364,19 @@ public struct TimeInsightsPeriod: Equatable, Sendable {
 // MARK: 面板宽度
 
 public enum TimeInsightsLayout {
-    /// Dock 展开面板用 440pt 紧凑布局；极窄屏退到 340pt，指标转为纵排。
-    /// 24 小时柱状图留给独立的完整统计窗口，不让 Dock 面板过宽。
-    public static let wideWidth: CGFloat = 440
-    public static let narrowWidth: CGFloat = 340
+    /// 标准宽度 680pt，窄屏回退到 560pt 或可用宽度，主面板保留按小时图表。
+    public static let wideWidth: CGFloat = 680
+    public static let narrowWidth: CGFloat = 560
 
     /// 屏幕可见区域宽 `screenWidth` 时面板多宽：两边各留 40 才使用标准版。
     public static func panelWidth(screenWidth: CGFloat?) -> CGFloat {
         guard let screenWidth else { return wideWidth }
-        return screenWidth >= wideWidth + 80 ? wideWidth : narrowWidth
+        if screenWidth >= wideWidth + 80 { return wideWidth }
+        return min(narrowWidth, max(320, screenWidth - 80))
     }
 
-    /// 内容区宽 380pt 及以上时主数字与辅助指标并排，否则纵排。
-    public static func isWide(contentWidth: CGFloat) -> Bool { contentWidth >= 380 }
+    /// 内容区宽 600pt 及以上时主数字与辅助指标并排，否则纵排。
+    public static func isWide(contentWidth: CGFloat) -> Bool { contentWidth >= 600 }
 }
 
 // MARK: 完整导出（Pro）

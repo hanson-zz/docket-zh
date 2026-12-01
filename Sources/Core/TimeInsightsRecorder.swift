@@ -101,8 +101,8 @@ public struct TimeInsightsRecorder: Sendable {
     public private(set) var isIdle: Bool
     public private(set) var segment: Open?
     public private(set) var lastEvent: Date?
-    // AFK is backdated to the last input. Keep site boundaries after that input
-    // provisional until new input confirms them or the idle transition trims them.
+    // 无操作状态回溯到最后输入；此后的站点边界暂存，
+    // 等待新输入确认，或在进入空闲时按最后输入截断。
     private var pendingWebsiteSlices: [ActivitySession] = []
     public var hasWebsiteSlices: Bool { segment?.websitePartition == true || !pendingWebsiteSlices.isEmpty }
 
@@ -228,6 +228,42 @@ public struct TimeInsightsRecorder: Sendable {
 
     /// 当前活跃 App 的 Pro 窗口标题（或规则）改变：旧片段在这一刻结束，
     /// 新片段从此刻开始，不把新标题错误归到过去已记录的时长上。
+    /// 免费清除当前段的标题，保留它的标识和所有时间边界。
+    public mutating func eraseRecordedTitles() {
+        if var current = segment {
+            current.windowTitle = nil
+            current.precedingWebsiteSlices = current.precedingWebsiteSlices?.map { record in
+                var clean = record
+                clean.windowTitle = nil
+                return clean
+            }
+            segment = current
+        }
+        pendingWebsiteSlices = pendingWebsiteSlices.map { record in
+            var clean = record
+            clean.windowTitle = nil
+            return clean
+        }
+    }
+
+    /// 免费清除当前域名和待写切片，保留应用时长与片段标识。
+    public mutating func eraseRecordedDomains() {
+        if var current = segment {
+            current.domain = nil
+            current.precedingWebsiteSlices = current.precedingWebsiteSlices?.map { record in
+                var clean = record
+                clean.domain = nil
+                return clean
+            }
+            segment = current
+        }
+        pendingWebsiteSlices = pendingWebsiteSlices.map { record in
+            var clean = record
+            clean.domain = nil
+            return clean
+        }
+    }
+
     public mutating func updateWindowTitle(_ title: String?, at now: Date) -> [ActivitySession] {
         guard let current = segment, !isIdle, let target = eligibleApp else { return [] }
         let safe = TimeInsightsTitlePrivacy.sanitize(title)

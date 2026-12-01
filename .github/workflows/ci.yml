@@ -122,7 +122,12 @@ jobs:
       # Chinese values, and placeholders match the key. The few strings that
       # quote Chinese on purpose are allowlisted in the script.
       - name: English strings
-        run: python3 scripts/check-en-strings.py
+        run: |
+          python3 scripts/check-en-strings.py
+          python3 scripts/check-time-insights-strings.py
+          node --check Extensions/TimeInsightsChromium/worker.js
+          node --test scripts/test-time-insights-extension.mjs
+          bash -n Extensions/TimeInsightsChromium/install-host.sh
 
   # Decides whether the macOS job runs. The repository variable CI_MACOS
   # (Settings > Secrets and variables > Actions > Variables) picks the mode:
@@ -334,8 +339,8 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The integrated beta is an Actions artifact, never a published release.
-      - name: Package integrated beta.25 test build
-        if: github.event_name == 'pull_request' && github.head_ref == 'feature/pet-insights-polish-beta25-20261129'
+      - name: Package integrated beta.29 test build
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta29-20261201'
         shell: bash
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -345,22 +350,23 @@ jobs:
           dir=$(xcodebuild -project Docket.xcodeproj -scheme Docket -configuration Debug -showBuildSettings 2>/dev/null \
             | awk -F' = ' '$1 ~ / BUILT_PRODUCTS_DIR$/ { print $2; exit }')
           app="$dir/Dockling.app"
-          bundle="$RUNNER_TEMP/Dockling-beta.25-Test"
+          bundle="$RUNNER_TEMP/Dockling-beta.29-Test"
           mkdir -p "$bundle" dist
           python3 scripts/verify-integrated-beta.py --app "$app" --output "$bundle/BUILD-INFO.json"
           ditto "$app" "$bundle/Dockling.app"
-          ditto Extensions/TimeInsightsChromium "$bundle/BrowserExtension"
+          ditto Extensions/TimeInsightsChromium "$bundle/TimeInsightsChromium"
           cp docs/time-insights-chromium-testing.md "$bundle/time-insights-chromium-testing.md"
-          cp docs/integration-beta25-testing.txt "$bundle/README-测试说明.txt"
-          ditto -c -k --keepParent "$bundle" dist/Dockling-v1.1.0-beta.25-Test.zip
-          (cd dist && shasum -a 256 Dockling-v1.1.0-beta.25-Test.zip > SHA256SUMS.txt)
-          echo "Integrated beta.25: all source PRs verified; app, browser extension, setup notes and BUILD-INFO included." >> "$GITHUB_STEP_SUMMARY"
+          cp docs/time-insights-testing.txt "$bundle/time-insights-testing.txt"
+          cp docs/integration-beta29-testing.txt "$bundle/README-测试说明.txt"
+          ditto -c -k --keepParent "$bundle" dist/Dockling-v1.1.0-beta.29-Test.zip
+          (cd dist && shasum -a 256 Dockling-v1.1.0-beta.29-Test.zip > SHA256SUMS.txt)
+          echo "Integrated beta.29: all source PRs verified; app, browser extension, setup notes and BUILD-INFO included." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload integrated beta.25 test build
-        if: github.event_name == 'pull_request' && github.head_ref == 'feature/pet-insights-polish-beta25-20261129'
+      - name: Upload integrated beta.29 test build
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta29-20261201'
         uses: actions/upload-artifact@v7
         with:
-          name: Dockling-beta.25-Integrated-Test-${{ github.event.pull_request.head.sha }}
+          name: Dockling-beta.29-Integrated-Test-${{ github.event.pull_request.head.sha }}
           path: dist/
           if-no-files-found: error
           compression-level: 0

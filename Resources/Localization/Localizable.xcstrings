@@ -1,68 +1,68 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
-    "网站统计未开启": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Website statistics are off"
+    "网站统计未开启" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website statistics are off"
           }
         }
       }
     },
-    "放置时间洞察小组件后开始记录": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add the Time Insights widget to start recording"
+    "放置时间洞察小组件后开始记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place the Time Insights widget to start recording"
           }
         }
       }
     },
-    "扩展已连接，等待此浏览器在前台": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension connected. Waiting for this browser to be in the foreground."
+    "扩展已连接，等待此浏览器在前台" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; waiting for this browser to be foreground"
           }
         }
       }
     },
-    "扩展已连接，当前仅记录应用": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension connected. Currently recording application time only."
+    "扩展已连接，当前仅记录应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; currently recording app activity only"
           }
         }
       }
     },
-    "扩展已连接，正在统计前台网站": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension connected. Recording the foreground website."
+    "扩展已连接，正在统计前台网站" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension connected; recording the foreground website"
           }
         }
       }
     },
-    "网页加载中、私密窗口或敏感页面只记录应用，不记录网站域名。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loading pages, private windows and sensitive pages record application time only, without website domains."
+    "网页加载中、私密窗口或敏感页面只记录应用，不记录网站域名。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading pages, private windows and sensitive pages record application time only, without website domains."
           }
         }
       }
@@ -76547,6 +76547,897 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deck appearance"
+          }
+        }
+      }
+    },
+    "时间洞察 · 完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Insights · Full Statistics"
+          }
+        }
+      }
+    },
+    "日统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily"
+          }
+        }
+      }
+    },
+    "周统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
+          }
+        }
+      }
+    },
+    "月统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        }
+      }
+    },
+    "暂无活动记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity recorded"
+          }
+        }
+      }
+    },
+    "本机数据不可用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local data is unavailable"
+          }
+        }
+      }
+    },
+    "本机活动统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local activity statistics"
+          }
+        }
+      }
+    },
+    "上一期" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous period"
+          }
+        }
+      }
+    },
+    "下一期" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next period"
+          }
+        }
+      }
+    },
+    "本机记录暂时无法读取，请检查隐私与数据设置。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local records cannot be read right now. Check privacy and data settings."
+          }
+        }
+      }
+    },
+    "有效活跃" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active time"
+          }
+        }
+      }
+    },
+    "已分类工作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classified work"
+          }
+        }
+      }
+    },
+    "这一天没有有效活跃记录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active time recorded for this day."
+          }
+        }
+      }
+    },
+    "常用应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most-used apps"
+          }
+        }
+      }
+    },
+    "每日活动分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily activity distribution"
+          }
+        }
+      }
+    },
+    "这一段时间没有有效活跃记录。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active time recorded for this period."
+          }
+        }
+      }
+    },
+    "查看该应用的活动分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View this app's activity distribution"
+          }
+        }
+      }
+    },
+    "该应用的 24 小时分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app's 24-hour distribution"
+          }
+        }
+      }
+    },
+    "该应用的每日活动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app's daily activity"
+          }
+        }
+      }
+    },
+    "最近活动片段 · Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent activity segments · Pro"
+          }
+        }
+      }
+    },
+    "这一段时间没有活动片段。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No activity segments for this period."
+          }
+        }
+      }
+    },
+    "周、月趋势属于码头 Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly and monthly trends require Dockling Pro"
+          }
+        }
+      }
+    },
+    "免费版仍可查看今日应用使用时间。解锁 Pro 后可查看真实的每周、每月分类和应用趋势。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free version still shows daily app usage. Unlock Pro for weekly and monthly category and app trends."
+          }
+        }
+      }
+    },
+    "了解码头 Pro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore Dockling Pro"
+          }
+        }
+      }
+    },
+    "当前应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current app"
+          }
+        }
+      }
+    },
+    "今日时间分布" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's time distribution"
+          }
+        }
+      }
+    },
+    "常用应用 Top 5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top 5 apps"
+          }
+        }
+      }
+    },
+    "活动时间轴（预览）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity timeline (preview)"
+          }
+        }
+      }
+    },
+    "按小时展示主要活动分类，详细记录请打开完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the main activity categories by hour. Open full statistics for details."
+          }
+        }
+      }
+    },
+    "打开完整统计" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open full statistics"
+          }
+        }
+      }
+    },
+    "查看日、周、月统计及应用详情；高级数据需 Pro 和单独授权。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View daily, weekly and monthly statistics and app details. Advanced data requires Pro and separate consent."
+          }
+        }
+      }
+    },
+    "数据仅保存在本机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data stays on this Mac"
+          }
+        }
+      }
+    },
+    "排除当前应用或打开隐私设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude the current app or open privacy settings"
+          }
+        }
+      }
+    },
+    "历史" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "分类规则" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category rules"
+          }
+        }
+      }
+    },
+    "无活跃应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active app"
+          }
+        }
+      }
+    },
+    "前台停留含 %@ 无操作时间；未分类不会计入工作。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreground time includes %@ without input; uncategorized time is not counted as work."
+          }
+        }
+      }
+    },
+    "每段时间都由本机活动记录计算。更细的窗口标题、网站域名和完整时间轴仍在开发中。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every duration is calculated from local activity records. Window titles, website domains and the full timeline are still in development."
+          }
+        }
+      }
+    },
+    "有效活跃 · 共 %@ 段" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active time · %@ segments"
+          }
+        }
+      }
+    },
+    "这里只显示应用级活动时长。网站域名、窗口标题和页面内容尚未接通。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only app activity durations are shown here. Website domains, window titles and page content are not connected yet."
+          }
+        }
+      }
+    },
+    "0 分" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 min"
+          }
+        }
+      }
+    },
+    "已分类工作占活跃时间 %@%%" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classified work accounts for %@%% of active time"
+          }
+        }
+      }
+    },
+    "窗口标题需独立授权；浏览器及敏感应用默认不记，关闭授权后隐藏历史标题。网站统计在后续阶段接入。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window titles require separate consent. Browsers and sensitive apps are excluded by default, and revoking consent hides historical titles. Website statistics arrive in a later phase."
+          }
+        }
+      }
+    },
+    "还没有自定义分类规则。未匹配的应用依然保持未分类。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No custom category rules yet. Unmatched apps remain uncategorized."
+          }
+        }
+      }
+    },
+    "匹配方式" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match by"
+          }
+        }
+      }
+    },
+    "窗口标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window title"
+          }
+        }
+      }
+    },
+    "网站域名" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website domain"
+          }
+        }
+      }
+    },
+    "分类" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
+          }
+        }
+      }
+    },
+    "添加规则" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add rule"
+          }
+        }
+      }
+    },
+    "网站域名规则会保存在本机，但浏览器扩展接通前不会自动识别网站。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website domain rules are saved locally, but websites cannot be identified until the browser extension is connected."
+          }
+        }
+      }
+    },
+    "标题规则只有在你单独开启窗口标题采集并授权辅助功能后才会匹配。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title rules apply only after you enable window title collection and grant Accessibility permission."
+          }
+        }
+      }
+    },
+    "按列表顺序优先匹配自定义规则，再使用内置分类。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom rules are matched in list order before built-in categories."
+          }
+        }
+      }
+    },
+    "自定义分类规则属于码头 Pro；移除规则始终免费，基础统计不受影响。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom category rules require Dockling Pro. Removing rules is always free, and basic statistics are unaffected."
+          }
+        }
+      }
+    },
+    "了解 Pro…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore Pro…"
+          }
+        }
+      }
+    },
+    "规则只改变统计分类，不修改已记录的活动时长。编辑后日、周、月统计会重新按规则计算。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules change categories, not recorded durations. Daily, weekly and monthly statistics are recalculated after edits."
+          }
+        }
+      }
+    },
+    "例如：设计稿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: Design draft"
+          }
+        }
+      }
+    },
+    "标题包含" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title contains"
+          }
+        }
+      }
+    },
+    "请输入有效的应用标识、关键词或域名。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid app identifier, keyword or domain."
+          }
+        }
+      }
+    },
+    "相同的匹配规则已经存在。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rule with the same match already exists."
+          }
+        }
+      }
+    },
+    "辅助功能已授权，非敏感 App 的标题可以记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission is granted. Titles from eligible apps can be recorded."
+          }
+        }
+      }
+    },
+    "尚未获得 macOS 辅助功能权限，不会读取任何窗口标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS Accessibility permission has not been granted. No window titles will be read."
+          }
+        }
+      }
+    },
+    "申请授权…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request permission…"
+          }
+        }
+      }
+    },
+    "检查状态" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check status"
+          }
+        }
+      }
+    },
+    "在 Safari、Chrome、Edge 里只记当前标签页的域名，不记网址路径和查询内容，私密窗口不记。需要浏览器扩展；扩展尚未接通，不会采集。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records only the current tab's domain in Safari, Chrome and Edge, excluding URL paths, queries and private windows. A browser extension is required; it is not connected in this phase, so no domains are collected."
+          }
+        }
+      }
+    },
+    "排除应用标题…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude app titles…"
+          }
+        }
+      }
+    },
+    "只阻止这些应用的标题采集，不影响免费应用时长统计。隐私控制不需要 Pro。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only stops title collection for these apps. Free app duration statistics are unaffected. Privacy controls do not require Pro."
+          }
+        }
+      }
+    },
+    "标题采集排除" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title collection exclusions"
+          }
+        }
+      }
+    },
+    "清除已记录标题…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded titles…"
+          }
+        }
+      }
+    },
+    "仅清除已记录标题？应用和时长保留，此操作不能撤销。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded titles only? Apps and durations are kept. This cannot be undone."
+          }
+        }
+      }
+    },
+    "清除标题" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear titles"
+          }
+        }
+      }
+    },
+    "已清除已记录标题。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded titles cleared."
+          }
+        }
+      }
+    },
+    "清除失败，请稍后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearing failed. Please try again later."
+          }
+        }
+      }
+    },
+    "浏览器、邮件、聊天、金融及系统安全窗口默认不采集标题；标题会先隐藏邮箱和长数字。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser, email, chat, finance and system security window titles are excluded by default. Email addresses and long numbers are redacted from other titles."
+          }
+        }
+      }
+    },
+    "购买 Pro 不等于同意采集：每一项都要单独打开，默认关闭。关闭授权后隐藏对应历史标题或域名，应用时长仍可查看、免费导出或清空。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying Pro does not grant collection consent. Each option is off by default and must be enabled separately. Revoking consent hides the corresponding historical titles or domains; app durations remain available to view, export or clear for free."
+          }
+        }
+      }
+    },
+    "窗口标题与网站域名分别授权；浏览器及敏感应用默认不记标题。撤销对应授权后隐藏历史字段，可在设置中免费清除。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window titles and website domains require separate consent. Titles from browsers and sensitive apps are excluded by default. Revoking consent hides the corresponding historical fields; clearing them in Settings is free."
+          }
+        }
+      }
+    },
+    "清除已记录域名…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear recorded domains…"
+          }
+        }
+      }
+    },
+    "仅清除已记录域名？标题和应用时长保留，此操作不能撤销。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear only recorded domains? Titles and app durations will be kept. This cannot be undone."
+          }
+        }
+      }
+    },
+    "清除域名" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear domains"
+          }
+        }
+      }
+    },
+    "已清除已记录域名。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded domains cleared."
+          }
+        }
+      }
+    },
+    "网站助手尚未就绪，请检查安装，或退出其它码头版本后重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The website helper is not ready. Check the installation, or quit other Dockling versions and retry."
+          }
+        }
+      }
+    },
+    "浏览器助手更新失败，请重新安装本机主机。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update the browser helper. Reinstall the native host."
           }
         }
       }

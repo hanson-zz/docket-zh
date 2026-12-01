@@ -1,5 +1,7 @@
 const host = "com.docket_zh.time_insights";
-const interval = 750;
+const activeInterval = 2000;
+const inactiveInterval = 10000;
+let heartbeatTimer;
 let port;
 let pending;
 let busy = false;
@@ -9,14 +11,22 @@ let activeWindowID;
 let lastLease;
 let wakeTimer;
 
-// Each port supports one outstanding Native Messaging request. The native host
-// returns an empty lease unless Dockling has authorized the foreground browser.
+// 每个端口只保留一个请求；码头未授权当前前台浏览器时只返回空许可。
 function connect() {
   if (port) return port;
   const next = chrome.runtime.connectNative(host);
   port = next;
   next.onMessage.addListener(message => {
-    if (port === next) pending?.(message.lease || "");
+    if (port !== next) return;
+    if (message.restart) {
+      port = undefined;
+      lastLease = undefined;
+      pending?.("");
+      next.disconnect();
+      schedule();
+      return;
+    }
+    pending?.(message.lease || "");
   });
   next.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
@@ -72,19 +82,93 @@ function safeHost(raw) {
   }
 }
 
-// Runs in Chromium's isolated world. Inspect presence of form fields and page
-// metadata, never field values, document text, cookies, or tab titles.
+// 每个获准文档只安装一次隔离世界观察器；稳定页面以消息续期，不反复注入。
 function inspectPage() {
+  const key = "__docklingPrivacyWatcher";
+  globalThis[key]?.stop();
+  const watched = new Set();
+  const observers = [];
+  let expires = Date.now() + 5000;
+  let safe = false;
+  let dirty = false;
+  let stopped = false;
+  const fields = 'input[type="password" i], input[autocomplete*="password" i], input[autocomplete*="username" i], input[autocomplete*="one-time-code" i], input[autocomplete*="cc-" i], input[name*="cardnumber" i], input[name*="cvc" i], form[action*="login" i], form[action*="payment" i]';
+  const relevant = "input, form, iframe, frame";
+  function invalidate() {
+    if (stopped || Date.now() > expires) { stop(); return; }
+    safe = false;
+    if (dirty) return;
+    dirty = true;
+    chrome.runtime.sendMessage({ type: "dockling-privacy-changed" }).catch(() => stop());
+  }
+  function onFrameLoad(event) {
+    if (["IFRAME", "FRAME"].includes(event.target?.tagName)) invalidate();
+  }
+  function containsFields(node) {
+    return node.nodeType === 1 && (node.matches(relevant) || node.querySelector(relevant));
+  }
   function protectedDocument(doc) {
-    if (doc.querySelector('input[type="password" i], input[autocomplete*="password" i], input[autocomplete*="username" i], input[autocomplete*="one-time-code" i], input[autocomplete*="cc-" i], input[name*="cardnumber" i], input[name*="cvc" i], form[action*="login" i], form[action*="payment" i]')) {
-      return true;
+    if (!watched.has(doc)) {
+      watched.add(doc);
+      const observer = new MutationObserver(records => {
+        if (records.some(record => record.type === "attributes"
+          ? record.target.matches(relevant)
+          : [...record.addedNodes, ...record.removedNodes].some(containsFields))) invalidate();
+      });
+      observer.observe(doc, { subtree: true, childList: true, attributes: true,
+        attributeFilter: ["type", "autocomplete", "name", "action", "src"] });
+      doc.addEventListener("load", onFrameLoad, true);
+      observers.push(observer);
     }
+    if (doc.querySelector(fields)) return true;
     for (const frame of doc.querySelectorAll("iframe, frame")) {
       if (!frame.contentDocument || protectedDocument(frame.contentDocument)) return true;
     }
     return false;
   }
-  return document.readyState !== "loading" && !protectedDocument(document);
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    observers.forEach(observer => observer.disconnect());
+    watched.forEach(doc => doc.removeEventListener("load", onFrameLoad, true));
+    chrome.runtime.onMessage.removeListener(onMessage);
+    delete globalThis[key];
+  }
+  function onMessage(message, _sender, respond) {
+    if (message.type === "dockling-privacy-stop") { stop(); respond({ safe: false }); }
+    if (message.type !== "dockling-privacy-check") return;
+    if (stopped || Date.now() > expires) { stop(); respond({ safe: false, expired: true }); return; }
+    expires = Date.now() + 5000;
+    respond({ safe: safe && !dirty });
+  }
+  safe = document.readyState !== "loading" && !protectedDocument(document);
+  chrome.runtime.onMessage.addListener(onMessage);
+  globalThis[key] = { stop };
+  return safe;
+}
+
+let watchedTabID;
+async function stopWatching() {
+  const previous = watchedTabID;
+  watchedTabID = undefined;
+  if (previous !== undefined) {
+    try { await chrome.tabs.sendMessage(previous, { type: "dockling-privacy-stop" }); } catch { /* 文档已关闭 */ }
+  }
+}
+
+let pageDirty = true;
+async function pageIsSafe(tab) {
+  if (watchedTabID !== tab.id) await stopWatching();
+  watchedTabID = tab.id;
+  if (!pageDirty) {
+    try {
+      const cached = await chrome.tabs.sendMessage(tab.id, { type: "dockling-privacy-check" });
+      if (!cached?.expired) return cached?.safe === true;
+    } catch { /* 当前文档的首次检查 */ }
+  }
+  pageDirty = false;
+  const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: inspectPage });
+  return result?.result === true;
 }
 
 async function currentTab() {
@@ -102,8 +186,7 @@ async function inspect() {
   busy = true;
   const startingRevision = revision;
   try {
-    // Visibility of private windows is required to distinguish them from a
-    // regular profile's last-used window. Their tabs are never queried.
+    // 需要识别私密窗口，避免误用普通配置文件的最后窗口；不查询私密标签。
     const permitted = await chrome.extension.isAllowedIncognitoAccess() &&
       await chrome.permissions.contains({
         permissions: ["tabs", "scripting"],
@@ -111,7 +194,7 @@ async function inspect() {
       });
     const lease = await request({ status: permitted ? "ready" : "permission" });
     lastLease = lease || undefined;
-    if (!lease || startingRevision !== revision) return;
+    if (!lease || startingRevision !== revision) { await stopWatching(); return; }
 
     let tab;
     let domain;
@@ -123,17 +206,16 @@ async function inspect() {
       } else if (!tab.incognito && !tab.private && tab.status === "complete") {
         domain = safeHost(tab.url);
         if (domain) {
-          const [result] = await chrome.scripting.executeScript({
-            target: { tabId: tab.id }, func: inspectPage
-          });
+          const safe = await pageIsSafe(tab);
           const latest = await currentTab();
-          if (result?.result !== true || latest?.id !== tab.id ||
+          if (!safe || latest?.id !== tab.id ||
               latest.url !== tab.url || latest.status !== "complete") domain = undefined;
         }
       }
     } catch {
       domain = undefined;
     }
+    if (!tab || tab.incognito || tab.private || tab.status !== "complete" || !safeHost(tab.url)) await stopWatching();
     if (startingRevision === revision) {
       await request({ status, lease, observed: Date.now(), ...(domain ? { domain } : {}) });
     }
@@ -141,6 +223,8 @@ async function inspect() {
     lastLease = undefined;
   } finally {
     busy = false;
+    clearTimeout(heartbeatTimer);
+    heartbeatTimer = setTimeout(() => void update(), lastLease ? activeInterval : inactiveInterval);
     if (startingRevision !== revision) schedule();
   }
 }
@@ -172,13 +256,14 @@ function schedule() {
 }
 
 function changed() {
+  pageDirty = true;
   revision += 1;
   clearAt ??= Date.now();
   schedule();
 }
 
 chrome.tabs.onActivated.addListener(({ windowId }) => {
-  if (windowId === activeWindowID) changed();
+  if (activeWindowID === undefined || windowId === activeWindowID) changed();
 });
 chrome.tabs.onUpdated.addListener((id, change) => {
   if (id === activeTabID && (change.url !== undefined || change.status === "loading")) changed();
@@ -191,5 +276,7 @@ chrome.permissions.onAdded.addListener(changed);
 chrome.permissions.onRemoved.addListener(changed);
 chrome.runtime.onStartup.addListener(schedule);
 chrome.runtime.onInstalled.addListener(schedule);
-setInterval(() => void update(), interval);
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message.type === "dockling-privacy-changed" && sender.tab?.id === activeTabID) changed();
+});
 schedule();

@@ -1,14 +1,15 @@
 import Darwin
 import Foundation
 
-// Chrome and Edge pass the extension origin as their first argument. The per-browser
-// manifests point to distinct copies of this helper, so the extension cannot claim a bundle ID.
+// 浏览器清单指向不同文件名的受信任 helper，浏览器标识由 helper 决定，不能由请求覆盖。
 let browser: String
 switch URL(fileURLWithPath: CommandLine.arguments[0]).lastPathComponent {
 case "dockling-chrome-host": browser = "com.google.Chrome"
 case "dockling-edge-host": browser = "com.microsoft.edgemac"
 default: exit(1)
 }
+let executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+guard let launchHash = TimeInsightsPeerIdentity.signedHash(of: executableURL) else { exit(1) }
 let sender = UUID().uuidString
 let input = FileHandle.standardInput
 let output = FileHandle.standardOutput
@@ -36,6 +37,7 @@ func request(_ data: Data) throws -> String? {
     address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
     let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     guard fd >= 0 else { return nil }
+    _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
     let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     defer { try? handle.close() }
     var timeout = timeval(tv_sec: 0, tv_usec: 500_000)
@@ -60,16 +62,25 @@ func request(_ data: Data) throws -> String? {
     return nil
 }
 
+func respond(_ message: [String: Any]) throws {
+    let data = try JSONSerialization.data(withJSONObject: message)
+    var size = UInt32(data.count).littleEndian
+    try output.write(contentsOf: withUnsafeBytes(of: &size) { Data($0) })
+    try output.write(contentsOf: data)
+}
+
 while let header = try readExactly(4) {
     let count = header.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self))) }
     guard (1...1024).contains(count), let body = try readExactly(count),
           var message = try JSONSerialization.jsonObject(with: body) as? [String: Any] else { break }
+    // 文件被 App 原子替换后，旧进程请求浏览器重新拉起新 helper。
+    guard TimeInsightsPeerIdentity.signedHash(of: executableURL) == launchHash else {
+        try respond(["lease": "", "restart": true])
+        break
+    }
     message["browser"] = browser
     message["sender"] = sender
     let payload = try JSONSerialization.data(withJSONObject: message)
     let lease = try? request(payload)
-    let response = try JSONSerialization.data(withJSONObject: ["lease": lease ?? ""])
-    var size = UInt32(response.count).littleEndian
-    try output.write(contentsOf: withUnsafeBytes(of: &size) { Data($0) })
-    try output.write(contentsOf: response)
+    try respond(["lease": lease ?? ""])
 }
