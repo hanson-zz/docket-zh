@@ -32,19 +32,17 @@ struct TimeInsightsRulesEditor: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Text(rule.category.title)
-                                .font(.system(size: 12))
+                                .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 4)
-                        if unlocked {
-                            Button(tr("移除")) {
+                        Button(tr("移除")) {
                                 tracker.update { settings in
                                     guard settings.customRules.indices.contains(index) else { return }
                                     settings.customRules.remove(at: index)
                                 }
                             }
-                            .buttonStyle(.borderless)
-                        }
+                        .buttonStyle(.borderless)
                     }
                 }
             }
@@ -75,20 +73,20 @@ struct TimeInsightsRulesEditor: View {
                     }
 
                     if let error {
-                        Text(error).font(.system(size: 12)).foregroundStyle(.orange)
+                        Text(error).font(.system(size: 13)).foregroundStyle(.orange)
                     }
                     Text(kind == .domain
                          ? tr("网站域名规则会保存在本机，但浏览器扩展接通前不会自动识别网站。")
                          : (kind == .title
                             ? tr("标题规则只有在你单独开启窗口标题采集并授权辅助功能后才会匹配。")
                             : tr("按列表顺序优先匹配自定义规则，再使用内置分类。")))
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 HStack {
-                    Text(tr("自定义分类规则属于码头 Pro，免费应用统计不受影响。"))
+                    Text(tr("自定义分类规则属于码头 Pro；移除规则始终免费，基础统计不受影响。"))
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                     Spacer()
                     Button(tr("了解 Pro…")) { PaywallWindow.shared.show() }
@@ -101,7 +99,7 @@ struct TimeInsightsRulesEditor: View {
             }
         } footer: {
             Text(tr("规则只改变统计分类，不修改已记录的活动时长。编辑后日、周、月统计会重新按规则计算。"))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
         }
     }
 

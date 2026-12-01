@@ -271,6 +271,7 @@ public struct TimeInsightsSettings: Codable, Equatable, Sendable {
     public var paused: Bool
     public var idleMinutes: Int
     public var excludedBundleIDs: [String]
+    public var titleExcludedBundleIDs: [String]
     /// 窗口标题统计（Pro，阶段 B）的单独同意。
     public var windowTitlesOptIn: Bool
     /// 网站域名统计（Pro，阶段 B）的单独同意。
@@ -281,7 +282,7 @@ public struct TimeInsightsSettings: Codable, Equatable, Sendable {
 
     public init(paused: Bool = false, idleMinutes: Int = defaultIdleMinutes, excludedBundleIDs: [String] = [],
                 windowTitlesOptIn: Bool = false, websitesOptIn: Bool = false,
-                retentionDays: Int = defaultRetentionDays, customRules: [TimeInsightsRule] = []) {
+                retentionDays: Int = defaultRetentionDays, customRules: [TimeInsightsRule] = [], titleExcludedBundleIDs: [String] = []) {
         self.paused = paused
         self.idleMinutes = idleMinutes
         self.excludedBundleIDs = excludedBundleIDs
@@ -289,6 +290,7 @@ public struct TimeInsightsSettings: Codable, Equatable, Sendable {
         self.websitesOptIn = websitesOptIn
         self.retentionDays = retentionDays
         self.customRules = customRules
+        self.titleExcludedBundleIDs = titleExcludedBundleIDs
     }
 
     /// 少了键（旧版本存的）按默认补，空闲分钟数夹在 1 到 60 之间。
@@ -298,6 +300,7 @@ public struct TimeInsightsSettings: Codable, Equatable, Sendable {
         let idle = try c.decodeIfPresent(Int.self, forKey: .idleMinutes) ?? Self.defaultIdleMinutes
         idleMinutes = min(60, max(1, idle))
         excludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .excludedBundleIDs) ?? []
+        titleExcludedBundleIDs = try c.decodeIfPresent([String].self, forKey: .titleExcludedBundleIDs) ?? []
         windowTitlesOptIn = try c.decodeIfPresent(Bool.self, forKey: .windowTitlesOptIn) ?? false
         websitesOptIn = try c.decodeIfPresent(Bool.self, forKey: .websitesOptIn) ?? false
         let keep = try c.decodeIfPresent(Int.self, forKey: .retentionDays) ?? Self.defaultRetentionDays
@@ -579,17 +582,10 @@ public enum TimeInsightsFormat {
         return tr("\(hours) 小时 \(rest) 分")
     }
 
-    /// 展开面板顶部大数字的紧凑写法（例如「6h 32m」），避免 440pt 面板挤压环形图。
-    /// 0 显示 0m；已有正时长但不足一分钟显示 <1m。
-    public static func compactDuration(_ seconds: TimeInterval) -> String {
-        let value = max(0, seconds)
-        let minutes = Int((value / 60).rounded(.down))
-        if minutes == 0 { return value > 0 ? "<1m" : "0m" }
-        let hours = minutes / 60
-        let rest = minutes % 60
-        if hours == 0 { return "\(minutes)m" }
-        if rest == 0 { return "\(hours)h" }
-        return "\(hours)h \(rest)m"
+    /// 时长按界面语言本地化，极窄位置改用时钟格式。
+    public static func compactDuration(_ seconds: TimeInterval, narrow: Bool = false) -> String {
+        if narrow { return clock(seconds) }
+        return seconds <= 0 ? tr("0 分") : duration(seconds)
     }
 
     /// 竖排卡片上的短写法「3:12」。
@@ -883,12 +879,22 @@ public enum TimeInsightsTitlePrivacy {
         "org.mozilla.firefox", "org.mozilla.nightly", "com.brave.browser",
         "company.thebrowser.browser", "com.vivaldi.vivaldi", "com.operasoftware.opera",
         "com.1password.", "com.agilebits.onepassword", "com.bitwarden.",
-        "com.lastpass.", "com.apple.passwords", "com.apple.keychainaccess"
+        "com.lastpass.", "com.apple.passwords", "com.apple.keychainaccess", "org.chromium.", "ru.yandex.", "com.yandex.", "com.duckduckgo.", "com.kagi.", "com.tencent.qq", "com.qihoo.", "com.sogou.",
+        "company.thebrowser.", "app.zen-browser.", "com.apple.mail", "com.microsoft.outlook",
+        "com.tencent.xinwechat", "com.tencent.wechat", "com.readdle.smartemail", "com.freron.mailmate",
+        "com.postbox-inc.", "com.airmail.", "it.bloop.airmail", "org.mozilla.thunderbird", "ch.protonmail.",
+        "com.apple.ichat", "net.whatsapp.", "com.whatsapp.", "com.hnc.discord",
+        "com.tinyspeck.slackmacgap", "com.tencent.weworkmac", "com.bytedance.lark", "com.electron.lark"
     ]
 
-    public static func allows(bundleID: String) -> Bool {
+    public static func allows(bundleID: String, handlesWebURLs: Bool = false,
+                              category: String? = nil, appName: String? = nil) -> Bool {
         let id = bundleID.lowercased()
-        return !TimeInsightsDefaults.alwaysSkipped.contains(bundleID)
+        let sensitiveCategory = ["public.app-category.finance", "public.app-category.medical"].contains(category ?? "")
+        let name = (appName ?? "").lowercased()
+        let sensitiveName = ["银行", "网银", "微信", "邮件", "bank", "password", "mail", "wechat"].contains { name.contains($0) }
+        return !handlesWebURLs && !sensitiveCategory && !sensitiveName
+            && !TimeInsightsDefaults.alwaysSkipped.contains(bundleID)
             && !skippedBundleIDs.contains(bundleID)
             && !skippedPrefixes.contains(where: { id.hasPrefix($0) })
     }

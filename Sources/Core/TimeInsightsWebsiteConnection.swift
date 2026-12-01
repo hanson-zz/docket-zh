@@ -1,6 +1,6 @@
 import Foundation
 
-/// Transport connectivity alone does not establish that a website is being recorded.
+/// 扩展连接不等于正在采集；显示状态同时检查授权、前台与实际域名片段。
 public enum TimeInsightsWebsiteConnection: Equatable, Sendable {
     case disabled
     case notPlaced

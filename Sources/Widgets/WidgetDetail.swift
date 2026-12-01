@@ -852,7 +852,11 @@ enum WidgetDetail {
 
     /// 按这张卡片定的面板宽：纪念日单个卡片 340、多个卡片 328
     /// （`Anniversary.panelWidth`），其余按种类。
+    @MainActor
     static func width(_ instance: WidgetInstance) -> CGFloat {
+        if instance.kind == .timeInsights {
+            return TimeInsightsLayout.panelWidth(screenWidth: NSScreen.main?.visibleFrame.width)
+        }
         if instance.kind == .anniversary {
             return CGFloat(Anniversary.panelWidth(layout: instance.config.string("layout", default: "single")))
         }

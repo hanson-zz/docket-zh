@@ -15,7 +15,7 @@ final class TimeInsightsStatsWindow {
 }
 
 private enum TimeInsightsStatsTab: String, CaseIterable, Identifiable {
-    case day, week, month
+    case day, week, month, history, rules
     var id: String { rawValue }
 
     var title: String {
@@ -23,6 +23,8 @@ private enum TimeInsightsStatsTab: String, CaseIterable, Identifiable {
         case .day: tr("日统计")
         case .week: tr("周统计")
         case .month: tr("月统计")
+        case .history: tr("历史")
+        case .rules: tr("分类规则")
         }
     }
 }
@@ -40,6 +42,7 @@ struct TimeInsightsStatsView: View {
 
     private var date: Date {
         switch tab {
+        case .history, .rules: .now
         case .day:
             Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now
         case .week:
@@ -50,8 +53,88 @@ struct TimeInsightsStatsView: View {
     }
 
     var body: some View {
+        let _ = tracker.today
+        let _ = tracker.historyRevision
+        NavigationSplitView {
+            List {
+                ForEach(TimeInsightsStatsTab.allCases) { item in
+                    Button {
+                        tab = item
+                        offset = 0
+                    } label: {
+                        Text(item.title)
+                            .font(.system(size: 13, weight: tab == item ? .semibold : .regular))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 5)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(tab == item ? TimeInsightsStyle.accent.opacity(0.16) : Color.clear)
+                    .accessibilityAddTraits(tab == item ? .isSelected : [])
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 145, ideal: 170, max: 210)
+        } detail: {
+            switch tab {
+            case .history: historyPage
+            case .rules: rulesPage
+            default: statisticsContent
+            }
+        }
+        .frame(minWidth: 850, minHeight: 480)
+        .sheet(item: $selectedApp) { app in appDetail(app) }
+    }
+
+    private var historyPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(tr("历史")).font(.system(size: 24, weight: .bold))
+                if let rows = tracker.historyDays() {
+                    if rows.isEmpty {
+                        TimeInsightsEmptyNote(text: tr("暂无活动记录"), symbol: "calendar")
+                    } else {
+                        ForEach(rows) { row in
+                            Button {
+                                let today = Calendar.current.startOfDay(for: .now)
+                                offset = Calendar.current.dateComponents([.day], from: today, to: row.date).day ?? 0
+                                tab = .day
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(row.date.formatted(.dateTime.year().month().day()))
+                                    Spacer()
+                                    Text(row.topApp?.appName ?? tr("无活跃应用"))
+                                        .foregroundStyle(.panelSecondary)
+                                    Text(TimeInsightsFormat.duration(row.active)).monospacedDigit()
+                                    Image(systemName: "chevron.right")
+                                }
+                                .font(.system(size: 13))
+                                .padding(12)
+                                .readableGlass(in: RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    TimeInsightsEmptyNote(text: tr("本机数据不可用"), symbol: "exclamationmark.triangle")
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private var rulesPage: some View {
+        Form {
+            TimeInsightsRulesEditor()
+        }
+        .formStyle(.grouped)
+        .font(.system(size: 13))
+    }
+
+    @ViewBuilder
+    private var statisticsContent: some View {
         // 观察每日真实记录，让窗口在采集或暂停时更新，不依赖演示数据。
         let _ = tracker.today
+        let _ = tracker.historyRevision
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
                 TimeInsightsBrandIcon().frame(width: 42, height: 42)
@@ -74,16 +157,6 @@ struct TimeInsightsStatsView: View {
             .padding(.bottom, 16)
 
             HStack(alignment: .center, spacing: 14) {
-                Picker("", selection: $tab) {
-                    ForEach(TimeInsightsStatsTab.allCases) { item in
-                        Text(item.title).tag(item)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(width: 280)
-                .onChange(of: tab) { _, _ in offset = 0 }
-
                 Spacer()
                 Button { offset -= 1 } label: {
                     Image(systemName: "chevron.left")
@@ -126,9 +199,6 @@ struct TimeInsightsStatsView: View {
         }
         .frame(minWidth: 700, minHeight: 480)
         .background(Color(nsColor: .windowBackgroundColor))
-        .sheet(item: $selectedApp) { app in
-            appDetail(app)
-        }
     }
 
     @ViewBuilder
@@ -141,7 +211,7 @@ struct TimeInsightsStatsView: View {
                 let period = TimeInsightsPeriod.make(sessions, interval: interval)
                 periodStatistics(period)
             }
-            if unlocked {
+            if unlocked && tracker.settings.websitesOptIn {
                 websiteRanking(TimeInsightsWebsiteUsage.ranking(sessions, interval: interval))
             }
         } else {
@@ -154,6 +224,7 @@ struct TimeInsightsStatsView: View {
     private var periodTitle: String {
         let range = intervalForSelection
         switch tab {
+        case .history, .rules: return tab.title
         case .day:
             return date.formatted(.dateTime.year().month().day())
         case .week:
@@ -166,7 +237,7 @@ struct TimeInsightsStatsView: View {
 
     private var intervalForSelection: DateInterval {
         switch tab {
-        case .day: TimeInsightsMath.dayInterval(date)
+        case .day, .history, .rules: TimeInsightsMath.dayInterval(date)
         case .week: TimeInsightsPeriod.interval(.week, containing: date)
         case .month: TimeInsightsPeriod.interval(.month, containing: date)
         }
@@ -276,7 +347,7 @@ struct TimeInsightsStatsView: View {
     private func periodDayRow(_ day: TimeInsightsPeriod.DayTotal, maximum: TimeInterval) -> some View {
         HStack(spacing: 10) {
             Text(day.date.formatted(.dateTime.month().day().weekday(.abbreviated)))
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundStyle(.panelSecondary)
                 .frame(width: 90, alignment: .leading)
             GeometryReader { geometry in
@@ -296,7 +367,7 @@ struct TimeInsightsStatsView: View {
             }
             .frame(height: 12)
             Text(TimeInsightsFormat.compactDuration(day.active))
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.panelSecondary)
                 .monospacedDigit()
                 .frame(width: 77, alignment: .trailing)
@@ -327,13 +398,13 @@ struct TimeInsightsStatsView: View {
                                             .lineLimit(1)
                                             .truncationMode(.middle)
                                         Text(usage.category.title)
-                                            .font(.system(size: 11))
+                                            .font(.system(size: 13))
                                             .foregroundStyle(.panelSecondary)
                                     }
                                     .layoutPriority(1)
                                     Spacer(minLength: 4)
                                     Text(TimeInsightsFormat.compactDuration(usage.active))
-                                        .font(.system(size: 12, weight: .medium))
+                                        .font(.system(size: 13, weight: .medium))
                                         .foregroundStyle(.panelSecondary)
                                         .monospacedDigit()
                                         .fixedSize()
@@ -354,7 +425,7 @@ struct TimeInsightsStatsView: View {
         }
     }
 
-    /// 只用本机真实前台活动数据展示应用级详情；标题、网站等高级字段尚不读取。
+    /// 只用本机真实活动数据；标题与域名显示受各自授权控制。
     private func appDetail(_ usage: TimeInsightsAppUsage) -> some View {
         let interval = intervalForSelection
         return ScrollView {
@@ -418,7 +489,7 @@ struct TimeInsightsStatsView: View {
                     // 不读取窗口标题、域名或其他敏感内容；完整跨应用时间轴仍待接通。
                     if unlocked {
                         let rows = TimeInsightsActivityDetail.recentSessions(
-                            sessions, bundleID: usage.bundleID, interval: interval, includeTitles: unlocked
+                            sessions, bundleID: usage.bundleID, interval: interval, includeTitles: unlocked && tracker.settings.windowTitlesOptIn && tracker.accessibilityTrusted
                         )
                         TimeInsightsCard(title: tr("最近活动片段 · Pro")) {
                             if rows.isEmpty {
@@ -434,23 +505,23 @@ struct TimeInsightsStatsView: View {
                                                 Text(row.start.formatted(.dateTime.month().day().hour().minute())
                                                     + " – "
                                                     + row.end.formatted(.dateTime.month().day().hour().minute()))
-                                                    .font(.system(size: 12, weight: .medium))
+                                                    .font(.system(size: 13, weight: .medium))
                                                     .foregroundStyle(.panelPrimary)
                                                 if let windowTitle = row.windowTitle {
                                                     Text(verbatim: windowTitle)
-                                                        .font(.system(size: 12))
+                                                        .font(.system(size: 13))
                                                         .foregroundStyle(.panelSecondary)
                                                         .lineLimit(2)
                                                         .truncationMode(.middle)
                                                 } else {
                                                     Text(row.classification.title)
-                                                        .font(.system(size: 11))
+                                                        .font(.system(size: 13))
                                                         .foregroundStyle(.panelSecondary)
                                                 }
                                             }
                                             Spacer(minLength: 4)
                                             Text(TimeInsightsFormat.compactDuration(row.duration))
-                                                .font(.system(size: 12, weight: .medium))
+                                                .font(.system(size: 13, weight: .medium))
                                                 .foregroundStyle(.panelSecondary)
                                                 .monospacedDigit()
                                         }
@@ -465,8 +536,8 @@ struct TimeInsightsStatsView: View {
                                           symbol: "exclamationmark.triangle")
                 }
 
-                Text(tr("窗口标题仅在单独同意并获得系统授权后采集；浏览器及敏感应用不记录标题。网站域名仍待浏览器扩展接通。"))
-                    .font(.system(size: 12))
+                Text(tr("窗口标题与网站域名分别授权；浏览器及敏感应用默认不记标题。撤销对应授权后隐藏历史字段，可在设置中免费清除。"))
+                    .font(.system(size: 13))
                     .foregroundStyle(.panelSecondary)
             }
             .padding(24)
