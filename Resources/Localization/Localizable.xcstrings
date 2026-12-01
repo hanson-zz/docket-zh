@@ -1,6 +1,138 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "先点预览查看抬头和轻敲，再正常输入。连续打字约 3 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview the head lift and paw taps, then type normally. The red panda takes out its laptop after about three seconds. The status above shows whether the animation can play."
+          }
+        }
+      }
+    },
+    "打字陪伴：等待输入" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion is waiting for input"
+          }
+        }
+      }
+    },
+    "打字陪伴：小电脑即将收起" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The red panda will put its laptop away shortly"
+          }
+        }
+      }
+    },
+    "打字陪伴：已检测到输入，等待小熊猫坐好" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing detected. Waiting for the red panda to sit down."
+          }
+        }
+      }
+    },
+    "打字陪伴：已检测到输入，正在陪伴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing detected. Your pet is keeping you company."
+          }
+        }
+      }
+    },
+    "打字陪伴：系统暂时无法检测键盘活动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard activity is currently unavailable"
+          }
+        }
+      }
+    },
+    "打字陪伴：正在预览" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previewing the typing animation"
+          }
+        }
+      }
+    },
+    "打字陪伴：请选择小熊猫并使用程序坞或随意摆放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion needs the red panda on the Dock or freely placed"
+          }
+        }
+      }
+    },
+    "打字陪伴：等待桌宠显示" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion is waiting for the desktop pet to appear"
+          }
+        }
+      }
+    },
+    "打字陪伴：减弱动态效果下暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion paused while Reduce Motion is on"
+          }
+        }
+      }
+    },
+    "打字陪伴：低电量模式下暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion paused in Low Power Mode"
+          }
+        }
+      }
+    },
+    "打字陪伴：当前为安全输入，已暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion paused during secure input"
+          }
+        }
+      }
+    },
     "网站统计未开启" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -14,6 +14,9 @@ public struct DesktopPetCompanionState: Sendable {
     /// 办公形态：这一段连续打字从什么时候开始、电脑是不是已经掀开。只在内存里。
     private var typingRunStart: Date?
     private var laptopOpen = false
+    private var acknowledgedRun: Date?
+    private var visibleResponseStart: Date?
+    static let responseDuration: TimeInterval = 0.48
 
     public static let typingWindow: TimeInterval = 1.0
     public static let keyFreshWindow: TimeInterval = 0.5
@@ -43,6 +46,8 @@ public struct DesktopPetCompanionState: Sendable {
             lastTypingAt = nil
             typingRunStart = nil
             laptopOpen = false
+            acknowledgedRun = nil
+            visibleResponseStart = nil
         } else if let keyIdle, keyIdle.isFinite, keyIdle >= 0, keyIdle <= Self.keyFreshWindow {
             if !laptopOpen, lastTypingAt.map({ now.timeIntervalSince($0) > Self.runGap }) ?? true {
                 typingRunStart = now
@@ -89,9 +94,22 @@ public struct DesktopPetCompanionState: Sendable {
         typingStrength(at: now) > 0 || laptop(at: now)
     }
 
+    /// Start the first response when the user can actually see it on the seated pet.
+    public mutating func respondToVisibleTyping(at now: Date) {
+        guard typingStrength(at: now) > 0, let typingRunStart,
+              acknowledgedRun != typingRunStart else { return }
+        acknowledgedRun = typingRunStart
+        visibleResponseStart = now
+    }
+
+    public static func responseLift(elapsed: TimeInterval) -> Double {
+        guard (0..<responseDuration).contains(elapsed) else { return 0 }
+        return 6 * sin(.pi * elapsed / responseDuration)
+    }
+
     /// 轻量动效，不改原来的 PNG、脸型、尺寸锚点，也不覆盖已有的点按/摸头表情。
     public func decorate(_ pose: DesktopPetPose, now: Date, motion: DesktopPetMotion,
-                         previewStrength: Double = 0) -> DesktopPetPose {
+                         previewStrength: Double = 0, previewElapsed: TimeInterval? = nil) -> DesktopPetPose {
         guard motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return pose }
         let strength = max(typingStrength(at: now), min(1, max(0, previewStrength)))
         guard strength > 0 else { return pose }
@@ -100,6 +118,9 @@ public struct DesktopPetCompanionState: Sendable {
         let beat = sin(now.timeIntervalSinceReferenceDate * 9.5)
         result.wobble += 1.5 * strength * beat
         result.lift += 1.5 * strength * abs(beat)
+        if let elapsed = previewElapsed ?? visibleResponseStart.map({ now.timeIntervalSince($0) }) {
+            result.lift += Self.responseLift(elapsed: elapsed)
+        }
         result.scaleY *= 1 - 0.012 * strength * (1 + beat) / 2
         return result
     }

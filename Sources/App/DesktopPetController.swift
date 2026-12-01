@@ -131,6 +131,7 @@ final class DesktopPetController: NSObject {
     private var mousePaws = DesktopPetMousePaws()
     /// 设置页的 3 秒动画预览：无需真实键盘事件，便于区分输入检测与绘制问题。
     private var typingPreviewUntil: Date?
+    private var typingPoseVisible = false
     private var faceBase = ""
     private var lastIdle: TimeInterval = 0
     private var lastNight = false
@@ -159,7 +160,9 @@ final class DesktopPetController: NSObject {
               let track, shown, !dragging, var current = state,
               track.style == .stroll || track.style == .sit,
               Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
-              !IsSecureEventInputEnabled() else { return }
+              !IsSecureEventInputEnabled(),
+              FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
+        else { return }
         let now = Date()
         switch current.activity {
         case .idle, .sit, .edgePause, .walk, .sleep, .curl, .peek, .stretch, .yawn:
@@ -179,6 +182,37 @@ final class DesktopPetController: NSObject {
               !ProcessInfo.processInfo.isLowPowerModeEnabled, !dragging, !screensAsleep,
               let typingPreviewUntil, now < typingPreviewUntil else { return 0 }
         return min(1, max(0, typingPreviewUntil.timeIntervalSince(now) / 0.35))
+    }
+
+    // These conditions also gate real input sampling and the preview.
+    private var typingPauseReason: String? {
+        if IsSecureEventInputEnabled() { return tr("打字陪伴：当前为安全输入，已暂停") }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled { return tr("打字陪伴：低电量模式下暂停") }
+        if Self.motion != .full { return tr("打字陪伴：减弱动态效果下暂停") }
+        return nil
+    }
+
+    func typingCompanionStatus(at now: Date) -> String {
+        if let typingPauseReason { return typingPauseReason }
+        guard shown, !screensAsleep, let track else { return tr("打字陪伴：等待桌宠显示") }
+        guard FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda,
+              track.style == .stroll || track.style == .sit else {
+            return tr("打字陪伴：请选择小熊猫并使用程序坞或随意摆放")
+        }
+        if typingPreviewStrength(at: now) > 0, typingPoseVisible { return tr("打字陪伴：正在预览") }
+        let idle = Self.keyIdleSeconds()
+        guard idle.isFinite, idle >= 0 else { return tr("打字陪伴：系统暂时无法检测键盘活动") }
+        let inputActive = idle <= DesktopPetCompanionState.keyFreshWindow
+            || companionMotion.typingStrength(at: now) > 0
+        if inputActive {
+            return typingPoseVisible
+                ? tr("打字陪伴：已检测到输入，正在陪伴")
+                : tr("打字陪伴：已检测到输入，等待小熊猫坐好")
+        }
+        if typingPoseVisible, companionMotion.laptop(at: now) {
+            return tr("打字陪伴：小电脑即将收起")
+        }
+        return tr("打字陪伴：等待输入")
     }
 
     func apply(_ next: DesktopPetSettings) {
@@ -817,8 +851,7 @@ final class DesktopPetController: NSObject {
         // 密码输入由系统 Secure Event Input 标志保护：停用打字节奏，不显示动作。
         // 不检查窗口内容，不申请新权限。只有鼠标掠过功能仍按原方式工作。
         let safeTyping = settings.typingCompanion && settings.livelyFace && !dragging
-            && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled
-            && !IsSecureEventInputEnabled()
+            && typingPauseReason == nil
         if !safeTyping { typingPreviewUntil = nil }
         if safeTyping || (livelyShown && settings.mouseHunt && !dragging
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled) {
@@ -987,7 +1020,7 @@ final class DesktopPetController: NSObject {
         if !dragging, !IsSecureEventInputEnabled(), mascot == .panda, settings.livelyFace, settings.typingCompanion,
            Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
            pose.image.hasPrefix(DesktopPetFace.prefix), face.activeEmote(now: now) == nil,
-           companionMotion.laptop(at: now) || typingPreviewStrength(at: now) > 0,
+           companionMotion.laptop(at: now), typingPreviewStrength(at: now) == 0,
            DesktopPetArt.exists(Self.laptopImage) {
             pose.image = Self.laptopImage
         }
@@ -1021,12 +1054,16 @@ final class DesktopPetController: NSObject {
         } else {
             articulation = nil
         }
-        // 正面小熊猫打字时轻微点头；已在演点击、摸头等表情时不叠，避免动作冲突.
-        if !dragging, !IsSecureEventInputEnabled(), settings.livelyFace, settings.typingCompanion,
-           face.activeEmote(now: now) == nil,
-           DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image) {
+        // Respond once per typing run, on the first frame in a visible seated pose.
+        typingPoseVisible = !dragging && settings.livelyFace && settings.typingCompanion
+            && typingPauseReason == nil && face.activeEmote(now: now) == nil
+            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
+        if typingPoseVisible {
+            let preview = typingPreviewStrength(at: now)
+            if preview == 0 { companionMotion.respondToVisibleTyping(at: now) }
+            let previewElapsed = preview > 0 ? typingPreviewUntil.map { 3 - $0.timeIntervalSince(now) } : nil
             pose = companionMotion.decorate(pose, now: now, motion: Self.motion,
-                                            previewStrength: typingPreviewStrength(at: now))
+                                            previewStrength: preview, previewElapsed: previewElapsed)
         }
         let scale = CGFloat(settings.size.scale)
         let base = DesktopPetArt.size(pose)

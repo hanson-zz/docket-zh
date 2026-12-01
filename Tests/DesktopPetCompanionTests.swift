@@ -122,6 +122,28 @@ final class DesktopPetCompanionTests: XCTestCase {
                               hunt: true, reduce: true), "减弱动态效果优先")
     }
 
+    func testVisibleTypingResponsePlaysOncePerRunAndWaitsForSeatedPose() {
+        var state = DesktopPetCompanionState()
+        func observe(_ date: Date) {
+            _ = state.observe(now: date, pointer: nil, center: .zero, scale: 1,
+                              keyIdle: 0, typingEnabled: true, huntEnabled: false, reduceMotion: false)
+        }
+        let pose = DesktopPetPose(image: "pet-sprite-front-sit-1")
+        observe(t0)
+        let seated = t0.addingTimeInterval(0.2)
+        state.respondToVisibleTyping(at: seated)
+        let peak = seated.addingTimeInterval(0.24)
+        XCTAssertGreaterThan(state.decorate(pose, now: peak, motion: .full).lift, 5)
+        let later = seated.addingTimeInterval(0.7)
+        observe(later)
+        state.respondToVisibleTyping(at: later)
+        XCTAssertLessThan(state.decorate(pose, now: later.addingTimeInterval(0.24), motion: .full).lift, 2)
+        let nextRun = later.addingTimeInterval(2)
+        observe(nextRun)
+        state.respondToVisibleTyping(at: nextRun)
+        XCTAssertGreaterThan(state.decorate(pose, now: nextRun.addingTimeInterval(0.24), motion: .full).lift, 5)
+    }
+
     func testMotionDecorationIsTemporaryAndRespectReducedMotion() {
         var state = DesktopPetCompanionState()
         _ = sample(&state, offset: 0, keyIdle: 0.05, typing: true)
