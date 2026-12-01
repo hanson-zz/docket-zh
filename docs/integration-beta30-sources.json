@@ -1,0 +1,58 @@
+{
+  "version": "1.1.0-beta.30",
+  "build": "30",
+  "minimum_macos": "26.0",
+  "architecture": "arm64",
+  "branch": "test/integration-beta30-typing",
+  "base_sha": "6b8924363073748165d41f6b3a5548c98d33766a",
+  "sources": [
+    {
+      "pr": 19,
+      "feature": "Desktop companion 2.0",
+      "sha": "d0c76c80e2086ab0b95b02eb355c592daaf35364"
+    },
+    {
+      "pr": 23,
+      "feature": "Desktop companion 2.1",
+      "sha": "a15a3ce268cc8b55cfd0b6ff400d678da2e0c9b2"
+    },
+    {
+      "pr": 21,
+      "feature": "Time Insights phase A",
+      "sha": "09e3fa4da951fcd0b99d6e794d64860dcca2aec5"
+    },
+    {
+      "pr": 22,
+      "feature": "Time Insights phase B",
+      "sha": "ba1a89aec1c8ab271a3230141bf106a460a14890"
+    },
+    {
+      "pr": 26,
+      "feature": "Time Insights Chrome and Edge websites",
+      "sha": "7e2b1f589cddf4a27e635467c86240388b02f7de"
+    },
+    {
+      "pr": 24,
+      "feature": "Cassette deck A/B themes",
+      "sha": "6007018766e6e2cd1b0eb6e36556c97f5466dad4"
+    },
+    {
+      "pr": 25,
+      "feature": "Centered weather tile, tips in details",
+      "sha": "23432cbf7f7b3cc38c0967e6181ef6660eefb61d"
+    }
+  ],
+  "pending_acceptance": [
+    "Desktop pet live animation, hit testing, drag/drop, sleep and input transitions",
+    "Browser extension installation, permissions, private windows and disconnect recovery",
+    "Live music continuity and reopening saved deck theme",
+    "System appearance, multiple displays and runtime CPU/memory/energy measurements"
+  ],
+  "original_branches_unchanged": true,
+  "formal_release": false,
+  "tested_baseline_sha": "17e4ae1685e45d349f6e2549893ddb9f885ef364",
+  "baseline_feedback": "The user confirmed beta.29 was the intended integrated build and reported difficulty seeing the typing response.",
+  "round_changes": [
+    "Show a visible lift once per typing run once the pet sits, and report the exact pause or waiting state in settings."
+  ]
+}
