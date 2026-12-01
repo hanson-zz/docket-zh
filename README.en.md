@@ -23,7 +23,7 @@ or use it in place of the Dock.
 
 ---
 
-> **Repository visibility notice (2026-11-27):** Dockling is moving toward **private development + a public product/support repository**. The public-facing repository will host product information, user feedback, issue reports, release announcements, and updates—not the complete source for new proprietary releases.
+> **Repository visibility notice (2026-11-27):** Dockling is moving toward **private development + a public product/support repository**. The public-facing repository will host product information, user feedback, issue reports, release announcements, and updates, not the complete source for new proprietary releases.
 >
 > **Important:** The current `docket-zh` repository is still public and includes source files and Git history. Until the split is completed, it must not be presented as a source-free showcase. Previously distributed MIT-licensed code and copies remain governed by their original licenses; making a repository private cannot revoke those rights. See [Licensing](LICENSING.md).
 
