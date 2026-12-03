@@ -90,6 +90,24 @@ public struct LiveCalendarFlip: Equatable, Sendable {
     }
 }
 
+enum LiveCalendarFace {
+    static let headerFraction = 0.25
+    static let pillPadding = 4.0
+    static let minimumDateArea = 10.0
+
+    static func bottomMargin(length: Double) -> Double {
+        max(1.5, length * 0.05)
+    }
+
+    static func pillFont(length: Double) -> Double? {
+        guard length.isFinite, length > 0 else { return nil }
+        let dateSafeHeight = length * (1 - headerFraction) - bottomMargin(length: length) - minimumDateArea
+        let availableFont = min(length * 0.45, dateSafeHeight) - pillPadding
+        guard availableFont >= 13 else { return nil }
+        return min(max(13, length * 0.24), availableFont)
+    }
+}
+
 public enum LiveCalendar {
     /// 系统日历 App。
     public static let bundleID = "com.apple.iCal"
