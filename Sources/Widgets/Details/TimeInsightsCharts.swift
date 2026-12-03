@@ -138,7 +138,7 @@ struct TimeInsightsHourChart: View {
     private var ticks: [String] { stride(from: 0, to: 24, by: compactAxis ? 6 : 3).map { String($0) } }
 
     var body: some View {
-        let top = TimeInsightsChart.axisMinutes(slices)
+        let axis = TimeInsightsChart.minuteAxis(slices)
         Chart(slices) { slice in
             BarMark(x: .value("hour", String(slice.hour)),
                     y: .value("minutes", slice.seconds / 60),
@@ -146,13 +146,14 @@ struct TimeInsightsHourChart: View {
                 .foregroundStyle(Color(hex: slice.colorHex))
                 .cornerRadius(2)
         }
-        .chartXScale(domain: Self.hours)
-        .chartYScale(domain: 0...Double(top))
+        .chartXScale(domain: Self.hours, range: .plotDimension(startPadding: 16, endPadding: 4))
+        .chartYScale(domain: 0...Double(axis.maximum))
         .chartXAxis {
             AxisMarks(values: ticks) { value in
                 AxisValueLabel {
                     if let hour = value.as(String.self) {
                         Text(tr("\(hour)时"))
+                            .fixedSize()
                             .font(.system(size: 13))
                             .foregroundStyle(.panelTertiary)
                     }
@@ -161,7 +162,7 @@ struct TimeInsightsHourChart: View {
         }
         .chartYAxis {
             AxisMarks(position: .leading,
-                      values: Array(stride(from: 0.0, through: Double(top), by: 15.0))) { value in
+                      values: axis.ticks.map { Double($0) }) { value in
                 AxisGridLine().foregroundStyle(Color.panelSeparator)
                 AxisValueLabel {
                     if let minutes = value.as(Double.self) {
