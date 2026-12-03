@@ -21,8 +21,10 @@ import Vision
 func tr(_ value: String) -> String { value }
 extension Color {
     init(hex: String) { self.init(red: 0.05, green: 0.55, blue: 0.35) }
-    static let panelTertiary = Color(white: 0.35)
-    static let panelSeparator = Color(white: 0.85)
+}
+extension ShapeStyle where Self == Color {
+    static var panelTertiary: Color { Color(white: 0.51) }
+    static var panelSeparator: Color { Color(white: 0.9) }
 }
 
 @MainActor func verify(width: CGFloat, compact: Bool) throws {
