@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = ROOT / 'docs/integration-beta30-sources.json'
+SPEC = ROOT / 'docs/integration-beta31-sources.json'
 ICONS = ('AmberClaws AstralMage CrimsonArmor EmeraldGiant NightSentinel RedMischief '
          'ShieldGuardian SkyGuardian SkylineAcrobat SpeedRunner StormWielder VioletShadow').split()
 
@@ -27,7 +27,7 @@ def verify_sources():
     original_art = git('diff', '--name-only', '--diff-filter=MD', spec['base_sha'], 'HEAD', '--',
                        'Resources/Pet', 'Resources/PandaStates', 'Resources/DeskCompanion', 'Resources/AppIcons')
     assert not original_art, f'Original artwork was modified: {original_art}'
-    print('All seven source PR heads and the main baseline are included; original artwork is unchanged.')
+    print('All source PR heads and the main baseline are included; original artwork is unchanged.')
     return spec
 
 
