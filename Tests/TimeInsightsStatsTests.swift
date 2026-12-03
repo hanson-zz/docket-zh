@@ -237,14 +237,13 @@ final class TimeInsightsStatsTests: XCTestCase {
         XCTAssertFalse(TimeInsightsCSV.make([s]).contains("github.com"), "基础导出照旧不带")
     }
 
-    func testThePanelWidensOnlyWhenTheScreenHasRoom() {
-        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 1440), 680)
-        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 700), 560)
+    func testCompactPanelWidthAndTwoColumnThreshold() {
+        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 1440), 520)
+        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 700), 520)
         XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 450), 370)
-        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: nil), 680)
-        XCTAssertTrue(TimeInsightsLayout.isWide(contentWidth: 648))
-        XCTAssertFalse(TimeInsightsLayout.isWide(contentWidth: 528))
-        XCTAssertLessThanOrEqual(TimeInsightsLayout.wideWidth, 680)
-        XCTAssertGreaterThanOrEqual(TimeInsightsLayout.wideWidth, 560)
+        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: 320), 240)
+        XCTAssertEqual(TimeInsightsLayout.panelWidth(screenWidth: nil), 520)
+        XCTAssertTrue(TimeInsightsLayout.isWide(contentWidth: 488))
+        XCTAssertFalse(TimeInsightsLayout.isWide(contentWidth: 439))
     }
 }

@@ -132,9 +132,10 @@ struct TimeInsightsLegendRow: View {
 struct TimeInsightsHourChart: View {
     var slices: [TimeInsightsHourSlice]
     var height: CGFloat = 150
+    var compactAxis = false
 
     private static let hours = (0..<24).map { String($0) }
-    private static let ticks = stride(from: 0, to: 24, by: 3).map { String($0) }
+    private var ticks: [String] { stride(from: 0, to: 24, by: compactAxis ? 6 : 3).map { String($0) } }
 
     var body: some View {
         let top = TimeInsightsChart.axisMinutes(slices)
@@ -148,7 +149,7 @@ struct TimeInsightsHourChart: View {
         .chartXScale(domain: Self.hours)
         .chartYScale(domain: 0...Double(top))
         .chartXAxis {
-            AxisMarks(values: Self.ticks) { value in
+            AxisMarks(values: ticks) { value in
                 AxisValueLabel {
                     if let hour = value.as(String.self) {
                         Text(tr("\(hour)时"))

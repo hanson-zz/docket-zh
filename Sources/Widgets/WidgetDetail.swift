@@ -143,22 +143,23 @@ final class WidgetDetailWindow {
         guard openWidgetID == instance.id, let shown, var current = fit else { return }
         // 面板宽跟着配置变了（纪念日换卡片样式）：重新量一遍、
         // 按新宽度重摆窗口。原来宽度只在打开时量，换宽后内容被裁或两边空一截。
-        if abs(WidgetDetail.width(instance) - WidgetDetail.width(current.instance)) >= 0.5 {
+        if abs(detailWidth(instance, anchor: current.anchor) - current.width) >= 1 {
             return rewidth(instance, context: shown.context, edge: shown.edge, anchor: current.anchor)
         }
         current.instance = instance
         fit = current
         hosting?.rootView = chrome(instance, context: shown.context, edge: shown.edge,
-                                   arrowOffset: shown.arrowOffset, viewports: current.viewports,
+                                   arrowOffset: shown.arrowOffset, panelWidth: current.width, viewports: current.viewports,
                                    overflows: current.overflows)
     }
 
     /// 宽度变了：量新内容的自然尺寸，按它重摆（位置仍夹在屏幕里，高度仍受上限）。
     private func rewidth(_ instance: WidgetInstance, context: WidgetContext, edge: DockPosition,
                          anchor: CGPoint) {
-        let size = measure(instance, context: context, edge: edge)
+        let width = detailWidth(instance, anchor: anchor)
+        let size = measure(instance, context: context, edge: edge, width: width)
         guard size.width > 1, size.height > 1 else { return }
-        let footer = min(measureFooter(instance, context: context, edge: edge),
+        let footer = min(measureFooter(instance, context: context, edge: edge, width: width),
                          max(0, size.height - tailHeight(edge)))
         place(instance, context: context, edge: edge, anchor: anchor, width: size.width,
               content: max(0, size.height - tailHeight(edge) - footer), footer: footer)
@@ -173,12 +174,12 @@ final class WidgetDetailWindow {
 
     /// 面板的根视图，每次都从这里造，免得哪一处漏了滚动区域的高度或回调。
     private func chrome(_ instance: WidgetInstance, context: WidgetContext, edge: DockPosition,
-                        arrowOffset: CGFloat, viewports: DetailPanelFit.Viewports?,
+                        arrowOffset: CGFloat, panelWidth: CGFloat, viewports: DetailPanelFit.Viewports?,
                         overflows: Bool) -> WidgetDetailChrome {
         let opened = session
         return WidgetDetailChrome(
             instance: instance, context: context, edge: edge, session: opened,
-            arrowOffset: arrowOffset, viewports: viewports, overflows: overflows,
+            arrowOffset: arrowOffset, panelWidthOverride: panelWidth, viewports: viewports, overflows: overflows,
             // 放到下一轮再摆窗口：回调来自 SwiftUI 的布局，在布局中途换根视图
             // 和改窗口大小会让 AppKit 重入布局。
             onContentHeight: { [weak self] height in
@@ -192,21 +193,21 @@ final class WidgetDetailWindow {
     /// 量内容的自然尺寸：不带滚动区域，在一个不进窗口的临时视图里量，
     /// 不动正在显示的那个，里面小组件的状态不会因此重置。
     private func measure(_ instance: WidgetInstance, context: WidgetContext,
-                         edge: DockPosition) -> CGSize {
+                         edge: DockPosition, width: CGFloat) -> CGSize {
         let probe = NSHostingView(rootView: WidgetDetailChrome(
             instance: instance, context: context, edge: edge, session: session,
-            measuring: true))
+            panelWidthOverride: width, measuring: true))
         return probe.fittingSize
     }
 
     /// 单独量底部“外观”栏的自然高度，好把它从整块内容里分出来钉在底部。
     /// 这张卡片没有外观入口时是 0。
     private func measureFooter(_ instance: WidgetInstance, context: WidgetContext,
-                               edge: DockPosition) -> CGFloat {
+                               edge: DockPosition, width: CGFloat) -> CGFloat {
         guard WidgetDetailChrome.offersAppearance(instance, context) else { return 0 }
         let probe = NSHostingView(rootView: WidgetDetailChrome(
             instance: instance, context: context, edge: edge, session: session,
-            measuring: true, measuringFooter: true))
+            panelWidthOverride: width, measuring: true, measuringFooter: true))
         // 量的是整个外框，横排扩展栏时含尾巴，扣掉。
         return max(0, probe.fittingSize.height - tailHeight(edge))
     }
@@ -267,9 +268,19 @@ final class WidgetDetailWindow {
         panel.setFrame(fixed, display: panel.isVisible)
     }
 
+    private func detailWidth(_ instance: WidgetInstance, anchor: CGPoint) -> CGFloat {
+        if instance.kind == .timeInsights {
+            return TimeInsightsLayout.panelWidth(screenWidth: visibleFrame(for: anchor)?.width)
+        }
+        return WidgetDetail.width(instance)
+    }
+
     /// 显示器插拔、分辨率、菜单栏或系统程序坞变了：按新的可用区域重摆。
     private func screensChanged() {
         guard isOpen, let shown, let current = fit else { return }
+        if abs(detailWidth(current.instance, anchor: current.anchor) - current.width) >= 1 {
+            return rewidth(current.instance, context: shown.context, edge: shown.edge, anchor: current.anchor)
+        }
         place(current.instance, context: shown.context, edge: shown.edge,
               anchor: current.anchor, width: current.width,
               content: current.content, footer: current.footer)
@@ -297,7 +308,7 @@ final class WidgetDetailWindow {
         shown = (context, edge, offset)
         fit = (instance, anchor, width, content, footer, viewports, placement.overflows)
         hosting?.rootView = chrome(instance, context: context, edge: edge,
-                                   arrowOffset: offset, viewports: viewports,
+                                   arrowOffset: offset, panelWidth: frame.width, viewports: viewports,
                                    overflows: placement.overflows)
         if panel.frame != frame {
             panel.setFrame(frame, display: panel.isVisible)
@@ -390,7 +401,8 @@ final class WidgetDetailWindow {
         let anchor = anchor == .zero && host != .zero
             ? DetailPanelFit.fallbackAnchor(edge: edge, shelf: host) : anchor
 
-        let size = measure(instance, context: context, edge: edge)
+        let width = detailWidth(instance, anchor: anchor)
+        let size = measure(instance, context: context, edge: edge, width: width)
         // Claimed only once there is something to show. Setting it above the
         // guard meant a bail here left the widget marked open with no window,
         // and `toggle` would then answer every later click by closing a panel
@@ -411,7 +423,7 @@ final class WidgetDetailWindow {
         // shelf, above it on a bottom one. 高度不超过统一上限（约 560pt、
         // 屏幕的六成）和所在屏幕的可用区域，超出的部分在面板里滚动；见
         // DetailPanelFit。
-        let footer = min(measureFooter(instance, context: context, edge: edge),
+        let footer = min(measureFooter(instance, context: context, edge: edge, width: width),
                          max(0, size.height - tailHeight(edge)))
         place(instance, context: context, edge: edge, anchor: anchor, width: size.width,
               content: max(0, size.height - tailHeight(edge) - footer), footer: footer)
@@ -509,6 +521,7 @@ struct WidgetDetailChrome: View {
     /// until the panel is clamped against the end of the screen, after which
     /// the tail has to reach back toward the tile.
     var arrowOffset: CGFloat = 0
+    var panelWidthOverride: CGFloat? = nil
     /// 滚动区域和底部钉住的“外观”栏各多高，由窗口按所在屏幕算好给进来；
     /// 内容比滚动区域高就能滚。nil 时还没算过，先按内容的自然高度画。
     var viewports: DetailPanelFit.Viewports? = nil
@@ -550,7 +563,7 @@ struct WidgetDetailChrome: View {
             .environment(\.panelTint, panelTint)
             // Room for the tail on whichever side the shelf is.
             .padding(tailSide, PanelShape.arrowDepth)
-            .frame(width: WidgetDetail.width(instance), alignment: .leading)
+            .frame(width: panelWidth, alignment: .leading)
             .background(surface(WidgetDetailBody.ground(instance, context)))
             .fixedSize()
             // 窗口和内容万一差一点，顶边对齐：多出来的只会落在底下，标题一行
@@ -701,8 +714,10 @@ struct WidgetDetailChrome: View {
     }
 
     /// 内容区宽度：面板宽减两侧内边距，尾巴在左右两侧时再让出尾巴。
+    private var panelWidth: CGFloat { panelWidthOverride ?? WidgetDetail.width(instance) }
+
     private var contentWidth: CGFloat {
-        DetailPanelWidth.content(panel: WidgetDetail.width(instance),
+        DetailPanelWidth.content(panel: panelWidth,
                                  tailDepth: PanelShape.arrowDepth, tailOnSide: !edge.isHorizontal)
     }
 

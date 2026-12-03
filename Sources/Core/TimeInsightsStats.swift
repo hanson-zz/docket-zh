@@ -364,19 +364,16 @@ public struct TimeInsightsPeriod: Equatable, Sendable {
 // MARK: 面板宽度
 
 public enum TimeInsightsLayout {
-    /// 标准宽度 680pt，窄屏回退到 560pt 或可用宽度，主面板保留按小时图表。
-    public static let wideWidth: CGFloat = 680
-    public static let narrowWidth: CGFloat = 560
+    public static let wideWidth: CGFloat = 520
 
-    /// 屏幕可见区域宽 `screenWidth` 时面板多宽：两边各留 40 才使用标准版。
+    /// 在较窄的屏幕上先缩面板，给两侧留下空间。
     public static func panelWidth(screenWidth: CGFloat?) -> CGFloat {
-        guard let screenWidth else { return wideWidth }
-        if screenWidth >= wideWidth + 80 { return wideWidth }
-        return min(narrowWidth, max(320, screenWidth - 80))
+        guard let screenWidth, screenWidth.isFinite, screenWidth > 0 else { return wideWidth }
+        return min(wideWidth, max(1, screenWidth - 80))
     }
 
-    /// 内容区宽 600pt 及以上时主数字与辅助指标并排，否则纵排。
-    public static func isWide(contentWidth: CGFloat) -> Bool { contentWidth >= 600 }
+    /// 顶部卡片保留足够文字和插画空间时并排。
+    public static func isWide(contentWidth: CGFloat) -> Bool { contentWidth >= 440 }
 }
 
 // MARK: 完整导出（Pro）

@@ -31,10 +31,15 @@ struct TimeInsightsDetail: View {
                 }
                 heroCards(day)
                 currentActivity
-                distribution(day)
-                hourlyActivity(day)
-                topApps(day)
-                activityPreview(day)
+                if day.active > 0 {
+                    distribution(day)
+                    hourlyActivity(day)
+                    topApps(day)
+                    activityPreview(day)
+                } else {
+                    TimeInsightsEmptyNote(text: day.isEmpty ? emptyText : tr("这一天没有有效活跃记录。"),
+                                          symbol: "chart.bar")
+                }
                 actions
                 privacyFooter
                 if let notice {
@@ -235,7 +240,7 @@ struct TimeInsightsDetail: View {
     private func distribution(_ day: TimeInsightsDay) -> some View {
         let ranking = day.categoryRanking
         return TimeInsightsCard(title: tr("今日时间分布")) {
-            if day.active <= 0 || ranking.isEmpty {
+            if ranking.isEmpty {
                 TimeInsightsEmptyNote(text: emptyText, symbol: "chart.bar")
             } else {
                 VStack(alignment: .leading, spacing: 9) {
@@ -252,7 +257,7 @@ struct TimeInsightsDetail: View {
                     }
                     .frame(height: 12)
                     .accessibilityLabel(tr("今日时间分布"))
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: wide ? 2 : 1),
                               alignment: .leading, spacing: 6) {
                         ForEach(ranking) { usage in
                             TimeInsightsLegendRow(colorHex: usage.category.colorHex,
@@ -267,11 +272,7 @@ struct TimeInsightsDetail: View {
 
     private func hourlyActivity(_ day: TimeInsightsDay) -> some View {
         TimeInsightsCard(title: tr("24 小时活动分布")) {
-            if day.active <= 0 {
-                TimeInsightsEmptyNote(text: emptyText, symbol: "chart.bar")
-            } else {
-                TimeInsightsHourChart(slices: TimeInsightsChart.byCategory(day), height: 150)
-            }
+            TimeInsightsHourChart(slices: TimeInsightsChart.byCategory(day), height: 150, compactAxis: !wide)
         }
     }
 
@@ -338,36 +339,32 @@ struct TimeInsightsDetail: View {
 
     private func activityPreview(_ day: TimeInsightsDay) -> some View {
         TimeInsightsCard(title: tr("活动时间轴（预览）")) {
-            if day.active <= 0 {
-                TimeInsightsEmptyNote(text: tr("暂无活动记录"), symbol: "clock")
-            } else {
-                VStack(spacing: 7) {
-                    HStack {
-                        Text("00:00")
-                        Spacer()
-                        Text("06:00")
-                        Spacer()
-                        Text("12:00")
-                        Spacer()
-                        Text("18:00")
-                        Spacer()
-                        Text("24:00")
+            VStack(spacing: 7) {
+                HStack {
+                    Text("00:00")
+                    Spacer()
+                    Text("06:00")
+                    Spacer()
+                    Text("12:00")
+                    Spacer()
+                    Text("18:00")
+                    Spacer()
+                    Text("24:00")
+                }
+                .font(.system(size: 13))
+                .foregroundStyle(.panelTertiary)
+                HStack(spacing: 2) {
+                    ForEach(0..<24, id: \.self) { hour in
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(timelineColor(day, hour: hour))
+                            .frame(maxWidth: .infinity)
                     }
+                }
+                .frame(height: 10)
+                Text(tr("按小时展示主要活动分类，详细记录请打开完整统计"))
                     .font(.system(size: 13))
                     .foregroundStyle(.panelTertiary)
-                    HStack(spacing: 2) {
-                        ForEach(0..<24, id: \.self) { hour in
-                            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                                .fill(timelineColor(day, hour: hour))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: 10)
-                    Text(tr("按小时展示主要活动分类，详细记录请打开完整统计"))
-                        .font(.system(size: 13))
-                        .foregroundStyle(.panelTertiary)
-                        .lineLimit(2)
-                }
+                    .lineLimit(2)
             }
         }
     }
