@@ -73,8 +73,10 @@ extension ShapeStyle where Self == Color {
     guard columnHeight >= 90, bottom.replacingOccurrences(of: " ", with: "").contains("0时")
     else { fatalError("Missing the midnight label or a visibly tall one-minute column") }
 }
-try verify(width: 452, compact: false)
-try verify(width: 270, compact: true)
+try MainActor.assumeIsolated {
+    try verify(width: 452, compact: false)
+    try verify(width: 270, compact: true)
+}
 SWIFT
 xcrun swiftc -o "$RUNNER_TEMP/verify-hour-chart" chart-evidence/ProductionChart.swift chart-evidence/main.swift
 "$RUNNER_TEMP/verify-hour-chart"
