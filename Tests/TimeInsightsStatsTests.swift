@@ -44,10 +44,22 @@ final class TimeInsightsStatsTests: XCTestCase {
         XCTAssertEqual(slices.first?.colorHex, TimeInsightsCategory.development.colorHex)
         XCTAssertEqual(TimeInsightsChart.legend(slices).map(\.key), ["development", "uncategorized"])
         XCTAssertEqual(TimeInsightsChart.legend(slices).first?.seconds, 3600)
-        XCTAssertEqual(TimeInsightsChart.axisMinutes(slices), 45, "最高一根 45 分")
-        XCTAssertEqual(TimeInsightsChart.axisMinutes([]), 15)
+        XCTAssertEqual(TimeInsightsChart.minuteAxis(slices).maximum, 45, "最高一根 45 分")
         XCTAssertEqual(day.apps.first(where: { $0.bundleID == "web" })?.segments, 1)
         XCTAssertEqual(day.categoryRanking.map(\.category), [.development, .uncategorized])
+    }
+
+    func testMinuteAxisScalesFromShortActivityToAFullHour() {
+        func slice(_ minutes: Double, hour: Int = 14) -> TimeInsightsHourSlice {
+            TimeInsightsHourSlice(hour: hour, key: "work", label: "Work", seconds: minutes * 60,
+                                  colorHex: "#000000", order: 0)
+        }
+        XCTAssertEqual(TimeInsightsChart.minuteAxis([]).ticks, [0, 1, 2])
+        XCTAssertEqual(TimeInsightsChart.minuteAxis([slice(1)]).ticks, [0, 1, 2])
+        XCTAssertEqual(TimeInsightsChart.minuteAxis([slice(1), slice(1.2), slice(1, hour: 15)]).ticks,
+                       [0, 1, 2, 3])
+        XCTAssertEqual(TimeInsightsChart.minuteAxis([slice(60)]).ticks, [0, 15, 30, 45, 60])
+        XCTAssertEqual(TimeInsightsChart.minuteAxis([slice(75)]).maximum, 90)
     }
 
     func testEveryCategoryHasItsOwnColour() {

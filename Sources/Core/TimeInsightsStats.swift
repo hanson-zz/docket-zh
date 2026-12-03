@@ -148,13 +148,23 @@ public enum TimeInsightsChart {
         }
     }
 
-    /// 纵轴上限（分钟）：最高那根柱子向上取到 15 的倍数，最少 15，最多 60。
-    public static func axisMinutes(_ slices: [TimeInsightsHourSlice]) -> Int {
+    /// 以每小时堆叠总量确定纵轴。少量记录用分钟刻度，活动多时扩大间距。
+    public static func minuteAxis(_ slices: [TimeInsightsHourSlice]) -> (maximum: Int, ticks: [Int]) {
         var perHour = Array(repeating: 0.0, count: 24)
-        for slice in slices where (0..<24).contains(slice.hour) { perHour[slice.hour] += slice.seconds }
-        let peak = (perHour.max() ?? 0) / 60
-        let step = 15.0
-        return Int(min(60, max(step, (peak / step).rounded(.up) * step)))
+        for slice in slices where (0..<24).contains(slice.hour) && slice.seconds.isFinite && slice.seconds > 0 {
+            perHour[slice.hour] += slice.seconds
+        }
+        let peak = min(1500, (perHour.max() ?? 0) / 60)
+        let step: Int
+        switch peak {
+        case ...4: step = 1
+        case ...8: step = 2
+        case ...20: step = 5
+        case ...60: step = 15
+        default: step = 30
+        }
+        let maximum = max(2, Int((peak / Double(step)).rounded(.up)) * step)
+        return (maximum, Array(stride(from: 0, through: maximum, by: step)))
     }
 }
 
