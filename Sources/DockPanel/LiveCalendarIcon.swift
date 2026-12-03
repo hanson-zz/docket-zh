@@ -143,13 +143,13 @@ struct LiveCalendarIcon: View {
         let phase = event.map { LiveCalendar.phase(start: $0.start, now: now, lead: lead) }
         let level = event.map { LiveCalendar.level(start: $0.start, now: now, lead: lead) } ?? 0
         let label = event.map { LiveCalendar.label(start: $0.start, now: now, lead: lead, calendar: .current) }
-        let palette = LiveCalendarPalette(dark: scheme == .dark, warm: phase?.isWarm ?? false)
+        let palette = LiveCalendarPalette(dark: scheme == .dark, warm: phase?.isWarm ?? false, compact: !showPill)
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
 
         return ZStack(alignment: .top) {
             shape.fill(LinearGradient(colors: palette.body, startPoint: .top, endPoint: .bottom))
             if event != nil {
-                liquid(level: level, header: header, palette: palette)
+                liquid(level: level, header: header, palette: palette, compact: !showPill)
             }
             VStack(spacing: 0) {
                 ZStack {
@@ -186,14 +186,14 @@ struct LiveCalendarIcon: View {
         .frame(width: side, height: side)
     }
 
-    /// 液面：从底往上到 `level` 的高度（满时到页眉下沿），水面一道很缓的弧和一条细亮线，不发光。
-    private func liquid(level: Double, header: CGFloat, palette: LiveCalendarPalette) -> some View {
+    /// 小图标靠较清楚的水面边线表达剩余时间。
+    private func liquid(level: Double, header: CGFloat, palette: LiveCalendarPalette, compact: Bool) -> some View {
         Canvas { context, size in
             guard level > 0 else { return }
             let rect = CGRect(origin: .zero, size: size)
             let room = size.height - header
             let surface = size.height - room * CGFloat(min(1, level))
-            let amplitude = size.height * 0.012
+            let amplitude = size.height * (compact ? 0.025 : 0.012)
             let body = LiveOpenAIDrawing.wave(rect, surface: surface, amplitude: amplitude, phase: 0.8,
                                               cycles: 1.1, closed: true)
             context.fill(body, with: .linearGradient(Gradient(colors: palette.liquid),
@@ -201,7 +201,8 @@ struct LiveCalendarIcon: View {
                                                      endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
             let line = LiveOpenAIDrawing.wave(rect, surface: surface, amplitude: amplitude, phase: 0.8,
                                               cycles: 1.1, closed: false)
-            context.stroke(line, with: .color(.white.opacity(0.55)), lineWidth: max(0.75, size.width * 0.018))
+            let width = compact ? max(1.25, size.width * 0.035) : max(0.75, size.width * 0.018)
+            context.stroke(line, with: .color(palette.waterline), lineWidth: width)
         }
     }
 
@@ -235,7 +236,7 @@ enum LiveCalendarFace {
     }
 }
 
-/// 日历图标的颜色，浅色和深色外观各一套。平时冷色（灰蓝，低不透明度，不发光），
+/// 日历图标的颜色，浅色和深色外观各一套。平时灰蓝，
 /// 剩 5 分钟以内、即将开始、进行中换暖橙。
 struct LiveCalendarPalette {
     var body: [Color]
@@ -243,25 +244,35 @@ struct LiveCalendarPalette {
     var rim: Color
     var sheen: Double
     var liquid: [Color]
+    var waterline: Color
     var pill: Color
 
-    init(dark: Bool, warm: Bool) {
+    init(dark: Bool, warm: Bool, compact: Bool = false) {
         body = dark ? [Color(hex: "#3A3A3F"), Color(hex: "#242428")] : [Color(hex: "#FFFFFF"), Color(hex: "#ECECF1")]
         date = dark ? Color(hex: "#F2F2F7") : Color(hex: "#1D1D1F")
         rim = dark ? .white.opacity(0.14) : .black.opacity(0.10)
         sheen = dark ? 0.08 : 0.35
+        waterline = .white.opacity(0.55)
         switch (dark, warm) {
         case (false, false):
-            liquid = [Color(hex: "#B7CCEB").opacity(0.55), Color(hex: "#88A7D8").opacity(0.65)]
+            liquid = compact ? [Color(hex: "#A9C8ED"), Color(hex: "#80ACDF")]
+                : [Color(hex: "#B7CCEB").opacity(0.55), Color(hex: "#88A7D8").opacity(0.65)]
+            if compact { waterline = Color(hex: "#4774A8") }
             pill = Color(hex: LiveCalendar.pillHex(dark: false, warm: false))
         case (true, false):
-            liquid = [Color(hex: "#6B87B8").opacity(0.5), Color(hex: "#4A6699").opacity(0.6)]
+            liquid = compact ? [Color(hex: "#537DB2"), Color(hex: "#395D92")]
+                : [Color(hex: "#6B87B8").opacity(0.5), Color(hex: "#4A6699").opacity(0.6)]
+            if compact { waterline = Color(hex: "#B2D2FF") }
             pill = Color(hex: LiveCalendar.pillHex(dark: true, warm: false))
         case (false, true):
-            liquid = [Color(hex: "#FFC796").opacity(0.7), Color(hex: "#F28B4E").opacity(0.8)]
+            liquid = compact ? [Color(hex: "#FFD0A2"), Color(hex: "#F5A267")]
+                : [Color(hex: "#FFC796").opacity(0.7), Color(hex: "#F28B4E").opacity(0.8)]
+            if compact { waterline = Color(hex: "#A84A19") }
             pill = Color(hex: LiveCalendar.pillHex(dark: false, warm: true))
         case (true, true):
-            liquid = [Color(hex: "#E68D52").opacity(0.62), Color(hex: "#BF5F28").opacity(0.72)]
+            liquid = compact ? [Color(hex: "#A85C30"), Color(hex: "#80401F")]
+                : [Color(hex: "#E68D52").opacity(0.62), Color(hex: "#BF5F28").opacity(0.72)]
+            if compact { waterline = Color(hex: "#FFD0A2") }
             pill = Color(hex: LiveCalendar.pillHex(dark: true, warm: true))
         }
     }
