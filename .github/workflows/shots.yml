@@ -24,7 +24,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  verify-hour-chart:
+    if: inputs.only == 'verify-hour-chart'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render and inspect the beta.34 chart
+        run: bash scripts/verify-hour-chart.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: beta34-hour-chart-visual-check
+          path: chart-evidence/chart-*.png
   shots:
+    if: inputs.only != 'verify-hour-chart'
     name: Capture screenshots
     # The same image the main CI builds on: macOS 26 is the deployment target.
     runs-on: macos-26
