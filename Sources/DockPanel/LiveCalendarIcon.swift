@@ -132,12 +132,11 @@ struct LiveCalendarIcon: View {
         let length = CGFloat(g.length)
         let corner = CGFloat(g.corner)
         let header = length * CGFloat(LiveCalendarFace.headerFraction)
-        let pillFont = max(13, length * 0.3)
-        // 胶囊字不小于 13pt：图标太小（程序坞常见尺寸）时胶囊会盖住日期，这时不画胶囊，
-        // 只留日期和液面，倒计时交给液面高度表达。
-        let showPill = event != nil && LiveCalendarFace.fitsPill(length: Double(length), font: Double(pillFont))
-        let pillHeight = showPill ? pillFont + 4 : 0
-        let margin = max(1.5, length * 0.05)
+        // 预留日期空间，胶囊文字保持至少 13pt。
+        let pillFont = event.flatMap { _ in LiveCalendarFace.pillFont(length: g.length) }
+        let showPill = pillFont != nil
+        let pillHeight = CGFloat(pillFont.map { $0 + LiveCalendarFace.pillPadding } ?? 0)
+        let margin = CGFloat(LiveCalendarFace.bottomMargin(length: g.length))
         let dateArea = max(0, length - header - pillHeight - margin)
         let dateFont = max(1, min(length * (event == nil ? 0.5 : 0.42), dateArea * 1.35))
         let phase = event.map { LiveCalendar.phase(start: $0.start, now: now, lead: lead) }
@@ -168,8 +167,8 @@ struct LiveCalendarIcon: View {
                     .lineLimit(1)
                     .frame(height: dateArea)
                     .frame(maxWidth: .infinity)
-                if let label, showPill {
-                    pill(label, palette: palette, font: pillFont, height: pillHeight, maxWidth: length - 3)
+                if let label, let pillFont {
+                    pill(label, palette: palette, font: CGFloat(pillFont), height: pillHeight, maxWidth: length - 3)
                         .frame(height: pillHeight)
                 }
                 Spacer(minLength: 0)
@@ -223,16 +222,6 @@ struct LiveCalendarIcon: View {
         }
         .frame(maxWidth: max(1, maxWidth))
         .clipped()
-    }
-}
-
-/// 日历图标的版面比例（泛型视图里放不了静态存储属性，单独放这里）。
-enum LiveCalendarFace {
-    /// 红色页眉占内容区的高度比例。
-    static let headerFraction = 0.25
-    /// 胶囊高度（字号 + 4）最多占内容区的 30%，否则会挤掉日期，图标上就不画胶囊。
-    static func fitsPill(length: Double, font: Double) -> Bool {
-        length > 0 && (font + 4) <= length * 0.3
     }
 }
 

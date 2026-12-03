@@ -1,6 +1,22 @@
 import XCTest
 
 final class LiveCalendarTests: XCTestCase {
+    func testCountdownPillReservesTheDateAreaAtSupportedIconSizes() throws {
+        let small = Geometry.iconGeometry(scale: Geometry.defaultScale, vertical: false).icon
+        XCTAssertNil(LiveCalendarFace.pillFont(length: LiveIconGeometry.content(side: small).length))
+
+        let standard = Geometry.iconGeometry(scale: 0.5, vertical: false).icon
+        let largest = Geometry.iconGeometry(scale: Geometry.scaleRange.upperBound, vertical: true).icon
+        for side in [standard, largest] {
+            let length = LiveIconGeometry.content(side: side).length
+            let font = try XCTUnwrap(LiveCalendarFace.pillFont(length: length))
+            XCTAssertGreaterThanOrEqual(font, 13)
+            let dateArea = length * (1 - LiveCalendarFace.headerFraction)
+                - LiveCalendarFace.bottomMargin(length: length) - font - LiveCalendarFace.pillPadding
+            XCTAssertGreaterThanOrEqual(dateArea, LiveCalendarFace.minimumDateArea)
+        }
+    }
+
     private var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = TimeZone(identifier: "Asia/Shanghai")!
