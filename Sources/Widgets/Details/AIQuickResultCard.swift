@@ -26,6 +26,13 @@ struct AIQuickResultCard: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
+    @State private var followsLatest = true
+    @State private var userScrolling = false
+
+    private struct ScrollPosition: Equatable {
+        var offset: CGFloat
+        var distanceFromBottom: CGFloat
+    }
 
     private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
     private static let bodyShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -58,13 +65,15 @@ struct AIQuickResultCard: View {
         .onAppear(perform: enter)
         .onChange(of: model.session) { _, _ in
             appeared = false
+            followsLatest = true
+            userScrolling = false
             Task { @MainActor in enter() }
         }
         .onChange(of: model.cardHeight) { _, _ in actions.resize() }
         // 答完后按设置倒计时自动收起；固定、指针在卡片上、失败时不倒计时（指针离开后重新计）。
         .task(id: collapseKey) {
             guard let delay = AIQuickResult.collapseDelay(center.settings.afterAnswer, phase: phase,
-                                                          pinned: model.pinned, hovering: model.hovering)
+                                                          pinned: model.pinned || !followsLatest, hovering: model.hovering)
             else { return }
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
@@ -73,7 +82,7 @@ struct AIQuickResultCard: View {
     }
 
     private var collapseKey: String {
-        "\(model.session)|\(phase.title)|\(model.pinned)|\(model.hovering)|\(center.settings.afterAnswer.rawValue)"
+        "\(model.session)|\(phase.title)|\(model.pinned)|\(followsLatest)|\(model.hovering)|\(center.settings.afterAnswer.rawValue)"
     }
 
     /// 从刘海下面轻轻长出来；减弱动态效果时直接出现。
@@ -244,10 +253,39 @@ struct AIQuickResultCard: View {
                 }
             }
             .scrollIndicators(.automatic)
+            .onScrollPhaseChange { _, phase in
+                userScrolling = phase == .interacting || phase == .decelerating
+            }
+            .onScrollGeometryChange(for: ScrollPosition.self) { geometry in
+                ScrollPosition(offset: geometry.contentOffset.y,
+                               distanceFromBottom: geometry.contentSize.height
+                                   + geometry.contentInsets.bottom - geometry.visibleRect.maxY)
+            } action: { old, new in
+                // Incoming text changes the content height, but does not count as scrolling away.
+                guard userScrolling, abs(new.offset - old.offset) >= 0.5 else { return }
+                followsLatest = new.distanceFromBottom <= 24
+            }
             .background { ReadableGlass(shape: Self.bodyShape) }
             .clipShape(Self.bodyShape)
+            .overlay(alignment: .bottomTrailing) {
+                if !followsLatest {
+                    Button {
+                        followsLatest = true
+                        proxy.scrollTo("end", anchor: .bottom)
+                    } label: {
+                        Label(tr("回到最新"), systemImage: "arrow.down")
+                            .font(.system(size: 13, weight: .medium))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .readableGlass(in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(8)
+                }
+            }
+            .onChange(of: reply?.id) { _, _ in followsLatest = true }
             .onChange(of: text) { _, _ in
-                guard phase == .answering else { return }
+                guard followsLatest, !userScrolling else { return }
                 proxy.scrollTo("end", anchor: .bottom)
             }
         }
@@ -292,10 +330,14 @@ struct AIQuickResultCard: View {
 
     // MARK: 底部
 
-    /// 三个等宽胶囊。答完：复制回答、继续追问、展开；失败：重试、展开；生成中只有展开能点。
+    /// 生成中显示停止和展开；答完显示复制、追问和展开；失败时可以重试。
     private var footer: some View {
         HStack(spacing: 10) {
-            if case .failed = phase {
+            if center.isGenerating(serviceID) {
+                pill(tr("停止生成"), symbol: "stop.fill", enabled: true) {
+                    center.stop(serviceID)
+                }
+            } else if case .failed = phase {
                 pill(tr("重试"), symbol: "arrow.clockwise", enabled: !center.isGenerating(serviceID)) {
                     center.retry(serviceID)
                 }

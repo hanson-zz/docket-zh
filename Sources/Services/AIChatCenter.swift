@@ -232,8 +232,8 @@ final class AIChatCenter {
         start(service)
     }
 
-    func stop() {
-        guard let id = current?.id else { return }
+    func stop(_ serviceID: String? = nil) {
+        guard let id = serviceID ?? current?.id else { return }
         tasks[id]?.cancel()
     }
 
