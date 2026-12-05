@@ -1015,12 +1015,16 @@ final class DesktopPetController: NSObject {
                                           drowsy: DesktopPetFace.drowsy(userIdle: lastIdle, night: lastNight),
                                           motion: Self.motion, exists: { DesktopPetArt.exists($0) })
         }
-        // 办公形态：连续打字约 3 秒，正面小熊猫换成抱着小电脑那张；停手约 5 秒收起。
+        let previewStrength = typingPreviewStrength(at: now)
+        let previewElapsed = previewStrength > 0 ? typingPreviewUntil.map { 3 - $0.timeIntervalSince(now) } : nil
+        let showsLaptop = previewElapsed.map { $0 >= DesktopPetCompanionState.laptopAfter }
+            ?? companionMotion.laptop(at: now)
+        // 办公形态：连续打字约 1 秒，正面小熊猫换成抱着小电脑那张；停手约 5 秒收起。
         // 只换正面坐姿那几张，正在演表情、拖动、其他吉祥物、缺图时照旧。
         if !dragging, !IsSecureEventInputEnabled(), mascot == .panda, settings.livelyFace, settings.typingCompanion,
            Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
            pose.image.hasPrefix(DesktopPetFace.prefix), face.activeEmote(now: now) == nil,
-           companionMotion.laptop(at: now), typingPreviewStrength(at: now) == 0,
+           showsLaptop,
            DesktopPetArt.exists(Self.laptopImage) {
             pose.image = Self.laptopImage
         }
@@ -1059,11 +1063,9 @@ final class DesktopPetController: NSObject {
             && typingPauseReason == nil && face.activeEmote(now: now) == nil
             && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
         if typingPoseVisible {
-            let preview = typingPreviewStrength(at: now)
-            if preview == 0 { companionMotion.respondToVisibleTyping(at: now) }
-            let previewElapsed = preview > 0 ? typingPreviewUntil.map { 3 - $0.timeIntervalSince(now) } : nil
+            if previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
             pose = companionMotion.decorate(pose, now: now, motion: Self.motion,
-                                            previewStrength: preview, previewElapsed: previewElapsed)
+                                            previewStrength: previewStrength, previewElapsed: previewElapsed)
         }
         let scale = CGFloat(settings.size.scale)
         let base = DesktopPetArt.size(pose)

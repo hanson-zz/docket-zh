@@ -119,7 +119,7 @@ struct DesktopPetSettingsSection: View {
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(.secondary)
                         }
-                        Text("先点预览查看抬头和轻敲，再正常输入。连续打字约 3 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。")
+                        Text("先点预览查看抬头和轻敲，再正常输入。连续打字约 1 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

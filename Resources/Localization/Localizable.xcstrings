@@ -1,13 +1,13 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
-    "先点预览查看抬头和轻敲，再正常输入。连续打字约 3 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。" : {
+    "先点预览查看抬头和轻敲，再正常输入。连续打字约 1 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview the head lift and paw taps, then type normally. The red panda takes out its laptop after about three seconds. The status above shows whether the animation can play."
+            "value" : "Preview the head lift and paw taps, then type normally. The red panda takes out its laptop after about one second. The status above shows whether the animation can play."
           }
         }
       }

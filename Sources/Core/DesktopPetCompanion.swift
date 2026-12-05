@@ -16,7 +16,7 @@ public struct DesktopPetCompanionState: Sendable {
     private var laptopOpen = false
     private var acknowledgedRun: Date?
     private var visibleResponseStart: Date?
-    static let responseDuration: TimeInterval = 0.48
+    static let responseDuration: TimeInterval = 0.68
 
     public static let typingWindow: TimeInterval = 1.0
     public static let keyFreshWindow: TimeInterval = 0.5
@@ -24,7 +24,7 @@ public struct DesktopPetCompanionState: Sendable {
     public static let huntReach: Double = 240
     public static let huntSpeed: Double = 1050
     /// 连续打字这么久后拿出小电脑；停手这么久后收起。两次按键间隔超过 runGap 算重新开始。
-    public static let laptopAfter: TimeInterval = 3
+    public static let laptopAfter: TimeInterval = 0.8
     public static let laptopHold: TimeInterval = 5
     public static let runGap: TimeInterval = 1.5
 
@@ -42,6 +42,10 @@ public struct DesktopPetCompanionState: Sendable {
             previousPointer = pointer
             previousPointerAt = pointer == nil ? nil : now
         }
+        if laptopOpen, !laptop(at: now) {
+            laptopOpen = false
+            typingRunStart = nil
+        }
         if !typingEnabled || reduceMotion {
             lastTypingAt = nil
             typingRunStart = nil
@@ -56,10 +60,6 @@ public struct DesktopPetCompanionState: Sendable {
             if let typingRunStart, now.timeIntervalSince(typingRunStart) >= Self.laptopAfter {
                 laptopOpen = true
             }
-        }
-        if laptopOpen, !laptop(at: now) {
-            laptopOpen = false
-            typingRunStart = nil
         }
 
         guard huntEnabled, !reduceMotion, let pointer,
@@ -83,7 +83,7 @@ public struct DesktopPetCompanionState: Sendable {
         return 1 - age / Self.typingWindow
     }
 
-    /// 办公形态：连续打字约 3 秒后为真，停手约 5 秒后回到假。
+    /// 办公形态：连续打字约 1 秒后为真，停手约 5 秒后回到假。
     public func laptop(at now: Date) -> Bool {
         guard laptopOpen, let lastTypingAt else { return false }
         let age = now.timeIntervalSince(lastTypingAt)
@@ -104,7 +104,7 @@ public struct DesktopPetCompanionState: Sendable {
 
     public static func responseLift(elapsed: TimeInterval) -> Double {
         guard (0..<responseDuration).contains(elapsed) else { return 0 }
-        return 6 * sin(.pi * elapsed / responseDuration)
+        return 9 * sin(.pi * elapsed / responseDuration)
     }
 
     /// 轻量动效，不改原来的 PNG、脸型、尺寸锚点，也不覆盖已有的点按/摸头表情。
@@ -114,10 +114,10 @@ public struct DesktopPetCompanionState: Sendable {
         let strength = max(typingStrength(at: now), min(1, max(0, previewStrength)))
         guard strength > 0 else { return pose }
         var result = pose
-        // 约 1.5Hz 的点头：幅度约 1.5°、上抬约 1.5pt，看得出来又不至于整只抖动。
+        // 约 1.5Hz 的点头：幅度约 2°、上抬约 3pt，看得出来又不至于整只抖动。
         let beat = sin(now.timeIntervalSinceReferenceDate * 9.5)
-        result.wobble += 1.5 * strength * beat
-        result.lift += 1.5 * strength * abs(beat)
+        result.wobble += 2 * strength * beat
+        result.lift += 3 * strength * abs(beat)
         if let elapsed = previewElapsed ?? visibleResponseStart.map({ now.timeIntervalSince($0) }) {
             result.lift += Self.responseLift(elapsed: elapsed)
         }
