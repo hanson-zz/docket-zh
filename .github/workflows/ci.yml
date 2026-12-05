@@ -339,8 +339,8 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The integrated beta is an Actions artifact, never a published release.
-      - name: Package integrated beta.35 test build
-        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta35-pet-typing'
+      - name: Package integrated beta.36 test build
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta36-notch-reading'
         shell: bash
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -350,23 +350,23 @@ jobs:
           dir=$(xcodebuild -project Docket.xcodeproj -scheme Docket -configuration Debug -showBuildSettings 2>/dev/null \
             | awk -F' = ' '$1 ~ / BUILT_PRODUCTS_DIR$/ { print $2; exit }')
           app="$dir/Dockling.app"
-          bundle="$RUNNER_TEMP/Dockling-beta.35-Test"
+          bundle="$RUNNER_TEMP/Dockling-beta.36-Test"
           mkdir -p "$bundle" dist
           python3 scripts/verify-integrated-beta.py --app "$app" --output "$bundle/BUILD-INFO.json"
           ditto "$app" "$bundle/Dockling.app"
           ditto Extensions/TimeInsightsChromium "$bundle/TimeInsightsChromium"
           cp docs/time-insights-chromium-testing.md "$bundle/time-insights-chromium-testing.md"
           cp docs/time-insights-testing.txt "$bundle/time-insights-testing.txt"
-          cp docs/integration-beta35-testing.txt "$bundle/README-测试说明.txt"
-          ditto -c -k --keepParent "$bundle" dist/Dockling-v1.1.0-beta.35-Test.zip
-          (cd dist && shasum -a 256 Dockling-v1.1.0-beta.35-Test.zip > SHA256SUMS.txt)
-          echo "Integrated beta.35: all source PRs verified; app, browser extension, setup notes and BUILD-INFO included." >> "$GITHUB_STEP_SUMMARY"
+          cp docs/integration-beta36-testing.txt "$bundle/README-测试说明.txt"
+          ditto -c -k --keepParent "$bundle" dist/Dockling-v1.1.0-beta.36-Test.zip
+          (cd dist && shasum -a 256 Dockling-v1.1.0-beta.36-Test.zip > SHA256SUMS.txt)
+          echo "Integrated beta.36: all source PRs verified; app, browser extension, setup notes and BUILD-INFO included." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload integrated beta.35 test build
-        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta35-pet-typing'
+      - name: Upload integrated beta.36 test build
+        if: github.event_name == 'pull_request' && github.head_ref == 'test/integration-beta36-notch-reading'
         uses: actions/upload-artifact@v7
         with:
-          name: Dockling-beta.35-Integrated-Test-${{ github.event.pull_request.head.sha }}
+          name: Dockling-beta.36-Integrated-Test-${{ github.event.pull_request.head.sha }}
           path: dist/
           if-no-files-found: error
           compression-level: 0
