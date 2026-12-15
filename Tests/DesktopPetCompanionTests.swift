@@ -237,6 +237,24 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(6)))
     }
 
+    func testRepeatedPollsAfterShortBurstDoNotOpenLaptop() {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        _ = sample(&state, offset: 0.4, keyIdle: 0, typing: true)
+        _ = sample(&state, offset: 0.9, keyIdle: 0.5, typing: true)
+        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(0.9)))
+        XCTAssertEqual(state.typingStrength(at: t0.addingTimeInterval(1.5)), 0)
+    }
+
+    func testLaptopHoldStartsAtLastKeyInsteadOfLastPoll() {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        _ = sample(&state, offset: 1, keyIdle: 0, typing: true)
+        _ = sample(&state, offset: 1.5, keyIdle: 0.5, typing: true)
+        XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(5.9)))
+        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(6.1)))
+    }
+
     func testLaptopRunRestartsAfterGapAndIgnoresASingleKey() {
         var state = DesktopPetCompanionState()
         _ = sample(&state, offset: 0, keyIdle: 0, typing: true)

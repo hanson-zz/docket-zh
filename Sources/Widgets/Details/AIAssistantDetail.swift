@@ -1649,9 +1649,9 @@ struct AskTextEditor: NSViewRepresentable {
             context.coordinator.focusToken = focusToken
             if focusToken > 0 {
                 Task { @MainActor [weak view] in
-                    guard let view else { return }
-                    view.window?.makeKey()
-                    view.window?.makeFirstResponder(view)
+                    guard let view, let window = view.window, window.isKeyWindow,
+                          !view.hasMarkedText() else { return }
+                    window.makeFirstResponder(view)
                     view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
                 }
             }

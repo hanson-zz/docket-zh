@@ -244,13 +244,18 @@ final class AINotchController {
 
     /// 打开（已经开着就留着）。货架的小熊猫和旧提问面板用。
     func open() {
+        open(focusInput: true)
+    }
+
+    private func open(focusInput: Bool) {
         if isOpen {
             panel?.makeKey()
+            if focusInput { AIChatCenter.shared.requestInputFocus() }
             return
         }
         guard unlockedOrPaywall() else { return }
         guard let anchor = self.anchor(onScreenWithPointer: true) else { return }
-        show(below: anchor.entry, screen: anchor.screen)
+        show(below: anchor.entry, screen: anchor.screen, focusInput: focusInput)
     }
 
     /// 货架上 AI 卡片的小熊猫：当前服务是网页或 API 时打开刘海对话（同一个
@@ -278,7 +283,7 @@ final class AINotchController {
         [NotchIslandOccupancy.shared.frame, IslandOccupancy.shared.frame].compactMap { $0 }
     }
 
-    private func show(below entry: CGRect, screen: CGRect) {
+    private func show(below entry: CGRect, screen: CGRect, focusInput: Bool = true) {
         // 完整对话打开时快捷结果卡片让位（同一个会话，结果在对话里）。
         closeQuick(animated: false)
         let panel = existingOrNewPanel()
@@ -291,6 +296,7 @@ final class AINotchController {
         panel.showOpaqueCancellingFade()
         panel.orderFrontRegardless()
         panel.makeKey()
+        if focusInput { AIChatCenter.shared.requestInputFocus() }
         watchForDismissal()
         NotchIslandController.shared.aiPanelChanged()
     }
@@ -302,6 +308,10 @@ final class AINotchController {
         stopWatching()
         NotchIslandController.shared.aiPanelChanged()
         guard let panel, panel.isVisible else { return }
+        if panel.isKeyWindow {
+            panel.orderOut(nil)
+            return
+        }
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         NSAnimationContext.runAnimationGroup { context in
             context.duration = reduce ? 0 : 0.14
@@ -480,13 +490,7 @@ final class AINotchController {
         let center = AIChatCenter.shared
         if let id = quickModel.serviceID { center.select(id) }
         closeQuick(animated: false)
-        open()
-        if focusInput, isOpen {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(60))
-                center.requestInputFocus()
-            }
-        }
+        open(focusInput: focusInput)
     }
 
     private func existingOrNewQuickWindow() -> KeyablePanel {

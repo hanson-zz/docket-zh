@@ -53,11 +53,13 @@ public struct DesktopPetCompanionState: Sendable {
             acknowledgedRun = nil
             visibleResponseStart = nil
         } else if let keyIdle, keyIdle.isFinite, keyIdle >= 0, keyIdle <= Self.keyFreshWindow {
-            if !laptopOpen, lastTypingAt.map({ now.timeIntervalSince($0) > Self.runGap }) ?? true {
-                typingRunStart = now
+            // 同一按键可能被多帧采到，用按键时刻计算持续时间和停手时间。
+            let keyAt = now.addingTimeInterval(-keyIdle)
+            if !laptopOpen, lastTypingAt.map({ keyAt.timeIntervalSince($0) > Self.runGap }) ?? true {
+                typingRunStart = keyAt
             }
-            lastTypingAt = now
-            if let typingRunStart, now.timeIntervalSince(typingRunStart) >= Self.laptopAfter {
+            lastTypingAt = keyAt
+            if let typingRunStart, keyAt.timeIntervalSince(typingRunStart) >= Self.laptopAfter {
                 laptopOpen = true
             }
         }
