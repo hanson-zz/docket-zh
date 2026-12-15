@@ -18,7 +18,7 @@ struct AIQuickResultActions {
 /// 减弱动态效果时直接在位。头部：服务字牌 + 服务名 + 状态胶囊（正在思考 / 正在回答 /
 /// 已完成 / 失败），右边固定、「…」、关闭三个圆按钮。正文是一块浅一档的圆角玻璃，回答
 /// 第一行是标题时加粗；流式回答一边来一边显示，长了在卡片里滚动。底部三个等宽胶囊：
-/// 复制回答、继续追问、展开；失败时是重试、展开。
+/// 复制回答、继续追问、展开；失败时可重试、复制已有文字或展开。
 struct AIQuickResultCard: View {
     var center: AIChatCenter
     var model: AIQuickResultModel
@@ -340,6 +340,11 @@ struct AIQuickResultCard: View {
             } else if case .failed = phase {
                 pill(tr("重试"), symbol: "arrow.clockwise", enabled: !center.isGenerating(serviceID)) {
                     center.retry(serviceID)
+                }
+                if !text.isEmpty {
+                    pill(tr("复制回答"), symbol: "doc.on.doc", enabled: true) {
+                        center.copy(text)
+                    }
                 }
             } else {
                 pill(tr("复制回答"), symbol: "doc.on.doc", enabled: phase == .done && !text.isEmpty) {
