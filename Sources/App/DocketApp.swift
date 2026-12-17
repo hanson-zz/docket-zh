@@ -231,6 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // 灵动提示: off unless switched on in Settings ▸ 通用.
         IslandController.shared.apply(state.state.island)
+        EdgeController.shared.apply()
         state.onIslandChanged = { island in IslandController.shared.apply(island) }
 
         // 消息灵动岛（码头 Pro，默认关）：观察系统通知横幅，信息、WhatsApp、微信的

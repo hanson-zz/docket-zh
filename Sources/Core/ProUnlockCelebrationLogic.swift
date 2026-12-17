@@ -284,6 +284,7 @@ public enum ProUnlockHighlights {
         case .setting(.dockAppIcons): tr("换 App 图标")
         case .setting(.typingSounds): tr("打字音效")
         case .setting(.focusPanda): tr("专注陪伴")
+        case .setting(.trackpadEdges): tr("触控板边缘")
         case .kind(.pet): tr("电子宠物")
         case .tool(.textCapture): tr("截图识字")
         case .kind(let kind): WidgetCatalog.entry(kind)?.name ?? kind.rawValue
@@ -310,6 +311,7 @@ public enum ProUnlockHighlights {
         case .setting(.dockAppIcons): "app.badge.checkmark"
         case .setting(.typingSounds): "keyboard"
         case .setting(.focusPanda): "leaf.fill"
+        case .setting(.trackpadEdges): "hand.draw"
         case .kind(.pet): "pawprint.fill"
         case .tool(.textCapture): "text.viewfinder"
         default: "star.fill"
