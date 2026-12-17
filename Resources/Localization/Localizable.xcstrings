@@ -75007,6 +75007,270 @@
           }
         }
       }
+    },
+    "触控板边缘" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trackpad edges"
+          }
+        }
+      }
+    },
+    "启用边缘滑动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable edge gestures"
+          }
+        }
+      }
+    },
+    "这台 Mac 不支持" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not supported on this Mac"
+          }
+        }
+      }
+    },
+    "需要辅助功能权限，才能在调节时固定指针。触点仅在内存中处理，不保存或上传。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility access keeps the pointer still during adjustments. Touches are processed in memory and never saved or uploaded."
+          }
+        }
+      }
+    },
+    "等待连接触控板" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for a trackpad"
+          }
+        }
+      }
+    },
+    "预览边缘区域" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview edge zones"
+          }
+        }
+      }
+    },
+    "单指从边缘沿边滑动。亮度只调节指针所在的内建屏幕。Pro 支持按住 ⇧ 临时细调。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide one finger along an edge. Brightness adjusts only when the pointer is on the built-in display. With Pro, hold ⇧ for fine adjustment."
+          }
+        }
+      }
+    },
+    "右边缘调亮度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right edge brightness"
+          }
+        }
+      }
+    },
+    "右边缘调音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right edge volume"
+          }
+        }
+      }
+    },
+    "左边缘调亮度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left edge brightness"
+          }
+        }
+      }
+    },
+    "左边缘调音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left edge volume"
+          }
+        }
+      }
+    },
+    "上边缘调键盘背光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top edge keyboard backlight"
+          }
+        }
+      }
+    },
+    "边缘宽度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edge width"
+          }
+        }
+      }
+    },
+    "窄" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrow"
+          }
+        }
+      }
+    },
+    "宽" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wide"
+          }
+        }
+      }
+    },
+    "滑动灵敏度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe sensitivity"
+          }
+        }
+      }
+    },
+    "触感反馈" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haptic feedback"
+          }
+        }
+      }
+    },
+    "Pro 可使用左侧和上侧边缘、互换、双击、fn 和步长。已保存的高级设置将在解锁后生效。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro enables the left and top edges, swapping, double tap, fn and custom steps. Your saved advanced settings take effect when unlocked."
+          }
+        }
+      }
+    },
+    "左右互换" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap left and right"
+          }
+        }
+      }
+    },
+    "双击音量边缘切换静音" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap the volume edge to toggle mute"
+          }
+        }
+      }
+    },
+    "只在按住 fn 时生效" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require fn"
+          }
+        }
+      }
+    },
+    "调节步长" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjustment step"
+          }
+        }
+      }
+    },
+    "平滑" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smooth"
+          }
+        }
+      }
+    },
+    "键盘背光" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard backlight"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
