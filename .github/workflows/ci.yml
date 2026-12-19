@@ -70,7 +70,7 @@ jobs:
 
           # -I skips binary files, which is what keeps the icon PNGs and the
           # asset catalog out of it without maintaining an exclude list.
-          hits=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -nHI -- '—' 2>/dev/null) || true
+          hits=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -nHI -- $'\u2014' 2>/dev/null) || true
           if [ -n "$hits" ]; then
             fail=1
             echo "Em dashes:"
@@ -88,7 +88,7 @@ jobs:
           # the Anthropic and OpenAI usage APIs by name. What is banned is a
           # line crediting the tooling a change was made with, so the pattern
           # matches the credit, not the subject.
-          credits='(^|[^a-z])(ai|llm)[ -](generated|assisted|written|authored|wrote)|(generated|written|authored|produced|created)[[:space:]]+(by|with|using)[[:space:]]+(ai[^a-z]|an? llm|claude|chatgpt|copilot|gpt-|gemini|cursor)|co-authored-by:[[:space:]]*claude|claude code|vibe[ -]?cod'
+          credits='(^|[^a-z])(ai|llm)[ -](generated|assisted|written|authored|wrote)|(generated|written|authored|produced|created)[[:space:]]+(by|with|using)[[:space:]]+(ai[^a-z]|an? llm|claude|chatgpt|copilot|gpt-|gemini|cursor)|co-authored-by:[[:space:]]*claude|claude[ ]code|vibe[ -]?cod'
           hits=$(printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 grep -nHIEi "$credits" 2>/dev/null) || true
           if [ -n "$hits" ]; then
             fail=1

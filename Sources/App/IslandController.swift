@@ -292,6 +292,39 @@ final class IslandController {
 
     // MARK: Showing
 
+    /// 手势是用户主动调节，独立于系统按键提示的开关。
+    func applyEdge(_ action: EdgeGesture.Action, backlight: EdgeBacklight?) -> (before: Double, after: Double)? {
+        switch action {
+        case .mute, .adjust(.volume, _):
+            guard let device = CoreAudioReader.defaultOutput(),
+                  let old = SystemVolumeControl.read(device) else { return nil }
+            if case .adjust(_, let delta) = action {
+                let value = min(1, max(0, old.level + delta))
+                guard SystemVolumeControl.setVolume(value, on: device) else { return nil }
+                if old.muted && value > 0 { _ = SystemVolumeControl.setMute(false, on: device) }
+            } else {
+                guard SystemVolumeControl.setMute(!old.muted, on: device) else { return nil }
+            }
+            guard let new = SystemVolumeControl.read(device) else { return nil }
+            lastVolume = new.level
+            lastMuted = new.muted
+            flash(.volume(level: new.level, muted: new.muted))
+            return (old.muted ? 0 : old.level, new.muted ? 0 : new.level)
+        case .adjust(.display, let delta):
+            guard let point = CGEvent(source: nil)?.location, DisplayBrightness.canWrite(pointer: point),
+                  let old = DisplayBrightness.read(), let new = DisplayBrightness.write(old + delta) else { return nil }
+            lastBrightness = new
+            flash(.brightness(level: new))
+            return (old, new)
+        case .adjust(.keyboard, let delta):
+            guard let backlight, let old = backlight.read() else { return nil }
+            let new = min(1, max(0, old + delta))
+            guard backlight.write(new) else { return nil }
+            flash(.keyboard(level: new))
+            return (old, new)
+        }
+    }
+
     private func flash(_ content: IslandContent) {
         flashGeneration += 1
         let generation = flashGeneration
@@ -493,6 +526,9 @@ private struct IslandCapsule: View {
                          level: muted ? 0 : level,
                          label: muted ? tr("静音") : "\(IslandLevel.percent(level))%",
                          name: tr("音量"))
+            case .keyboard(let level):
+                levelRow(symbol: "keyboard", level: level,
+                         label: "\(IslandLevel.percent(level))%", name: tr("键盘背光"))
             case .brightness(let level):
                 levelRow(symbol: IslandLevel.brightnessSymbol(level), level: level,
                          label: "\(IslandLevel.percent(level))%", name: tr("亮度"))

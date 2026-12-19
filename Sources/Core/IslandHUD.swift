@@ -143,6 +143,7 @@ public enum IslandCountdown {
 public enum IslandContent: Equatable, Sendable {
     case volume(level: Double, muted: Bool)
     case brightness(level: Double)
+    case keyboard(level: Double)
     case meeting(title: String, start: Date)
 
     /// A level change outranks the countdown for a moment, then the

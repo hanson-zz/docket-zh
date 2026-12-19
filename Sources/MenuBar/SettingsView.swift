@@ -596,6 +596,7 @@ struct SettingsView: View {
             }
 
             islandSection
+            TrackpadEdgeSettings()
 
             NotchMessageSettingsSection(settings: $state.notchMessage, island: $state.notchIsland)
 

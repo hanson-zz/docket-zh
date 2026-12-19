@@ -192,6 +192,7 @@ public enum ProFeatures {
         /// 和导入 Mechvibes 声音包。总开关、青轴、音量、试听免费。没解锁时选着的 Pro 款按青轴响，
         /// 选择照旧存着，见 `TypingSoundGate.effectiveChoice`。
         case typingSounds
+        case trackpadEdges
         /// 专注计时面板的小熊猫爬竹竿和桌面宠物的专注陪伴。没解锁时竹竿旁是一只静态的
         /// 小熊猫，桌面宠物专注时照常散步，见 `FocusPandaClimb`。
         case focusPanda

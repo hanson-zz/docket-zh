@@ -460,7 +460,7 @@ final class ProFeaturesTests: XCTestCase {
         XCTAssertEqual(Set(ProFeatures.Setting.allCases), [.aiNotch, .chargeLimit, .windowPreview, .shelfGroups,
                                                               .shotTranslate, .shotPin, .notchMessage, .notchIsland,
                                                               .inputSourceRules, .desktopPins, .verticalPaging,
-                                                              .dockAppIcons, .typingSounds, .focusPanda])
+                                                              .dockAppIcons, .typingSounds, .focusPanda, .trackpadEdges])
     }
 
     // MARK: 付费墙上的数量
