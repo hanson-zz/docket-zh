@@ -75007,6 +75007,17 @@
           }
         }
       }
+    },
+    "按住不松，等微信打开后拖到目标会话" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding, then drag to a chat when WeChat opens"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -9,6 +9,21 @@ final class DockIconDropTests: XCTestCase {
     private let control = DockIconDrop.Modifier.control
     private let shift = DockIconDrop.Modifier.shift
 
+    func testWeChatDragOnlyForOrdinaryFiles() {
+        func opens(_ sources: [DockIconDrop.Source], option: Bool = false,
+                   place: DockIconDrop.Place = .shelf, id: String = "com.tencent.xinWeChat") -> Bool {
+            let action = DockIconDrop.action(sources: sources, option: option, unlocked: true, place: place)
+            return DockIconDrop.opensChatList(bundleID: id, action: action)
+        }
+        XCTAssertTrue(opens([.otherFile]))
+        XCTAssertTrue(opens([.imageFile, .otherFile], place: .groupWindow, id: "com.tencent.xinwechat"))
+        XCTAssertFalse(opens([.otherFile], id: "com.tencent.xinWeChat2"))
+        XCTAssertFalse(opens([.imageFile], option: true))
+        XCTAssertFalse(opens([.imageData]))
+        XCTAssertFalse(opens([.app, .otherFile], place: .groupWindow))
+        XCTAssertFalse(opens([]))
+    }
+
     // MARK: 分类
 
     func testSourcesByExtension() {

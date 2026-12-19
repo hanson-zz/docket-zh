@@ -25,6 +25,7 @@ struct DockIconDropTarget: ViewModifier {
     var addToGroup: ([URL]) -> Void = { _ in }
 
     @State private var mode: DockIconDropMode?
+    @State private var chatHover = WeChatDragHover()
     @State private var confirmTick = 0
     /// 格子大小，只在算提示位置时读；放在引用里，指针放大时改它不触发重画。
     @State private var size = DockIconDropSize()
@@ -57,9 +58,11 @@ struct DockIconDropTarget: ViewModifier {
                             place: canAddToGroup ? place : .shelf,
                             edge: edge,
                             size: size,
+                            chatHover: chatHover,
                             setMode: { new in if mode != new { mode = new } },
                             addToGroup: addToGroup,
                             changed: { confirmTick += 1 }))
+                .onDisappear { chatHover.cancel() }
         } else {
             content
         }
@@ -157,6 +160,7 @@ struct DockIconDropDelegate: DropDelegate {
     var place: DockIconDrop.Place
     var edge: DockPosition
     var size: DockIconDropSize
+    var chatHover: WeChatDragHover
     var setMode: (DockIconDropMode?) -> Void
     var addToGroup: ([URL]) -> Void
     var changed: () -> Void
@@ -188,15 +192,23 @@ struct DockIconDropDelegate: DropDelegate {
     }
 
     func dropExited(info: DropInfo) {
+        chatHover.exitIcon()
         setMode(nil)
         DockIconDropHint.shared.hide()
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        defer { chatHover.cancel() }
         setMode(nil)
         DockIconDropHint.shared.hide()
         let payload = DockIconDropPayload.current()
-        switch DockIconDrop.action(sources: payload.sources, option: option, unlocked: unlocked, place: place) {
+        let action = DockIconDrop.action(sources: payload.sources, option: option, unlocked: unlocked, place: place)
+        if DockIconDrop.opensChatList(bundleID: bundleID, action: action) {
+            // 松在图标上只打开微信，不向访达报告移动成功。
+            chatHover.activate()
+            return false
+        }
+        switch action {
         case .refuse:
             return false
         case .open(let indices):
@@ -245,6 +257,16 @@ struct DockIconDropDelegate: DropDelegate {
         case .open, .addToGroup: setMode(.open)
         case .refuse: setMode(nil)
         }
+        if DockIconDrop.opensChatList(bundleID: bundleID, action: action) {
+            chatHover.begin(anchor: anchor(info), edge: edge)
+            if !chatHover.showing {
+                let label = DockIconDropHint.Label(symbol: "bubble.left.and.bubble.right",
+                                                   text: tr("按住不松，等微信打开后拖到目标会话"))
+                DockIconDropHint.shared.show(label, anchor: anchor(info), edge: edge)
+            }
+            return action
+        }
+        chatHover.cancel()
         let hint = DockIconDrop.hint(sources: payload.sources, option: option, unlocked: unlocked, place: place)
         if let label = DockIconDropHint.label(for: hint, appName: DockIconDropHint.appName(bundleID: bundleID, ref: ref)) {
             DockIconDropHint.shared.show(label, anchor: anchor(info), edge: edge)
