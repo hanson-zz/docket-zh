@@ -75018,6 +75018,72 @@
           }
         }
       }
+    },
+    "打开微信会话“%@”？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the chat with %@ in WeChat?"
+          }
+        }
+      }
+    },
+    "将用 %@ 个文件替换剪贴板内容。请在微信核对收件人，再按 ⌘V 粘贴。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This replaces the clipboard contents with %@ file(s). Verify the recipient in WeChat before pasting with ⌘V."
+          }
+        }
+      }
+    },
+    "打开并复制文件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open and Copy Files"
+          }
+        }
+      }
+    },
+    "无法确认微信会话，请重新拖放。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not verify the WeChat chat. Please drag again."
+          }
+        }
+      }
+    },
+    "复制文件失败，请直接拖入微信。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not copy files. Drag them directly into WeChat."
+          }
+        }
+      }
+    },
+    "拖到微信会话，松手确认" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop on a WeChat chat to confirm"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
