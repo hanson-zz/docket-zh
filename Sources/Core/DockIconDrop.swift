@@ -89,6 +89,12 @@ public enum DockIconDrop {
         case refuse
     }
 
+    /// 微信只唤起会话列表，不把文件交给未知的当前聊天。
+    public static func opensChatList(bundleID: String, action: Action) -> Bool {
+        guard case .open(let files) = action, !files.isEmpty else { return false }
+        return LiveBadgeApp(bundleID: bundleID) == .wechat
+    }
+
     /// 松手时做什么。`sources` 是拖来的东西，按拖放里的先后。
     public static func action(sources: [Source], option: Bool, unlocked: Bool, place: Place) -> Action {
         guard !sources.isEmpty else { return .refuse }
