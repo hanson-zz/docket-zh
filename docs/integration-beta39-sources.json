@@ -1,0 +1,92 @@
+{
+  "version": "1.1.0-beta.39",
+  "build": "39",
+  "minimum_macos": "26.0",
+  "architecture": "arm64",
+  "branch": "test/integration-beta39-menubar",
+  "base_sha": "6b8924363073748165d41f6b3a5548c98d33766a",
+  "sources": [
+    {
+      "pr": 19,
+      "feature": "Desktop companion 2.0",
+      "sha": "d0c76c80e2086ab0b95b02eb355c592daaf35364"
+    },
+    {
+      "pr": 23,
+      "feature": "Desktop companion 2.1",
+      "sha": "a15a3ce268cc8b55cfd0b6ff400d678da2e0c9b2"
+    },
+    {
+      "pr": 21,
+      "feature": "Time Insights phase A",
+      "sha": "09e3fa4da951fcd0b99d6e794d64860dcca2aec5"
+    },
+    {
+      "pr": 22,
+      "feature": "Time Insights phase B",
+      "sha": "ba1a89aec1c8ab271a3230141bf106a460a14890"
+    },
+    {
+      "pr": 26,
+      "feature": "Time Insights Chrome and Edge websites",
+      "sha": "7e2b1f589cddf4a27e635467c86240388b02f7de"
+    },
+    {
+      "pr": 24,
+      "feature": "Cassette deck A/B themes",
+      "sha": "6007018766e6e2cd1b0eb6e36556c97f5466dad4"
+    },
+    {
+      "pr": 25,
+      "feature": "Centered weather tile, tips in details",
+      "sha": "23432cbf7f7b3cc38c0967e6181ef6660eefb61d"
+    },
+    {
+      "pr": 31,
+      "feature": "Desktop pet visible typing feedback and settings status",
+      "sha": "710f5641b6cef25cbea4b91af5520e9b3add6cbc"
+    },
+    {
+      "pr": 32,
+      "feature": "Higher-contrast dynamic calendar countdown at small sizes",
+      "sha": "94fa776e37f3991bb64d7a98596d7fb136d29c49"
+    },
+    {
+      "pr": 39,
+      "feature": "beta.37 integrated build",
+      "sha": "16305afa3148cf1c4e5e5b24a6918f84c82cd73a"
+    },
+    {
+      "pr": 40,
+      "feature": "Trackpad edges",
+      "sha": "1105fb4078a4f6450d1e5749c77c1534a1dbc3dd"
+    },
+    {
+      "branch": "feature/wechat-file-drop",
+      "feature": "WeChat drag and drop with visible chats",
+      "sha": "21292cc7ee2bc8729723bd184915ed8ceadee69c"
+    }
+  ],
+  "pending_acceptance": [
+    "Menu bar visibility, notch clearance, hotkey conflicts, sleep and external display recovery",
+    "Trackpad edges, input conflicts, sleep, hot plug and Pro controls",
+    "WeChat accessible chats, fallback, cancellation and manual paste",
+    "Short typing bursts, sustained typing, five-second idle, secure input and mouse paw transitions",
+    "Chinese IME, Escape focus return, quick-card expand vs follow-up, partial answer after network failure",
+    "Notch quick result: scroll up during a long stream, jump to latest, stop, and copy or follow up on the partial result",
+    "Time Insights popover width, empty status, and legible chart and legend on multiple display sizes",
+    "Calendar countdown capsule visibility at standard and large sizes; date and liquid fallback at small sizes",
+    "Calendar at small icon sizes in light and dark appearances, warm countdown phase and transition to the next event",
+    "Desktop pet live animation, hit testing, drag/drop, sleep and input transitions",
+    "Browser extension installation, permissions, private windows and disconnect recovery",
+    "Live music continuity and reopening saved deck theme",
+    "System appearance, multiple displays and runtime CPU/memory/energy measurements"
+  ],
+  "original_branches_unchanged": true,
+  "formal_release": false,
+  "tested_baseline_sha": "dc6bff7536a0314c066c2958e1eeb46dcc2c3179",
+  "baseline_feedback": "beta.38 CI passed. Physical Mac checks pending.",
+  "round_changes": [
+    "单屏菜单栏分隔线、收起与恢复、可选快捷键、权限与诊断"
+  ]
+}

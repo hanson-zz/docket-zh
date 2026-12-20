@@ -380,6 +380,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // 时间洞察开着的那段在退出这一刻收尾写盘，下次启动不用再按心跳恢复。
         TimeInsightsTracker.shared.stop()
+        menuBar?.restoreManagedMenuBarOnQuit()
         // Synchronous on purpose. Restoring the Dock means writing its
         // preferences and restarting it, and a Task would not be given the
         // time: quitting must not be how someone loses their Dock settings.

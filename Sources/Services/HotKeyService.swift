@@ -14,6 +14,17 @@ final class HotKeyService {
     /// Called with the profile whose combination was pressed.
     var onPress: (@MainActor (UUID) -> Void)?
 
+    // 布局快捷键从 1 编号，0 留给用户主动开启的分隔线快捷键。
+    private var dividerAction: (@MainActor () -> Void)?
+    private(set) var dividerRegistered = false
+
+    func setDividerAction(_ action: (@MainActor () -> Void)?) {
+        guard dividerAction != nil || action != nil else { return }
+        dividerAction = action
+        reregister()
+        if !dividerRegistered && !suspended { dividerAction = nil }
+    }
+
     private var bindings: [ShortcutBinding] = []
     private var refs: [EventHotKeyRef] = []
     /// Carbon hands back a numeric id, not the profile.
@@ -51,7 +62,7 @@ final class HotKeyService {
 
     private func reregister() {
         unregisterAll()
-        guard !suspended, !bindings.isEmpty else { return }
+        guard !suspended, !bindings.isEmpty || dividerAction != nil else { return }
         installHandlerIfNeeded()
         for (offset, binding) in bindings.enumerated() {
             let number = UInt32(offset + 1)
@@ -66,9 +77,21 @@ final class HotKeyService {
             refs.append(ref)
             targets[number] = binding.profileID
         }
+        if dividerAction != nil, handler != nil {
+            var ref: EventHotKeyRef?
+            let result = RegisterEventHotKey(UInt32(kVK_ANSI_M), UInt32(controlKey | optionKey),
+                EventHotKeyID(signature: Self.signature, id: 0), GetApplicationEventTarget(), 0, &ref)
+            if result == noErr, let ref {
+                refs.append(ref)
+                dividerRegistered = true
+            } else {
+                dividerAction = nil
+            }
+        }
     }
 
     private func unregisterAll() {
+        dividerRegistered = false
         for ref in refs { UnregisterEventHotKey(ref) }
         refs.removeAll()
         targets.removeAll()
@@ -95,6 +118,7 @@ final class HotKeyService {
     }
 
     private func fire(_ number: UInt32) {
+        if number == 0 { dividerAction?(); return }
         guard let id = targets[number] else { return }
         onPress?(id)
     }

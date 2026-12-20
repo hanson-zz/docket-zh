@@ -6,6 +6,7 @@ import SwiftUI
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let app: AppState
+    private let menuBarManager = MenuBarManager()
     var onShelfSettingsChanged: (() -> Void)?
 
     init(app: AppState) {
@@ -24,6 +25,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         // and always shown. Honoured now, but never to the point of leaving
         // the app unreachable - see `canHideStatusItem`.
         statusItem.isVisible = app.state.menuBar.showIcon || !canHideStatusItem
+        if !statusItem.isVisible { menuBarManager.restoreAll() }
 
         guard let button = statusItem.button else { return }
         // 小熊猫头像剪影，和应用图标的小熊猫对上；资源缺失时退回系统符号。
@@ -106,10 +108,120 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             if let hidden = hiddenWidgetsMenu() { menu.addItem(hidden) }
             menu.addItem(item(tr("添加小组件…"), #selector(openLibrary)))
         }
+        menu.addItem(menuBarManagementMenu())
         menu.addItem(item(tr("设置…"), #selector(openSettings), key: ","))
         menu.addItem(item(tr("支持码头…"), #selector(openSponsor)))
         menu.addItem(.separator())
         menu.addItem(item(tr("退出码头"), #selector(quit), key: "q"))
+    }
+
+    private func menuBarManagementMenu() -> NSMenuItem {
+        let entry = NSMenuItem(title: tr("菜单栏管理（试验）"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        if menuBarManager.isEnabled {
+            let collapsed = menuBarManager.isCollapsed
+            submenu.addItem(item(collapsed ? tr("展开菜单栏图标") : tr("收起分隔线左侧的图标"),
+                                 #selector(toggleManagedMenuBar)))
+            let shortcut = item(tr("用 ⌃⌥M 展开或收起"), #selector(toggleDividerShortcut))
+            shortcut.state = HotKeyService.shared.dividerRegistered ? .on : .off
+            submenu.addItem(shortcut)
+            submenu.addItem(item(tr("恢复全部菜单栏图标"), #selector(restoreManagedMenuBar)))
+        } else {
+            submenu.addItem(item(tr("添加菜单栏分隔线…"), #selector(enableManagedMenuBar)))
+        }
+        submenu.addItem(.separator())
+        submenu.addItem(item(tr("权限与诊断…"), #selector(showDividerDiagnosis)))
+        entry.submenu = submenu
+        return entry
+    }
+
+    @objc private func toggleDividerShortcut() {
+        let service = HotKeyService.shared
+        if service.dividerRegistered {
+            service.setDividerAction(nil)
+        } else if menuBarManager.isEnabled {
+            service.setDividerAction { [weak self] in self?.toggleManagedMenuBar() }
+            if !service.dividerRegistered {
+                showMenuBarGuide(tr("快捷键不可用"), detail: tr("无法注册 ⌃⌥M，请检查快捷键冲突。"))
+            }
+        }
+    }
+
+    private var dividerStatus: String {
+        if NSScreen.screens.count != 1 { return tr("多屏时保持展开，请使用单个显示器。") }
+        if !menuBarManager.isEnabled { return tr("尚未添加分隔线。") }
+        if menuBarManager.isCollapsed { return tr("已收起，可随时展开。") }
+        switch menuBarManager.state(keeping: statusItem) {
+        case .ready: return tr("分隔线已就位，可以收起。")
+        case .multipleDisplays: return tr("多屏时保持展开，请使用单个显示器。")
+        case .misplaced: return tr("按住 ⌘ 把分隔线拖到码头图标左侧。")
+        case .unavailable: return tr("请让分隔线和码头图标都显示在刘海右侧的菜单栏内。")
+        }
+    }
+
+    @objc private func showDividerDiagnosis() {
+        let edge = EdgeController.shared
+        let state: String
+        if !edge.settings.enabled { state = tr("未开启") }
+        else if !edge.supported { state = tr("这台 Mac 不支持") }
+        else if edge.needsPermission { state = tr("需要授权") }
+        else { state = edge.connected ? tr("已连接") : tr("等待连接触控板") }
+        let permission = NotchMessageDiagnosis.permissionName(osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+        let access = AppWindows.isTrusted ? tr("已授权") : tr("未授权")
+        let alert = NSAlert()
+        alert.messageText = tr("权限与诊断")
+        alert.informativeText = [
+            dividerStatus,
+            tr("基础收纳无需额外权限。睡眠、显示器变化或退出时会移除分隔线。"),
+            "",
+            permission + " · " + access,
+            tr("触控板边缘") + " · " + state,
+            tr("微信会话仅在拖放时检查，需授权且微信提供可选会话。")
+        ].joined(separator: "\n")
+        alert.addButton(withTitle: tr("完成"))
+        alert.addButton(withTitle: tr("打开权限设置"))
+        if alert.runModal() == .alertSecondButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func enableManagedMenuBar() {
+        guard NSScreen.screens.count == 1 else {
+            showMenuBarGuide(tr("菜单栏图标保持展开"), detail: dividerStatus)
+            return
+        }
+        menuBarManager.enable(keeping: statusItem)
+        showMenuBarGuide(
+            tr("选择要收起的菜单栏图标"),
+            detail: tr("按住 ⌘，把分隔线拖到码头图标左侧，再把要收起的图标拖到线左侧。回到此菜单选择收起。")
+        )
+    }
+
+    @objc private func toggleManagedMenuBar() {
+        if menuBarManager.isCollapsed {
+            menuBarManager.expand()
+        } else if !menuBarManager.collapse(keeping: statusItem) {
+            showMenuBarGuide(
+                tr("菜单栏图标保持展开"),
+                detail: dividerStatus
+            )
+        }
+    }
+
+    @objc private func restoreManagedMenuBar() {
+        menuBarManager.restoreAll()
+    }
+
+    func restoreManagedMenuBarOnQuit() {
+        menuBarManager.restoreAll()
+    }
+
+    private func showMenuBarGuide(_ title: String, detail: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.runModal()
     }
 
     @objc private func openSponsor() { SponsorWindow.shared.show() }

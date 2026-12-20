@@ -77925,6 +77925,292 @@
           }
         }
       }
+    },
+    "菜单栏图标保持展开" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bar Icons Are Still Visible"
+          }
+        }
+      }
+    },
+    "选择要收起的菜单栏图标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Menu Bar Icons to Collapse"
+          }
+        }
+      }
+    },
+    "添加菜单栏分隔线…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Menu Bar Divider…"
+          }
+        }
+      }
+    },
+    "恢复全部菜单栏图标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore All Menu Bar Icons"
+          }
+        }
+      }
+    },
+    "收起分隔线左侧的图标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse Icons Left of the Divider"
+          }
+        }
+      }
+    },
+    "展开菜单栏图标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Menu Bar Icons"
+          }
+        }
+      }
+    },
+    "菜单栏管理（试验）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bar Manager (Experimental)"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 把要收起的图标拖到分隔线左边，再从码头菜单收起。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold Command and drag icons to the left of the divider, then collapse them from the Dockling menu."
+          }
+        }
+      }
+    },
+    "菜单栏分隔线" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu bar divider"
+          }
+        }
+      }
+    },
+    "用 ⌃⌥M 展开或收起" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle with ⌃⌥M"
+          }
+        }
+      }
+    },
+    "权限与诊断…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions and Diagnostics…"
+          }
+        }
+      }
+    },
+    "快捷键不可用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut unavailable"
+          }
+        }
+      }
+    },
+    "无法注册 ⌃⌥M，请检查快捷键冲突。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not register ⌃⌥M. Check for conflicting shortcuts."
+          }
+        }
+      }
+    },
+    "多屏时保持展开，请使用单个显示器。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icons stay visible with multiple displays. Use a single display to collapse them."
+          }
+        }
+      }
+    },
+    "尚未添加分隔线。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No divider has been added."
+          }
+        }
+      }
+    },
+    "已收起，可随时展开。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icons are collapsed. Expand them at any time."
+          }
+        }
+      }
+    },
+    "分隔线已就位，可以收起。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The divider is ready. You can collapse the icons."
+          }
+        }
+      }
+    },
+    "按住 ⌘ 把分隔线拖到码头图标左侧。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ and drag the divider to the left of Dockling."
+          }
+        }
+      }
+    },
+    "请让分隔线和码头图标都显示在刘海右侧的菜单栏内。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the divider and Dockling visible in the menu bar, to the right of the notch if present."
+          }
+        }
+      }
+    },
+    "未开启" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "需要授权" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission required"
+          }
+        }
+      }
+    },
+    "权限与诊断" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions and Diagnostics"
+          }
+        }
+      }
+    },
+    "基础收纳无需额外权限。睡眠、显示器变化或退出时会移除分隔线。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basic grouping needs no extra permissions. Sleep, display changes and quitting remove the divider."
+          }
+        }
+      }
+    },
+    "微信会话仅在拖放时检查，需授权且微信提供可选会话。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeChat chats are checked only during a drag. Access and selectable chats in WeChat are required."
+          }
+        }
+      }
+    },
+    "打开权限设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Permission Settings"
+          }
+        }
+      }
+    },
+    "按住 ⌘，把分隔线拖到码头图标左侧，再把要收起的图标拖到线左侧。回到此菜单选择收起。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ and drag the divider to the left of Dockling. Move icons to its left, then return to this menu to collapse them."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
