@@ -42,6 +42,7 @@ Dockling is an unofficial fork of [Docket](https://github.com/nparashar150/docks
 
 ## In development (next version)
 
+- **Menu bar icon tray** Open from menu bar management and allow Accessibility access to organize available items by app. Drag to reorder or move, or hold Option to copy between groups. Groups stay local and leave the system menu bar order unchanged. Not yet verified on a physical Mac.
 - **Menu bar management (experimental)** On one display, add a divider from Dockling, then hold ⌘ to arrange icons. Collapse the left side, optionally toggle with ⌃⌥M, restore all icons or inspect permissions. Not yet verified on a physical Mac.
 - **WeChat file drops**  Hold files over WeChat on the shelf or in a group for half a second, then drag into WeChat. With Accessibility access and selectable chats, drop on a chat in the popup and confirm to open it and copy the files. Verify the recipient before pasting and sending. Dropping on the icon only opens WeChat. Not yet verified on a physical Mac.
 - **Trackpad edges**: Enable in Settings ▸ General and slide one finger along the right edge for volume. Pro adds built-in display brightness, keyboard backlight, side swapping, double-tap mute, fn activation, Shift fine adjustment and custom steps. Contacts stay in memory on your Mac. Not yet verified on a physical Mac.
