@@ -78420,6 +78420,127 @@
           }
         }
       }
+    },
+    "微信未读提醒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeChat Unread Alerts"
+          }
+        }
+      }
+    },
+    "临时显示微信图标和未读数" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporarily Show WeChat and Unread Count"
+          }
+        }
+      }
+    },
+    "授权读取程序坞角标…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Dock Badge Access…"
+          }
+        }
+      }
+    },
+    "未读到数字，请检查系统程序坞中的微信角标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No count available. Check the WeChat badge in the Dock."
+          }
+        }
+      }
+    },
+    "收起本次提醒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss This Alert"
+          }
+        }
+      }
+    },
+    "直到已读" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until Read"
+          }
+        }
+      }
+    },
+    "显示 %@ 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show for %@ Seconds"
+          }
+        }
+      }
+    },
+    "码头专注计时期间暂停提醒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause During Dockling Focus Sessions"
+          }
+        }
+      }
+    },
+    "微信，%@ 条未读，点击打开" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeChat, %@ unread. Click to open."
+          }
+        }
+      }
+    },
+    "微信 · %@ 条未读" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WeChat · %@ unread"
+          }
+        }
+      }
+    },
+    "点击打开微信" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to open WeChat"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -6,7 +6,7 @@ import Observation
 /// （AXStatusLabel，跟刘海消息同一种读法），只读数字，不碰聊天内容。
 ///
 /// 没给辅助功能权限、程序坞上没有这个 App、读失败时是「未知」，图标保持原样。
-/// 只有扩展栏上挂着这几个图标、开着动态图标时才读（`retain` / `release` 计数），
+/// 只有扩展栏动态图标或菜单栏微信提醒需要时才读（`retain` / `release` 计数），
 /// 没人用就停。读程序坞在后台队列上，结果回主线程发布。
 @MainActor @Observable
 final class LiveBadgeMonitor {
@@ -16,6 +16,7 @@ final class LiveBadgeMonitor {
     private(set) var readings: [LiveBadgeApp: LiveBadgeReading] = [:]
     private(set) var pulses: [LiveBadgeApp: LiveBadgePulse] = [:]
 
+    @ObservationIgnored var onWeChatSample: ((LiveBadgeReading) -> Void)?
     @ObservationIgnored private var users = 0
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let reader = LiveBadgeDockReader()
@@ -44,6 +45,7 @@ final class LiveBadgeMonitor {
 
     private func poll() async {
         guard AXIsProcessTrusted() else {
+            onWeChatSample?(.unknown)
             if !readings.isEmpty { readings = [:] }
             return
         }
@@ -51,6 +53,7 @@ final class LiveBadgeMonitor {
         let raw: [LiveBadgeApp: NotchDockBadge] = await withCheckedContinuation { done in
             LiveBadgeDockReader.queue.async { done.resume(returning: reader.sample()) }
         }
+        guard !Task.isCancelled else { return }
         let now = Date()
         var next: [LiveBadgeApp: LiveBadgeReading] = [:]
         var nextPulses = pulses
@@ -61,6 +64,7 @@ final class LiveBadgeMonitor {
             pulse.update(reading, now: now)
             nextPulses[app] = pulse
         }
+        onWeChatSample?(next[.wechat] ?? .unknown)
         if next != readings { readings = next }
         if nextPulses != pulses { pulses = nextPulses }
     }

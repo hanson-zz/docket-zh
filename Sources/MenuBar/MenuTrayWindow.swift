@@ -71,6 +71,7 @@ struct MenuTrayView: View {
             }
             Text(tr("拖到图标前排序，拖到组末添加。按住 ⌥ 跨组复制。分组只影响托盘，不改变系统菜单栏顺序。"))
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            WeChatTrayReminder()
             if !trusted {
                 HStack {
                     Text(tr("允许辅助功能后，可读取菜单栏项目并打开对应菜单。"))

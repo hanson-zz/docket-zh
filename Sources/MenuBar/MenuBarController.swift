@@ -7,6 +7,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let app: AppState
     private let menuBarManager = MenuBarManager()
+    private let unreadButton = WeChatUnreadButton(frame: .zero)
+    private let unread = WeChatUnreadReminder.shared
     var onShelfSettingsChanged: (() -> Void)?
 
     init(app: AppState) {
@@ -17,6 +19,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        unread.onChange = { [weak self] in self?.refreshButton() }
         refreshButton()
     }
 
@@ -25,6 +28,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         // and always shown. Honoured now, but never to the point of leaving
         // the app unreachable - see `canHideStatusItem`.
         statusItem.isVisible = app.state.menuBar.showIcon || !canHideStatusItem
+        unread.updateSubscription(visible: statusItem.isVisible)
         if !statusItem.isVisible { menuBarManager.restoreAll() }
 
         guard let button = statusItem.button else { return }
@@ -37,6 +41,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
                                         accessibilityDescription: tr("码头"))
         button.image?.isTemplate = true
         button.title = labelText.isEmpty ? "" : " \(labelText)"
+        if let count = unread.count, statusItem.isVisible {
+            unreadButton.install(in: button, count: count)
+        } else {
+            unreadButton.clear()
+        }
     }
 
     /// Whether there is another way into the app if the icon goes.
@@ -71,6 +80,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     /// use, and the Dock's rarer tools live inside its own.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let count = unread.count {
+            let open = NSMenuItem(title: tr("微信 · \(count) 条未读"), action: #selector(WeChatUnreadReminder.openWeChat), keyEquivalent: "")
+            open.target = unread
+            menu.addItem(open)
+            menu.addItem(.separator())
+        }
 
         if let error = app.lastError {
             let item = NSMenuItem(title: error, action: nil, keyEquivalent: "")
@@ -119,6 +134,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let entry = NSMenuItem(title: tr("菜单栏管理（试验）"), action: nil, keyEquivalent: "")
         let submenu = NSMenu()
         submenu.addItem(item(tr("打开图标托盘…"), #selector(openMenuTray)))
+        submenu.addItem(unread.menuItem())
         submenu.addItem(.separator())
         if menuBarManager.isEnabled {
             let collapsed = menuBarManager.isCollapsed
@@ -220,6 +236,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     func restoreManagedMenuBarOnQuit() {
+        unread.onChange = nil
+        unread.updateSubscription(visible: false)
+        unreadButton.clear()
         menuBarManager.restoreAll()
     }
 
