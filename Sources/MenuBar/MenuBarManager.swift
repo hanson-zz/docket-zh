@@ -5,7 +5,7 @@ import AppKit
 final class MenuBarManager: NSObject {
     private static let dividerLength: CGFloat = 22
     private var divider: NSStatusItem?
-    private var recoveryTimer: Timer?
+    private var recoveryTask: Task<Void, Never>?
 
     var isEnabled: Bool { divider != nil }
     private(set) var isCollapsed = false
@@ -63,24 +63,24 @@ final class MenuBarManager: NSObject {
         isCollapsed = true
         divider.button?.isEnabled = false
         divider.length = screen.frame.width + Self.dividerLength
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self, weak panda] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
+        // 状态栏对象只在主线程访问。展开或移除分隔线后不再唤醒。
+        recoveryTask = Task { @MainActor [weak self, weak panda] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(1), tolerance: .milliseconds(200)) }
+                catch { return }
+                guard !Task.isCancelled, let self, self.isCollapsed else { return }
                 guard let panda, Self.reachable(panda), self.divider?.isVisible == true else {
                     self.expand()
                     return
                 }
             }
         }
-        timer.tolerance = 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        recoveryTimer = timer
         return true
     }
 
     func expand() {
-        recoveryTimer?.invalidate()
-        recoveryTimer = nil
+        recoveryTask?.cancel()
+        recoveryTask = nil
         isCollapsed = false
         divider?.length = Self.dividerLength
         divider?.button?.isEnabled = true
