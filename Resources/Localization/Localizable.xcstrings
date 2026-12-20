@@ -78211,6 +78211,215 @@
           }
         }
       }
+    },
+    "菜单栏图标托盘" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bar Icon Tray"
+          }
+        }
+      }
+    },
+    "图标分组" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon Groups"
+          }
+        }
+      }
+    },
+    "拖到图标前排序，拖到组末添加。按住 ⌥ 跨组复制。分组只影响托盘，不改变系统菜单栏顺序。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop on an icon to insert before it or at the end to append. Hold Option to copy across groups. Grouping only changes the tray, not the system menu bar."
+          }
+        }
+      }
+    },
+    "允许辅助功能后，可读取菜单栏项目并打开对应菜单。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Accessibility access to find menu bar items and open their menus."
+          }
+        }
+      }
+    },
+    "分组名称" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group name"
+          }
+        }
+      }
+    },
+    "请输入不重复的分组名称，最多 24 个字符。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a unique name of up to 24 characters."
+          }
+        }
+      }
+    },
+    "删除这个分组？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this group?"
+          }
+        }
+      }
+    },
+    "只移除托盘中的分组，不会退出应用或删除系统图标。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes only the tray group. Apps stay open and system icons are unchanged."
+          }
+        }
+      }
+    },
+    "已发现的菜单栏应用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bar Apps Found"
+          }
+        }
+      }
+    },
+    "管理分组" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Group"
+          }
+        }
+      }
+    },
+    "未发现可访问的图标。请展开菜单栏后刷新。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No accessible icons found. Expand the menu bar and refresh."
+          }
+        }
+      }
+    },
+    "拖到这里" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop here"
+          }
+        }
+      }
+    },
+    "暂不可用，分组已保留" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable. Group membership is saved."
+          }
+        }
+      }
+    },
+    "此应用有多个图标，请右键选择。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app has several icons. Right-click to choose one."
+          }
+        }
+      }
+    },
+    "打开菜单项 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Menu Item %@"
+          }
+        }
+      }
+    },
+    "添加到“%@”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to %@"
+          }
+        }
+      }
+    },
+    "从本组移除" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from Group"
+          }
+        }
+      }
+    },
+    "菜单栏项目没有响应，请刷新或直接点击系统图标。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The menu bar item did not respond. Refresh or click the system icon directly."
+          }
+        }
+      }
+    },
+    "打开图标托盘…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Icon Tray…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

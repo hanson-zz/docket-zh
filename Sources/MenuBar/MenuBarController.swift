@@ -118,6 +118,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private func menuBarManagementMenu() -> NSMenuItem {
         let entry = NSMenuItem(title: tr("菜单栏管理（试验）"), action: nil, keyEquivalent: "")
         let submenu = NSMenu()
+        submenu.addItem(item(tr("打开图标托盘…"), #selector(openMenuTray)))
+        submenu.addItem(.separator())
         if menuBarManager.isEnabled {
             let collapsed = menuBarManager.isCollapsed
             submenu.addItem(item(collapsed ? tr("展开菜单栏图标") : tr("收起分隔线左侧的图标"),
@@ -133,6 +135,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         submenu.addItem(item(tr("权限与诊断…"), #selector(showDividerDiagnosis)))
         entry.submenu = submenu
         return entry
+    }
+
+    @objc private func openMenuTray() {
+        MenuTrayWindow.shared.show(manager: menuBarManager)
     }
 
     @objc private func toggleDividerShortcut() {
