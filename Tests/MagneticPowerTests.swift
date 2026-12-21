@@ -121,3 +121,30 @@ extension MagneticPowerTests {
         }
     }
 }
+
+extension MagneticPowerTests {
+    func testTerminalUsesActualPowerEvenDuringCelebration() {
+        let now = Date()
+        let pulse = BatteryPandaCue.fullPulse(at: now)
+        XCTAssertEqual(MagneticPandaPhase.resolve(percent: 80, onPower: true, charging: false,
+                                                   charged: false, pulse: pulse, now: now), .celebrate)
+        let resting = MagneticPandaPhase.steady(percent: 80, onPower: true, charging: false, charged: false)
+        XCTAssertEqual(resting, .resting)
+        XCTAssertEqual(resting?.lightsTerminal, false)
+        XCTAssertTrue(MagneticPandaPhase.charging.lightsTerminal)
+        XCTAssertTrue(MagneticPandaPhase.full.lightsTerminal)
+        XCTAssertFalse(MagneticPandaPhase.low.lightsTerminal)
+        XCTAssertFalse(MagneticPandaPhase.battery.lightsTerminal)
+        XCTAssertFalse(MagneticPandaPhase.celebrate.lightsTerminal)
+        XCTAssertNil(MagneticPandaPhase.steady(percent: nil, onPower: true, charging: true, charged: false))
+    }
+
+    func testOnlyMechanicalSleepingPoseMovesUp() {
+        for vertical in [true, false] {
+            let fit = MagneticTileFit(vertical: vertical, mechanical: true)
+            XCTAssertEqual(fit.lift(.resting), 5.5)
+            XCTAssertEqual(fit.lift(.celebrate), 0)
+            XCTAssertEqual(MagneticTileFit(vertical: vertical, mechanical: false).lift(.resting), 0)
+        }
+    }
+}

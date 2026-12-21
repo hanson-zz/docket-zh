@@ -19,6 +19,10 @@ struct MagneticTile: View {
                                             onPower: mac.onPower, present: mac.present,
                                             charged: metrics.power.charged, unreadable: mac.unreadable)
         let fit = MagneticTileFit(vertical: vertical, mechanical: style == .mechanical)
+        let indicator = fit.mechanical
+            ? MagneticPandaPhase.steady(percent: mac.present ? percent : nil, onPower: mac.onPower,
+                                        charging: mac.charging, charged: metrics.power.charged)
+            : phase
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 6))
         layout {
             if showPanda, let phase {
@@ -35,8 +39,8 @@ struct MagneticTile: View {
                 Text(text)
                     .font(.system(size: vertical ? 15 : 20, weight: .semibold, design: .rounded))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.87)
-                if let phase {
-                    meter(percent: percent, color: tint(phase))
+                if let indicator {
+                    meter(percent: percent, color: tint(indicator))
                 }
             }
             .frame(width: fit.digits)
@@ -45,7 +49,7 @@ struct MagneticTile: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
             if style == .mechanical {
-                MechanicalRim(fit: fit)
+                MechanicalRim(fit: fit, light: indicator.flatMap { $0.lightsTerminal ? tint($0) : nil })
                     // 抵消外层内容留白，外壳四边统一向内收。
                     .padding(.horizontal, fit.rim - WidgetStyle.inset)
                     .padding(.vertical, fit.rim)
@@ -63,6 +67,9 @@ struct MagneticTile: View {
         case .charging: .orange
         case .full, .celebrate: .green
         case .low: .red
+        case .resting where style == .mechanical:
+            scheme == .dark ? Color(red: 0.61, green: 0.74, blue: 0.84)
+                            : Color(red: 0.31, green: 0.43, blue: 0.54)
         case .resting: scheme == .dark ? Color(red: 0.62, green: 0.7, blue: 1) : .indigo
         case .battery: .teal
         }
@@ -134,6 +141,7 @@ private struct TilePanda: View {
 
 private struct MechanicalRim: View {
     let fit: MagneticTileFit
+    let light: Color?
 
     var body: some View {
         let edge = RoundedRectangle(cornerRadius: WidgetStyle.corner - fit.rim, style: .continuous)
@@ -150,14 +158,24 @@ private struct MechanicalRim: View {
             .padding(.trailing, fit.terminal)
             .overlay(alignment: .trailing) {
                 // 横排端子与壳体重叠两点，竖排收进右侧边框。
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(.linearGradient(colors: [.gray, .white, Color(white: 0.68), .gray],
-                                          startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.black.opacity(0.32), lineWidth: 0.7))
-                    .frame(width: fit.vertical ? 7 : fit.terminal + 2, height: fit.vertical ? 16 : 20)
-                    .overlay {
-                        Capsule().fill(.orange.gradient).frame(width: 3, height: 9)
-                    }
+                terminal
+            }
+    }
+
+    private var terminal: some View {
+        let shell = RoundedRectangle(cornerRadius: 3, style: .continuous)
+        return shell
+            .fill(.linearGradient(colors: [Color(white: 0.47), .white, Color(white: 0.8),
+                                           Color(white: 0.57), Color(white: 0.85)],
+                                  startPoint: .top, endPoint: .bottom))
+            .overlay(shell.strokeBorder(.black.opacity(0.38), lineWidth: 0.7))
+            .overlay(shell.inset(by: 1).strokeBorder(.white.opacity(0.48), lineWidth: 0.6))
+            .frame(width: fit.vertical ? 7 : fit.terminal + 2, height: fit.vertical ? 16 : 20)
+            .overlay {
+                Capsule().fill((light ?? Color(white: 0.38)).gradient)
+                    .frame(width: 3, height: 9)
+                    .overlay(Capsule().strokeBorder(.black.opacity(0.23), lineWidth: 0.5))
+                    .shadow(color: light?.opacity(0.45) ?? .clear, radius: 1.3)
             }
     }
 
@@ -170,7 +188,9 @@ private struct MechanicalRim: View {
     }
 
     private var screw: some View {
-        Circle().fill(.gray.gradient).frame(width: 4, height: 4)
-            .overlay(Rectangle().fill(.black.opacity(0.6)).frame(width: 2, height: 1))
+        Circle().fill(.linearGradient(colors: [.white, .gray], startPoint: .top, endPoint: .bottom))
+            .frame(width: 4.5, height: 4.5)
+            .overlay(Circle().strokeBorder(.black.opacity(0.55), lineWidth: 0.7))
+            .overlay(Capsule().fill(.black.opacity(0.8)).frame(width: 2.7, height: 1))
     }
 }

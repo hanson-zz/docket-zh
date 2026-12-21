@@ -19,11 +19,19 @@ enum MagneticPandaPhase: Equatable, Sendable {
 
     static func resolve(percent: Int?, onPower: Bool, charging: Bool,
                         charged: Bool, pulse: PandaPulse?, now: Date) -> Self? {
+        guard let phase = steady(percent: percent, onPower: onPower, charging: charging,
+                                 charged: charged) else { return nil }
+        return onPower && pulse?.isActive(at: now) == true ? .celebrate : phase
+    }
+
+    /// 达标庆祝只改变姿势，灯色始终跟随电池实际读数。
+    var lightsTerminal: Bool { self == .charging || self == .full }
+
+    static func steady(percent: Int?, onPower: Bool, charging: Bool, charged: Bool) -> Self? {
         guard let percent, (0...100).contains(percent) else { return nil }
         guard onPower else {
             return percent < BatteryPandaCue.lowLevel ? .low : .battery
         }
-        if pulse?.isActive(at: now) == true { return .celebrate }
         if charging { return .charging }
         return charged || percent == 100 ? .full : .resting
     }
@@ -72,6 +80,6 @@ struct MagneticTileFit {
 
     /// 趴睡素材上方留白较多，抬高爪子。弹跳姿势保持居中。
     func lift(_ phase: MagneticPandaPhase) -> CGFloat {
-        mechanical && phase == .resting ? 4 : 0
+        mechanical && phase == .resting ? 5.5 : 0
     }
 }
