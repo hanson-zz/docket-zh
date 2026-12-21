@@ -97,6 +97,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let hasShelf = app.state.setup != .macOSDockOnly
         if hasShelf {
             menu.addItem(layoutMenu(.customDock, title: tr("扩展栏布局")))
+            if let links = linkedGroupsMenu() { menu.addItem(links) }
         }
         menu.addItem(layoutMenu(.macOSDock, title: tr("系统程序坞布局")))
         if hasShelf, let mode = app.placementMode {
@@ -130,6 +131,33 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(tr("退出码头"), #selector(quit), key: "q"))
     }
 
+    /// 每次打开时从当前布局计算勾选项，托盘关闭时也能使用。
+    private func linkedGroupsMenu() -> NSMenuItem? {
+        let layout = MenuTrayStore.shared.layout
+        let profiles = app.profiles(of: .customDock)
+        let current = layout.linkedGroup(for: app.customProfile?.id)
+        let submenu = NSMenu()
+        for group in layout.groups {
+            guard let profile = profiles.first(where: { $0.id == group.profileID }) else { continue }
+            let row = item(group.name + "  ·  " + profile.name, #selector(selectLinkedGroup(_:)))
+            row.representedObject = group.id
+            row.state = current?.id == group.id ? .on : .off
+            submenu.addItem(row)
+        }
+        guard submenu.numberOfItems > 0 else { return nil }
+        submenu.addItem(.separator())
+        submenu.addItem(item(tr("打开图标托盘…"), #selector(openMenuTray)))
+        let name = current.map { tr("联动分组 · \($0.name)") } ?? tr("切换联动分组")
+        let parent = NSMenuItem(title: name, action: nil, keyEquivalent: "")
+        parent.submenu = submenu
+        return parent
+    }
+
+    @objc private func selectLinkedGroup(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        MenuTrayStore.shared.activate(id, in: app)
+    }
+
     private func menuBarManagementMenu() -> NSMenuItem {
         let entry = NSMenuItem(title: tr("菜单栏管理（试验）"), action: nil, keyEquivalent: "")
         let submenu = NSMenu()
@@ -154,7 +182,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func openMenuTray() {
-        MenuTrayWindow.shared.show(manager: menuBarManager)
+        MenuTrayWindow.shared.show(manager: menuBarManager, app: app)
     }
 
     @objc private func toggleDividerShortcut() {

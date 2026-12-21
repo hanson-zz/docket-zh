@@ -20,6 +20,7 @@ extension MenuTrayView {
                     .accessibilityLabel(tr("管理分组"))
                 }
             }
+            if let group { linkControls(group) }
             if group == nil && apps.isEmpty && trusted && !scanning {
                 Text(tr("未发现可访问的图标。请展开菜单栏后刷新。")).foregroundStyle(.secondary)
             }

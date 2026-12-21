@@ -78541,6 +78541,138 @@
           }
         }
       }
+    },
+    "联动分组 · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linked Group · %@"
+          }
+        }
+      }
+    },
+    "切换联动分组" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Linked Group"
+          }
+        }
+      }
+    },
+    "拖到图标前排序，拖到组末添加。按住 ⌥ 跨组复制。绑定布局后，对应分组会置顶，不改变系统菜单栏顺序。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop before an icon to reorder or at the end to append. Hold Option to copy across groups. The active linked group appears first without changing the system menu bar order."
+          }
+        }
+      }
+    },
+    "解除联动" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlink Layout"
+          }
+        }
+      }
+    },
+    "请先创建扩展栏布局" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a shelf layout first"
+          }
+        }
+      }
+    },
+    "%@ · 已绑定到%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Linked to %@"
+          }
+        }
+      }
+    },
+    "绑定扩展栏布局" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link Shelf Layout"
+          }
+        }
+      }
+    },
+    "布局已删除，重新绑定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout deleted. Link another layout"
+          }
+        }
+      }
+    },
+    "每个分组可绑定一个扩展栏布局，切换布局时自动置顶该组。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link one shelf layout per group. Switching to a linked layout puts its group first."
+          }
+        }
+      }
+    },
+    "当前布局" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current Layout"
+          }
+        }
+      }
+    },
+    "切换到此布局" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to This Layout"
+          }
+        }
+      }
+    },
+    "布局已删除或已被其他分组绑定。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The layout was deleted or linked to another group."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

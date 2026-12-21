@@ -6,7 +6,7 @@ final class MenuTrayWindow: NSObject, NSWindowDelegate {
     static let shared = MenuTrayWindow()
     private var window: NSWindow?
 
-    func show(manager: MenuBarManager) {
+    func show(manager: MenuBarManager, app: AppState) {
         NSApp.activate()
         if let window {
             window.makeKeyAndOrderFront(nil)
@@ -18,7 +18,7 @@ final class MenuTrayWindow: NSObject, NSWindowDelegate {
         panel.title = tr("菜单栏图标托盘")
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        panel.contentView = NSHostingView(rootView: MenuTrayView(manager: manager))
+        panel.contentView = NSHostingView(rootView: MenuTrayView(manager: manager, app: app))
         panel.contentMinSize = NSSize(width: 390, height: 350)
         panel.setContentSize(NSSize(width: 600, height: 540))
         panel.center()
@@ -33,8 +33,11 @@ final class MenuTrayWindow: NSObject, NSWindowDelegate {
 
 struct MenuTrayView: View {
     let manager: MenuBarManager
-    private static let key = "menuTray.layout.v1"
-    @State var layout = MenuTrayView.loadLayout()
+    let app: AppState
+    var layout: MenuTrayLayout {
+        get { MenuTrayStore.shared.layout }
+        nonmutating set { MenuTrayStore.shared.layout = newValue }
+    }
     @State var inventory: [String: [MenuTrayReader.Item]] = [:]
     @State var scanning = false
     @State var trusted = false
@@ -46,15 +49,6 @@ struct MenuTrayView: View {
     @State var name = ""
     @State var naming = false
     @State var deleting: MenuTrayLayout.Group?
-
-    private static func loadLayout() -> MenuTrayLayout {
-        if let data = UserDefaults.standard.data(forKey: key),
-           let saved = try? JSONDecoder().decode(MenuTrayLayout.self, from: data) { return saved }
-        var initial = MenuTrayLayout()
-        initial.saveName(tr("常用"))
-        initial.saveName(tr("工作"))
-        return initial
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -69,7 +63,7 @@ struct MenuTrayView: View {
                     Label(tr("新建分组"), systemImage: "plus")
                 }
             }
-            Text(tr("拖到图标前排序，拖到组末添加。按住 ⌥ 跨组复制。分组只影响托盘，不改变系统菜单栏顺序。"))
+            Text(tr("拖到图标前排序，拖到组末添加。按住 ⌥ 跨组复制。绑定布局后，对应分组会置顶，不改变系统菜单栏顺序。"))
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             WeChatTrayReminder()
             if !trusted {
@@ -80,21 +74,13 @@ struct MenuTrayView: View {
                 }
             }
             if !feedback.isEmpty { Text(feedback).fixedSize(horizontal: false, vertical: true) }
-            ScrollView {
-                VStack(spacing: 12) {
-                    section(nil)
-                    ForEach(layout.groups) { group in section(group) }
-                }.padding(2)
-            }
+            linkedSections
         }
         .font(.system(size: 13))
         .padding(18)
         .task(id: refresh) { await scan() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if trusted != AppWindows.isTrusted { refresh = UUID() }
-        }
-        .onChange(of: layout) { _, value in
-            if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: Self.key) }
         }
         .alert(editing == nil ? tr("新建分组") : tr("重命名分组"), isPresented: $naming) {
             TextField(tr("分组名称"), text: $name)

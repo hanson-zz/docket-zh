@@ -1,11 +1,13 @@
 import Foundation
 
-/// 只保存用户创建的组和应用标识。系统进程号和辅助功能控件随刷新重建。
+/// 只保存分组、布局和应用标识。系统进程号和辅助功能控件随刷新重建。
 struct MenuTrayLayout: Codable, Equatable {
     struct Group: Codable, Equatable, Identifiable {
         let id: UUID
         var name: String
         var items: [String] = []
+        // 旧版没有该字段，解码后自然保持未绑定。
+        var profileID: UUID? = nil
     }
 
     private(set) var groups: [Group] = []
@@ -23,6 +25,29 @@ struct MenuTrayLayout: Codable, Equatable {
             groups.append(Group(id: UUID(), name: name))
         }
         return true
+    }
+
+    /// 布局决定当前组，不额外保存选中状态，避免双向联动的循环触发。
+    func linkedGroup(for profile: UUID?) -> Group? {
+        guard let profile else { return nil }
+        return groups.first { $0.profileID == profile }
+    }
+
+    /// 一对一绑定。不可抢占其他组的布局，也不接受已删除或系统程序坞的布局。
+    @discardableResult
+    mutating func link(_ group: UUID, to profile: UUID?, available: Set<UUID>) -> Bool {
+        guard let index = groups.firstIndex(where: { $0.id == group }) else { return false }
+        if let profile {
+            guard available.contains(profile),
+                  !groups.contains(where: { $0.id != group && $0.profileID == profile }) else { return false }
+        }
+        groups[index].profileID = profile
+        return true
+    }
+
+    func linkedProfile(for group: UUID, available: Set<UUID>) -> UUID? {
+        guard let id = groups.first(where: { $0.id == group })?.profileID, available.contains(id) else { return nil }
+        return id
     }
 
     mutating func delete(_ id: UUID) {
