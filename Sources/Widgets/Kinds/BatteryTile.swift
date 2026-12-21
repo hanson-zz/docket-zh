@@ -20,7 +20,9 @@ struct BatteryTile: View {
 
     var body: some View {
         WidgetSurface {
-            if context.position.isVertical {
+            if layout == "magnetic" {
+                MagneticTile(vertical: context.position.isVertical)
+            } else if context.position.isVertical {
                 column
             } else {
                 switch layout {

@@ -122,6 +122,10 @@ struct ChargeSwitch {
     /// 芯片里现在是不是暂停着（助手重启后接着上次的状态判断）。
     var isInhibited: Bool? {
         guard let bytes = smc.read(key) else { return nil }
-        return bytes.contains { $0 != 0 }
+        let primary = bytes.contains { $0 != 0 }
+        if key == "CH0B" {
+            guard let other = smc.read("CH0C"), other.contains(where: { $0 != 0 }) == primary else { return nil }
+        }
+        return primary
     }
 }

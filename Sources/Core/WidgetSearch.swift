@@ -25,7 +25,7 @@ public enum WidgetSearch {
         "shiba-match": ["shiba match", "memory", "match", "pairs", "flip", "cards", "concentration", "shiba", "dog", "game", "fanfanle", "柴犬翻翻乐", "翻翻乐", "翻牌", "记忆", "配对", "连连看", "柴犬", "小狗", "小游戏", "游戏", "益智"],
         "divination": ["fortune", "fortune stick", "iching", "i ching", "yijing", "zhouyi", "hexagram", "oracle", "divination", "bugua", "卜卦", "抽签", "求签", "每日一签", "签", "易经", "周易", "算卦", "起卦", "六十四卦", "铜钱", "解忧书", "答案", "占卜", "运势"],
         "cassette": ["cassette", "tape", "walkman", "boombox", "deck", "retro", "磁带", "卡带", "复古", "随身听", "收录机", "卡座", "机芯", "音乐", "播放"],
-        "battery": ["battery", "电量", "充电"],
+        "battery": ["battery", "电量", "充电", "磁吸充电站", "magnetic"],
         "system": ["system", "cpu", "memory", "内存", "处理器"],
         "network": ["network", "speed", "网速", "流量", "wifi", "wi-fi", "信号", "无线"],
         "ai-usage": ["codex", "ai", "chatgpt", "openai", "用量", "额度"],

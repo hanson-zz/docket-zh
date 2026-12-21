@@ -372,6 +372,7 @@ public enum ProLicenseGate {
     public static func chargeLimitConfig(_ config: ChargeLimitConfig, unlocked: Bool) -> ChargeLimitConfig {
         var effective = config.clamped
         effective.enabled = config.enabled && canUse(.chargeLimit, unlocked: unlocked)
+        if !canUse(.chargeLimit, unlocked: unlocked) { effective.pauseUntil = nil }
         return effective
     }
 

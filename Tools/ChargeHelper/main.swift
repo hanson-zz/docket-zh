@@ -70,18 +70,37 @@ guard let smc = SMC() else {
 let charge = ChargeSwitch(smc: smc)
 var inhibited = charge?.isInhibited ?? false
 
+// 只用通知唤醒，参数仍从原设置文件读取。定时采样作为通知丢失时的兜底。
+let wake = DispatchSemaphore(value: 0)
+var token: Int32 = 0
+notify_register_dispatch(ChargeHelperFiles.changeNotice, &token, DispatchQueue.global()) { _ in
+    wake.signal()
+}
+var session = ChargePauseSession(previous: readConfig().pauseUntil)
+var wasManual = false
 while true {
     let config = readConfig()
     let state = batteryState()
+    let pause = session.update(until: config.pauseUntil, now: Date(),
+                               plugged: state.pluggedIn, percent: state.percent)
+    let automatic = ChargeLimitPolicy.shouldInhibit(percent: state.percent, config: config,
+                                                     currentlyInhibited: inhibited && !wasManual)
+    let want = automatic || pause != nil
+    var verified = false
     if let charge {
-        let want = ChargeLimitPolicy.shouldInhibit(percent: state.percent, config: config,
-                                                   currentlyInhibited: inhibited)
-        if want != inhibited || (charge.isInhibited ?? want) != want {
-            if charge.set(inhibited: want) { inhibited = want }
+        if charge.isInhibited != want { _ = charge.set(inhibited: want) }
+        if let actual = charge.isInhibited {
+            inhibited = actual
+            verified = actual == want
         }
     }
-    writeStatus(ChargeHelperStatus(version: ChargeHelperFiles.helperVersion, supported: charge != nil,
-                                   key: charge?.key, inhibited: inhibited, percent: state.percent,
-                                   pluggedIn: state.pluggedIn, updated: Date()))
-    Thread.sleep(forTimeInterval: ChargeHelperFiles.interval)
+    wasManual = pause != nil && !automatic
+    var report = ChargeHelperStatus(version: ChargeHelperFiles.helperVersion, supported: charge != nil,
+                                    key: charge?.key, inhibited: inhibited, percent: state.percent,
+                                    pluggedIn: state.pluggedIn, updated: Date())
+    report.verified = verified
+    report.confirmedPauseUntil = verified && inhibited ? pause : nil
+    writeStatus(report)
+    _ = wake.wait(timeout: .now() + ChargeHelperFiles.interval)
+    Thread.sleep(forTimeInterval: 0.25)
 }

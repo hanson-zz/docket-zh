@@ -18,7 +18,11 @@ struct WidgetDetailBody: View {
         case .calendar:
             CalendarDetail(instance: instance, context: context)
         case .battery:
-            BatteryDetail(instance: instance, context: context)
+            if instance.config.string("layout", default: "status") == "magnetic", !context.isPreview {
+                MagneticStation()
+            } else {
+                BatteryDetail(instance: instance, context: context)
+            }
         case .system:
             SystemActivityDetail(instance: instance, context: context)
         case .notes:

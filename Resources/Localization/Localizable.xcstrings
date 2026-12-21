@@ -78673,6 +78673,171 @@
           }
         }
       }
+    },
+    "磁吸充电站" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnetic Charging Station"
+          }
+        }
+      }
+    },
+    "正在核对电池状态…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking battery status…"
+          }
+        }
+      }
+    },
+    "未确认操作结果，请检查充电助手" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not confirm the change. Check the charging helper."
+          }
+        }
+      }
+    },
+    "拖回接头，恢复原充电策略" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the connector back to restore your charging policy"
+          }
+        }
+      }
+    },
+    "内置电池不可用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internal battery unavailable"
+          }
+        }
+      }
+    },
+    "请先连接电源适配器" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect a power adapter first"
+          }
+        }
+      }
+    },
+    "手动暂停需要 Pro 和充电助手" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual pause requires Pro and the charging helper"
+          }
+        }
+      }
+    },
+    "请在下方查看充电助手兼容性" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check charging helper compatibility below"
+          }
+        }
+      }
+    },
+    "低电量保护中，无法暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause unavailable while the battery is low"
+          }
+        }
+      }
+    },
+    "当前没有给电池充电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The battery is not charging"
+          }
+        }
+      }
+    },
+    "向右拖动暂停充电一小时，外接电源继续供电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag right to pause for an hour. Your Mac stays on external power."
+          }
+        }
+      }
+    },
+    "已暂停充电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging paused"
+          }
+        }
+      }
+    },
+    "磁吸音效" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magnetic snap sound"
+          }
+        }
+      }
+    },
+    "恢复原充电策略" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore charging policy"
+          }
+        }
+      }
+    },
+    "暂停充电一小时" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause charging for one hour"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

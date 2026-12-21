@@ -40,6 +40,8 @@ struct BatteryDevice: Identifiable, Sendable {
 struct MacPower: Equatable, Sendable {
     /// The adapter's rating, while one is connected.
     var watts: Int?
+    /// 电池侧功率，和适配器额定值分开。
+    var batteryWatts: Int?
     /// macOS's estimates in minutes; -1 while it is still working one out.
     var minutesToFull: Int?
     var minutesToEmpty: Int?
@@ -424,10 +426,7 @@ final class BatteryMetrics {
             let onPower = description[kIOPSPowerSourceStateKey as String] as? String == kIOPSACPowerValue
             let charged = description[kIOPSIsChargedKey as String] as? Bool ?? false
             let powerSourceSays = description[kIOPSIsChargingKey as String] as? Bool ?? false
-            // Only ask the registry when the power source API says no on
-            // the adapter: that is the case it gets wrong.
-            let registry: (isCharging: Bool?, amperage: Int?) =
-                (!powerSourceSays && onPower && !charged) ? smartBatteryCharging() : (nil, nil)
+            let registry = smartBatteryCharging()
             let charging = BatteryChargingState.isCharging(powerSourceSays: powerSourceSays, onPower: onPower,
                                                            charged: charged,
                                                            registryIsCharging: registry.isCharging,
@@ -444,6 +443,7 @@ final class BatteryMetrics {
             power.minutesToFull = description[kIOPSTimeToFullChargeKey as String] as? Int
             power.minutesToEmpty = description[kIOPSTimeToEmptyKey as String] as? Int
             power.charged = charged
+            power.batteryWatts = MagneticPower.watts(milliamps: registry.amperage, millivolts: registry.voltage)
             if onPower, let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any] {
                 power.watts = adapter[kIOPSPowerAdapterWattsKey as String] as? Int
             }
@@ -454,9 +454,9 @@ final class BatteryMetrics {
 
     /// AppleSmartBattery's own IsCharging and the current into the battery
     /// in mA (InstantAmperage, else Amperage; negative while discharging).
-    private static func smartBatteryCharging() -> (isCharging: Bool?, amperage: Int?) {
+    private static func smartBatteryCharging() -> (isCharging: Bool?, amperage: Int?, voltage: Int?) {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        guard service != 0 else { return (nil, nil) }
+        guard service != 0 else { return (nil, nil, nil) }
         defer { IOObjectRelease(service) }
         func value(_ key: String) -> Any? {
             IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
@@ -468,7 +468,7 @@ final class BatteryMetrics {
         }
         let isCharging = (value("IsCharging") as? NSNumber)?.boolValue
         let amperage = milliamps("InstantAmperage") ?? milliamps("Amperage")
-        return (isCharging, amperage)
+        return (isCharging, amperage, (value("Voltage") as? NSNumber)?.intValue)
     }
 
     // MARK: - Accessories

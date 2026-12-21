@@ -40,6 +40,7 @@ final class ChargeLimitService {
             // 以前打开过，还没单独记下来：记下，锁上以后解锁还能恢复。
             UserDefaults.standard.set(true, forKey: Self.enabledByUserKey)
         }
+        mine.pauseUntil = nil
         config = mine
         refresh()
     }
@@ -53,6 +54,7 @@ final class ChargeLimitService {
     /// 生效的那份变了时才重写；从没写过设置文件（没用过充电上限）时不写。
     func applyLicense(unlocked: Bool) {
         if self.unlocked != unlocked { self.unlocked = unlocked }
+        if !unlocked { config.pauseUntil = nil }
         guard let onDisk, onDisk != effectiveConfig else { return }
         save()
     }
@@ -88,11 +90,27 @@ final class ChargeLimitService {
     func update(_ change: (inout ChargeLimitConfig) -> Void) {
         var next = config
         change(&next)
+        next.pauseUntil = nil
         next = next.clamped
         guard next != config else { return }
         config = next
         UserDefaults.standard.set(next.enabled, forKey: Self.enabledByUserKey)
         save()
+    }
+
+    /// 拖回时仅解除这次暂停，不关闭用户设置的上限。
+    func setManualPause(_ pause: Bool, now: Date = .now) {
+        refresh()
+        if pause {
+            guard unlocked, state(now: now) == .running, status?.verified == true,
+                  status?.pluggedIn == true, status?.inhibited == false,
+                  let mac = BatteryMetrics.shared.devices.first, mac.present, mac.onPower,
+                  mac.charging, mac.level >= 0.21 else { return }
+        }
+        let previous = config.pauseUntil
+        config.pauseUntil = pause ? now.addingTimeInterval(3600) : nil
+        save()
+        if problem != nil { config.pauseUntil = previous }
     }
 
     private func save() {
@@ -103,6 +121,7 @@ final class ChargeLimitService {
             let data = try ChargeHelperFiles.encoder().encode(effective)
             try data.write(to: URL(fileURLWithPath: ChargeHelperFiles.configPath), options: .atomic)
             onDisk = effective
+            notify_post(ChargeHelperFiles.changeNotice)
             problem = nil
         } catch {
             problem = tr("设置没存上：\(ChargeHelperFiles.directory) 不可写。重新安装助手可以修好。")

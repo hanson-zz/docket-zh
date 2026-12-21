@@ -12,6 +12,8 @@ public struct ChargeLimitConfig: Codable, Equatable, Sendable {
     public var limit: Int
     /// 暂停后掉到 `limit - buffer` 才恢复充电，免得在上限附近反复开关。
     public var buffer: Int
+    /// 临时暂停独立于长期上限，旧设置没有这个字段。
+    public var pauseUntil: Date?
 
     public static let limits = Array(stride(from: 50, through: 100, by: 5))
     public static let buffers = [2, 3, 5, 8, 10]
@@ -27,11 +29,33 @@ public struct ChargeLimitConfig: Codable, Equatable, Sendable {
     public var clamped: ChargeLimitConfig {
         let l = min(100, max(50, (limit / 5) * 5))
         let b = min(10, max(2, buffer))
-        return ChargeLimitConfig(enabled: enabled, limit: l, buffer: b)
+        var result = ChargeLimitConfig(enabled: enabled, limit: l, buffer: b)
+        result.pauseUntil = pauseUntil
+        return result
     }
 
     /// 真的会去限制：打开了且上限低于 100。
     public var isActive: Bool { enabled && clamped.limit < 100 }
+}
+
+/// 一次暂停最多一小时。助手启动时不重放旧请求，断电、低电量或读数丢失后也不重放。
+public struct ChargePauseSession {
+    private var seen: Date?
+    private var active: Date?
+    public init(previous: Date?) { seen = previous }
+
+    public mutating func update(until: Date?, now: Date, plugged: Bool, percent: Int?) -> Date? {
+        if seen != until {
+            seen = until
+            active = until
+        }
+        guard let end = active, (0...3600).contains(end.timeIntervalSince(now)), end > now,
+              plugged, let percent, (21...100).contains(percent) else {
+            active = nil
+            return nil
+        }
+        return end
+    }
 }
 
 public enum ChargeLimitPolicy {
@@ -60,6 +84,8 @@ public struct ChargeHelperStatus: Codable, Equatable, Sendable {
     public var percent: Int?
     public var pluggedIn: Bool
     public var updated: Date
+    public var confirmedPauseUntil: Date?
+    public var verified: Bool?
 
     public init(version: Int, supported: Bool, key: String?, inhibited: Bool,
                 percent: Int?, pluggedIn: Bool, updated: Date) {
@@ -78,7 +104,8 @@ public struct ChargeHelperStatus: Codable, Equatable, Sendable {
 
 /// 两边约定的路径和安装脚本。
 public enum ChargeHelperFiles {
-    public static let helperVersion = 1
+    public static let helperVersion = 2
+    public static let changeNotice = "com.docket-zh.chargehelper.settings"
     public static let label = "com.docket-zh.chargehelper"
     /// 应用包 Contents/MacOS 里的助手文件名。
     public static let bundledName = "dockling-charge-helper"
