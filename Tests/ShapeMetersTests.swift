@@ -40,13 +40,23 @@ final class ShapeMetersTests: XCTestCase {
 
     func testBatteryGaugeIsNowCalledCellsAndStaysPro() {
         guard let entry = WidgetCatalog.entry(.battery) else { return XCTFail("missing") }
-        XCTAssertEqual(entry.variants.map(\.title), ["电量", "电池格", "仅图标", "多设备"])
+        XCTAssertEqual(entry.variants.map(\.title), ["电量", "电池格", "仅图标", "磁吸充电站", "多设备"])
         let cells = entry.variants.first { $0.title == "电池格" }?.overrides
         XCTAssertEqual(cells?["layout"], .string("gauge"))
         XCTAssertTrue(ProFeatures.isProStyle(.battery, cells ?? [:]))
         let placed = WidgetInstance(kind: .battery,
                                     config: WidgetConfig(["layout": .string("gauge")]).merging(defaults: entry.defaults))
         XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .battery), "电池格")
+    }
+
+    func testMagneticLayoutIsFreeAndManualControlRequiresPro() throws {
+        let entry = try XCTUnwrap(WidgetCatalog.entry(.battery))
+        let style = try XCTUnwrap(entry.variants.first { $0.title == "磁吸充电站" })
+        XCTAssertEqual(style.overrides["layout"], .string("magnetic"))
+        XCTAssertFalse(ProFeatures.isProStyle(.battery, style.overrides))
+        XCTAssertFalse(ProLicenseGate.canUse(.chargeLimit, unlocked: false))
+        let config = WidgetConfig(style.overrides).merging(defaults: entry.defaults)
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: config, kind: .battery), "磁吸充电站")
     }
 
     func testOneDeviceIsAHorizontalCellSeveralAreUpright() {
