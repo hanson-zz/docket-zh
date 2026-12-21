@@ -71,3 +71,28 @@ extension MagneticPowerTests {
         XCTAssertEqual(pose(pulse.until), .rest)
     }
 }
+
+extension MagneticPowerTests {
+    func testStyleFallbackAndBatteryIdle() {
+        XCTAssertEqual(MagneticTileStyle.stored(""), .lively)
+        XCTAssertEqual(MagneticTileStyle.stored("mechanical"), .mechanical)
+        XCTAssertEqual(MagneticTileStyle.stored("minimal"), .minimal)
+        XCTAssertEqual(MagneticPandaPhase.battery.pose, .idle)
+    }
+
+    func testSegmentsPreserveEveryPercentage() {
+        for percent in 0...100 {
+            let filled = (0..<5).map { MagneticTileStyle.segment($0, percent: percent) }
+            XCTAssertTrue(filled.allSatisfy { (0...1).contains($0) })
+            XCTAssertEqual(filled.reduce(0, +) * 20, Double(percent), accuracy: 0.00001)
+        }
+    }
+
+    func testMagneticShelfKeepsOriginalFootprint() {
+        let tile = WidgetInstance(kind: .battery, config: WidgetConfig(["layout": .string("magnetic")]))
+        XCTAssertEqual(WidgetCatalog.contentSize(tile, position: .bottom).width, 148)
+        XCTAssertEqual(WidgetCatalog.contentSize(tile, position: .bottom).height, 58)
+        XCTAssertEqual(WidgetCatalog.contentSize(tile, position: .left).width, 76)
+        XCTAssertEqual(WidgetCatalog.contentSize(tile, position: .left).height, 86)
+    }
+}

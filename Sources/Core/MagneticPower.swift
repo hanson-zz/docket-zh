@@ -38,3 +38,22 @@ enum MagneticPandaPhase: Equatable, Sendable {
         }
     }
 }
+
+enum MagneticTileStyle: String, CaseIterable {
+    case minimal, lively, mechanical
+
+    static func stored(_ value: String) -> Self { Self(rawValue: value) ?? .lively }
+
+    var title: String {
+        switch self {
+        case .minimal: tr("极简版")
+        case .lively: tr("灵动版")
+        case .mechanical: tr("机械版")
+        }
+    }
+
+    /// 分段灯同样按真实电量填充，保留最后一格的部分亮度。
+    static func segment(_ index: Int, percent: Int) -> Double {
+        min(1, max(0, Double(percent) / 20 - Double(index)))
+    }
+}

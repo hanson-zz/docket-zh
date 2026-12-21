@@ -1,37 +1,12 @@
 import AppKit
 import SwiftUI
 
-struct MagneticTile: View {
-    let vertical: Bool
-    @AppStorage("magnetic.panda") private var showPanda = true
-
-    var body: some View {
-        let mac = BatteryMetrics.shared.device(.mac) ?? .absent(.mac)
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
-        layout {
-            if showPanda, let phase = MagneticPandaPhase.current(mac) {
-                MagneticPanda(phase: phase, size: 36, compact: true)
-                    .frame(width: 38, height: 30)
-            } else {
-                Image(systemName: mac.onPower ? "bolt.fill" : "powerplug.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(mac.charging ? Color.orange : Color.secondary)
-                    .frame(width: 38, height: 30)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.primary.opacity(0.14)))
-            }
-            Text(mac.present ? "\(Int((mac.level * 100).rounded()))%" : "–")
-                .font(.system(size: vertical ? 14 : 22, weight: .bold)).monospacedDigit()
-        }
-        .help(tr("磁吸充电站"))
-    }
-}
-
 struct MagneticStation: View {
     private let service = ChargeLimitService.shared
     private let metrics = BatteryMetrics.shared
     private var mac: BatteryDevice { metrics.device(.mac) ?? .absent(.mac) }
     @AppStorage("magnetic.panda") private var showPanda = true
+    @AppStorage("magnetic.tileStyle") private var choice = MagneticTileStyle.lively.rawValue
     @AppStorage("magnetic.sound") private var sound = true
     @State private var requested: Bool?
     @State private var failed = false
@@ -114,6 +89,18 @@ struct MagneticStation: View {
                 Text(status).font(.system(size: 16, weight: .semibold)).monospacedDigit()
                 Text(hint).font(.system(size: 13)).foregroundStyle(.panelSecondary)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Picker(tr("码头卡片样式"), selection: Binding(
+                    get: { MagneticTileStyle.stored(choice).rawValue },
+                    set: { choice = $0 }
+                )) {
+                    ForEach(MagneticTileStyle.allCases, id: \.rawValue) { style in
+                        Text(style.title).tag(style.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .font(.system(size: 13))
+                .help(tr("码头卡片样式"))
                 if mac.present { ChargeLimitSection(now: Date()) }
             }
         }

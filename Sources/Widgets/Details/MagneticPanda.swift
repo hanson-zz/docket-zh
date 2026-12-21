@@ -24,7 +24,6 @@ extension MagneticPandaPhase {
 struct MagneticPanda: View {
     let phase: MagneticPandaPhase
     let size: CGFloat
-    var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var rise = false
 
@@ -42,7 +41,7 @@ struct MagneticPanda: View {
             PandaStateView(phase.pose, size: size, fallbackSymbol: phase.symbol)
                 .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
                 .offset(y: rise && !reduce ? -size * 0.09 : 0)
-            if !compact && phase == .charging {
+            if phase == .charging {
                 // 爪下的小电池与电路板相接，电量数值仍由上方主进度条表达。
                 Image(systemName: "battery.100percent.bolt")
                     .symbolRenderingMode(.palette)
@@ -54,15 +53,15 @@ struct MagneticPanda: View {
             }
         }
         .frame(width: size, height: size)
-        .overlay(alignment: compact ? .bottomTrailing : .topTrailing) {
+        .overlay(alignment: .topTrailing) {
             Image(systemName: phase.symbol)
-                .font(.system(size: compact ? 11 : 15, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(accent)
-                .frame(width: compact ? 16 : 24, height: compact ? 16 : 24)
+                .frame(width: 24, height: 24)
                 .background(Color(white: 0.13), in: Circle())
                 .overlay(Circle().stroke(accent.opacity(0.6), lineWidth: 1))
                 .shadow(color: accent.opacity(rise && !reduce ? 0.8 : 0), radius: 5)
-                .offset(x: compact ? 3 : 0, y: compact ? 1 : -3)
+                .offset(y: -3)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
