@@ -18,16 +18,18 @@ struct MagneticTile: View {
         let status = BatteryWords.powerLine(level: mac.level, charging: mac.charging,
                                             onPower: mac.onPower, present: mac.present,
                                             charged: metrics.power.charged, unreadable: mac.unreadable)
+        let fit = MagneticTileFit(vertical: vertical, mechanical: style == .mechanical)
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 6))
         layout {
             if showPanda, let phase {
-                TilePanda(phase: phase, size: vertical ? 40 : 48, lively: style == .lively)
-                    .frame(width: vertical ? 54 : 60, alignment: style == .lively ? .leading : .center)
+                TilePanda(phase: phase, size: fit.panda, lively: style == .lively)
+                    .offset(y: -fit.lift(phase))
+                    .frame(width: fit.portrait, alignment: style == .lively ? .leading : .center)
             } else {
                 Image(systemName: mac.charging ? "bolt.fill" : "powerplug.fill")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(mac.charging ? Color.orange : Color.secondary)
-                    .frame(width: vertical ? 54 : 60, height: vertical ? 40 : 48)
+                    .frame(width: fit.portrait, height: fit.panda)
             }
             VStack(spacing: 4) {
                 Text(text)
@@ -37,12 +39,16 @@ struct MagneticTile: View {
                     meter(percent: percent, color: tint(phase))
                 }
             }
-            .frame(width: vertical ? 48 : 60)
+            .frame(width: fit.digits)
         }
+        .padding(.trailing, fit.trailing)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
             if style == .mechanical {
-                MechanicalRim(vertical: vertical).padding(.horizontal, -7).padding(.vertical, 2)
+                MechanicalRim(fit: fit)
+                    // 抵消外层内容留白，外壳四边统一向内收。
+                    .padding(.horizontal, fit.rim - WidgetStyle.inset)
+                    .padding(.vertical, fit.rim)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
@@ -127,21 +133,31 @@ private struct TilePanda: View {
 }
 
 private struct MechanicalRim: View {
-    let vertical: Bool
+    let fit: MagneticTileFit
+
     var body: some View {
-        let edge = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let edge = RoundedRectangle(cornerRadius: WidgetStyle.corner - fit.rim, style: .continuous)
         edge.strokeBorder(.linearGradient(colors: [.white.opacity(0.85), .gray.opacity(0.55), .white.opacity(0.7)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
-            .overlay(edge.inset(by: 3).stroke(.primary.opacity(0.15), lineWidth: 0.8))
+            .overlay(edge.inset(by: 3).stroke(.primary.opacity(0.22), lineWidth: 0.8))
             .overlay {
                 VStack {
                     fasteners
                     Spacer()
                     fasteners
-                }.padding(5)
+                }.padding(6)
             }
+            .padding(.trailing, fit.terminal)
             .overlay(alignment: .trailing) {
-                Capsule().fill(.orange.gradient).frame(width: 3, height: vertical ? 13 : 10)
+                // 横排端子与壳体重叠两点，竖排收进右侧边框。
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(.linearGradient(colors: [.gray, .white, Color(white: 0.68), .gray],
+                                          startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.black.opacity(0.32), lineWidth: 0.7))
+                    .frame(width: fit.vertical ? 7 : fit.terminal + 2, height: fit.vertical ? 16 : 20)
+                    .overlay {
+                        Capsule().fill(.orange.gradient).frame(width: 3, height: 9)
+                    }
             }
     }
 

@@ -96,3 +96,28 @@ extension MagneticPowerTests {
         XCTAssertEqual(WidgetCatalog.contentSize(tile, position: .left).height, 86)
     }
 }
+
+extension MagneticPowerTests {
+    func testMechanicalPandaAndTerminalClearance() {
+        let tile = WidgetInstance(kind: .battery, config: WidgetConfig(["layout": .string("magnetic")]))
+        for position in DockPosition.allCases {
+            let size = WidgetCatalog.contentSize(tile, position: position)
+            let fit = MagneticTileFit(vertical: position.isVertical, mechanical: true)
+            let available = size.width - 2 * DockMetrics.cardInset
+            if position.isVertical {
+                XCTAssertLessThanOrEqual(max(fit.portrait, fit.digits), available)
+                XCTAssertGreaterThanOrEqual((size.width - fit.digits) / 2, fit.rim + 7 + 2)
+            } else {
+                XCTAssertLessThanOrEqual(fit.portrait + 6 + fit.digits + fit.trailing, available)
+                let gap = (size.height - fit.panda) / 2 - fit.rim - 3.4
+                XCTAssertGreaterThan(gap, 2)
+                XCTAssertGreaterThan(gap + fit.lift(.resting), 6)
+                XCTAssertEqual(fit.terminal, 9)
+            }
+            let lively = MagneticTileFit(vertical: position.isVertical, mechanical: false)
+            XCTAssertEqual(lively.panda, position.isVertical ? 40 : 48)
+            XCTAssertEqual(lively.trailing, 0)
+            XCTAssertEqual(lively.lift(.resting), 0)
+        }
+    }
+}

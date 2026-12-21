@@ -57,3 +57,21 @@ enum MagneticTileStyle: String, CaseIterable {
         min(1, max(0, Double(percent) / 20 - Double(index)))
     }
 }
+
+/// 机械外壳在卡片内留出同心圆角和端子空间，不改变码头的占位。
+struct MagneticTileFit {
+    let vertical: Bool
+    let mechanical: Bool
+
+    var panda: CGFloat { vertical ? (mechanical ? 36 : 40) : (mechanical ? 40 : 48) }
+    var portrait: CGFloat { vertical ? 54 : (mechanical ? 50 : 60) }
+    var digits: CGFloat { vertical ? (mechanical ? 44 : 48) : (mechanical ? 56 : 60) }
+    var rim: CGFloat { 3 }
+    var terminal: CGFloat { vertical ? 0 : 9 }
+    var trailing: CGFloat { mechanical ? terminal : 0 }
+
+    /// 趴睡素材上方留白较多，抬高爪子。弹跳姿势保持居中。
+    func lift(_ phase: MagneticPandaPhase) -> CGFloat {
+        mechanical && phase == .resting ? 4 : 0
+    }
+}
