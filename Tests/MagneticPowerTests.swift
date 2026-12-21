@@ -40,3 +40,34 @@ final class MagneticPowerTests: XCTestCase {
         XCTAssertEqual(ProLicenseGate.chargeLimitConfig(config, unlocked: true), config)
     }
 }
+
+extension MagneticPowerTests {
+    func testPandaFollowsBatteryInsteadOfDrag() {
+        let now = Date()
+        func phase(_ level: Int?, plugged: Bool = true, charging: Bool = false,
+                   charged: Bool = false) -> MagneticPandaPhase? {
+            MagneticPandaPhase.resolve(percent: level, onPower: plugged, charging: charging,
+                                       charged: charged, pulse: nil, now: now)
+        }
+        XCTAssertNil(phase(nil))
+        XCTAssertNil(phase(101))
+        XCTAssertEqual(phase(19, plugged: false), .low)
+        XCTAssertEqual(phase(20, plugged: false), .battery)
+        XCTAssertEqual(phase(19, charging: true), .charging)
+        XCTAssertEqual(phase(82), .resting)
+        XCTAssertEqual(phase(82, charged: true), .full)
+        XCTAssertEqual(phase(100), .full)
+    }
+
+    func testPandaCelebrationExpiresAndUnplugWins() {
+        let now = Date()
+        let pulse = BatteryPandaCue.fullPulse(at: now)
+        func pose(_ time: Date, plugged: Bool = true) -> PandaState? {
+            MagneticPandaPhase.resolve(percent: 85, onPower: plugged, charging: false,
+                                       charged: false, pulse: pulse, now: time)?.pose
+        }
+        XCTAssertEqual(pose(now), .done)
+        XCTAssertEqual(pose(now, plugged: false), .idle)
+        XCTAssertEqual(pose(pulse.until), .rest)
+    }
+}

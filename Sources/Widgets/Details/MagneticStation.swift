@@ -3,17 +3,23 @@ import SwiftUI
 
 struct MagneticTile: View {
     let vertical: Bool
+    @AppStorage("magnetic.panda") private var showPanda = true
 
     var body: some View {
         let mac = BatteryMetrics.shared.device(.mac) ?? .absent(.mac)
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
-            Image(systemName: mac.onPower ? "bolt.fill" : "powerplug.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(mac.charging ? Color.orange : Color.secondary)
-                .frame(width: 38, height: 30)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.primary.opacity(0.14)))
+            if showPanda, let phase = MagneticPandaPhase.current(mac) {
+                MagneticPanda(phase: phase, size: 36, compact: true)
+                    .frame(width: 38, height: 30)
+            } else {
+                Image(systemName: mac.onPower ? "bolt.fill" : "powerplug.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(mac.charging ? Color.orange : Color.secondary)
+                    .frame(width: 38, height: 30)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.primary.opacity(0.14)))
+            }
             Text(mac.present ? "\(Int((mac.level * 100).rounded()))%" : "–")
                 .font(.system(size: vertical ? 14 : 22, weight: .bold)).monospacedDigit()
         }
@@ -25,6 +31,7 @@ struct MagneticStation: View {
     private let service = ChargeLimitService.shared
     private let metrics = BatteryMetrics.shared
     private var mac: BatteryDevice { metrics.device(.mac) ?? .absent(.mac) }
+    @AppStorage("magnetic.panda") private var showPanda = true
     @AppStorage("magnetic.sound") private var sound = true
     @State private var requested: Bool?
     @State private var failed = false
@@ -78,6 +85,14 @@ struct MagneticStation: View {
                     Image(systemName: "bolt.fill").foregroundStyle(.orange)
                     Text(tr("磁吸充电站")).font(.headline)
                     Spacer()
+                    Button { showPanda.toggle() } label: {
+                        Image(systemName: showPanda ? "pawprint.fill" : "pawprint")
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                    .help(tr("显示充电小熊猫"))
+                    .accessibilityLabel(tr("显示充电小熊猫"))
+                    .accessibilityValue(showPanda ? tr("开") : tr("关"))
                     Button { sound.toggle() } label: {
                         Image(systemName: sound ? "speaker.wave.2" : "speaker.slash")
                     }
@@ -93,6 +108,7 @@ struct MagneticStation: View {
                         .accessibilityHidden(true)
                 }
                 MagneticConnector(detached: confirmed || !mac.onPower, charging: mac.charging,
+                                  panda: showPanda ? MagneticPandaPhase.current(mac) : nil,
                                   enabled: canDrag, action: toggle)
                     .frame(height: 146)
                 Text(status).font(.system(size: 16, weight: .semibold)).monospacedDigit()
@@ -134,6 +150,7 @@ struct MagneticStation: View {
 private struct MagneticConnector: View {
     let detached: Bool
     let charging: Bool
+    let panda: MagneticPandaPhase?
     let enabled: Bool
     let action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -149,6 +166,11 @@ private struct MagneticConnector: View {
             ZStack {
                 Color.primary.opacity(0.06)
                 Board().frame(width: w * 0.42).frame(maxWidth: .infinity, alignment: .leading)
+                if let panda {
+                    MagneticPanda(phase: panda, size: min(88, w * 0.32))
+                        .position(x: w * 0.19, y: geo.size.height / 2)
+                        .allowsHitTesting(false)
+                }
                 Cord(start: CGPoint(x: origin.x + 40, y: origin.y))
                     .stroke(Color.gray.opacity(0.6), lineWidth: 15)
                     .shadow(color: .black.opacity(0.2), radius: 4, y: 5)

@@ -12,3 +12,29 @@ enum MagneticPower {
         return (detached ? -dx : dx) >= travel * (detached ? 0.52 : 0.68)
     }
 }
+
+/// 卡片和面板共用真实电池状态。拖拽和助手请求都不能直接触发休息或庆祝。
+enum MagneticPandaPhase: Equatable, Sendable {
+    case battery, low, charging, resting, full, celebrate
+
+    static func resolve(percent: Int?, onPower: Bool, charging: Bool,
+                        charged: Bool, pulse: PandaPulse?, now: Date) -> Self? {
+        guard let percent, (0...100).contains(percent) else { return nil }
+        guard onPower else {
+            return percent < BatteryPandaCue.lowLevel ? .low : .battery
+        }
+        if pulse?.isActive(at: now) == true { return .celebrate }
+        if charging { return .charging }
+        return charged || percent == 100 ? .full : .resting
+    }
+
+    var pose: PandaState {
+        switch self {
+        case .battery, .full: .idle
+        case .low: .alert
+        case .charging: .peek
+        case .resting: .rest
+        case .celebrate: .done
+        }
+    }
+}

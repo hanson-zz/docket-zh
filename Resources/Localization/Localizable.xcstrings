@@ -78849,6 +78849,17 @@
           }
         }
       }
+    },
+    "显示充电小熊猫" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Charging Red Panda"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
