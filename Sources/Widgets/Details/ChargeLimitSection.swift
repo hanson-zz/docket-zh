@@ -241,6 +241,10 @@ struct ChargeLimitSection: View {
         case .needsUpdate:
             return tr("码头更新了，助手也要更新一下，更新前上限暂不生效。")
         case .running:
+            if service.status?.verified == false { return tr("未确认操作结果，请检查充电助手") }
+            if let end = service.status?.confirmedPauseUntil, end > now {
+                return tr("临时暂停中，外接电源继续供电")
+            }
             guard config.enabled, config.isActive else {
                 return tr("已关闭，电池照常充满。macOS 自带的“优化电池充电”仍然有效。")
             }

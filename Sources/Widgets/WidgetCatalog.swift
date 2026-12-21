@@ -226,7 +226,7 @@ public enum WidgetCatalog {
                          (tr("电池格"), ["layout": .string("gauge")]),
                          (tr("仅图标"), ["layout": .string("icon")]),
                          // Four stable icon rings, based on real battery readings.
-                         (tr("磁吸充电站"), ["layout": .string("magnetic"), "devices": .list([.string("mac")])]),
+                         (tr("磁吸充电站"), ["layout": .string("magnetic")]),
                          (tr("多设备"), ["layout": .string("multi"),
                                          "devices": .list([.string("mac")]),
                                          BatteryShelf.bluetoothKey: .bool(true)])],
@@ -854,7 +854,9 @@ public enum WidgetCatalog {
             WifiRingStyle.from(layout: config.string("layout", default: "speed")) == nil
         // 仅图标 draws bare glyphs; there is no gauge for a look to change.
         case (.battery, BatteryLook.key):
-            config.string("layout", default: "status") != "icon"
+            !["icon", "magnetic"].contains(config.string("layout", default: "status"))
+        case (.battery, "devices"), (.battery, BatteryShelf.bluetoothKey):
+            config.string("layout", default: "status") != "magnetic"
         // 提醒提前几天只管调休上班提醒，提醒关了它就没有意义。
         case (.lunar, LunarCard.leadKey):
             config.bool("workAlert", default: true)

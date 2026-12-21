@@ -4,7 +4,6 @@ import SwiftUI
 struct MagneticTile: View {
     let vertical: Bool
 
-
     var body: some View {
         let mac = BatteryMetrics.shared.device(.mac) ?? .absent(.mac)
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
@@ -55,6 +54,7 @@ struct MagneticStation: View {
         if service.state() != .running { return tr("请在下方查看充电助手兼容性") }
         if mac.level < 0.21 { return tr("低电量保护中，无法暂停") }
         if !mac.charging { return tr("当前没有给电池充电") }
+        if service.status?.verified == false { return tr("未确认操作结果，请检查充电助手") }
         if !canDrag { return tr("正在核对电池状态…") }
         return tr("向右拖动暂停充电一小时，外接电源继续供电")
     }
@@ -115,6 +115,8 @@ struct MagneticStation: View {
                     return
                 }
             }
+            // 暂停超时后撤回请求，避免助手稍后恢复运行才执行。
+            if target { service.setManualPause(false) }
             failed = true
             requested = nil
         }

@@ -40,7 +40,7 @@ final class ChargeLimitService {
             // 以前打开过，还没单独记下来：记下，锁上以后解锁还能恢复。
             UserDefaults.standard.set(true, forKey: Self.enabledByUserKey)
         }
-        mine.pauseUntil = nil
+        if let end = mine.pauseUntil, end <= Date() { mine.pauseUntil = nil }
         config = mine
         refresh()
     }
@@ -121,7 +121,9 @@ final class ChargeLimitService {
             let data = try ChargeHelperFiles.encoder().encode(effective)
             try data.write(to: URL(fileURLWithPath: ChargeHelperFiles.configPath), options: .atomic)
             onDisk = effective
-            notify_post(ChargeHelperFiles.changeNotice)
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                 CFNotificationName(ChargeHelperFiles.changeNotice as CFString),
+                                                 nil, nil, true)
             problem = nil
         } catch {
             problem = tr("设置没存上：\(ChargeHelperFiles.directory) 不可写。重新安装助手可以修好。")

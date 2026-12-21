@@ -99,7 +99,7 @@ public struct ChargeHelperStatus: Codable, Equatable, Sendable {
     }
 
     /// 助手每 20 秒写一次，超过 2 分钟没更新就当它没在运行。
-    public func isFresh(now: Date) -> Bool { now.timeIntervalSince(updated) < 120 }
+    public func isFresh(now: Date) -> Bool { (0..<120).contains(now.timeIntervalSince(updated)) }
 }
 
 /// 两边约定的路径和安装脚本。

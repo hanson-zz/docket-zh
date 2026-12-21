@@ -78838,6 +78838,17 @@
           }
         }
       }
+    },
+    "临时暂停中，外接电源继续供电" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging temporarily paused. Your Mac stays on external power."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

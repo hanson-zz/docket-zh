@@ -88,7 +88,12 @@ while true {
     let want = automatic || pause != nil
     var verified = false
     if let charge {
-        if charge.isInhibited != want { _ = charge.set(inhibited: want) }
+        // 芯片不可读时只允许恢复，不能在无法核实状态时发出暂停请求。
+        if let before = charge.isInhibited {
+            if before != want { _ = charge.set(inhibited: want) }
+        } else if !want {
+            _ = charge.set(inhibited: false)
+        }
         if let actual = charge.isInhibited {
             inhibited = actual
             verified = actual == want
