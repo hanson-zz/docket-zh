@@ -12,6 +12,7 @@ struct ChargeLimitSection: View {
     /// 颜色面板里选的强调色，没选过是 nil，用原来的颜色（见 `PanelTint`）。
     @Environment(\.panelTint) private var panelTint
     var now: Date
+    var compact = false
     /// 电池格沙漏样式面板的品牌沙色（`BatterySand.color`）：有值时开关、滑块用沙色，
     /// Pro 标识换成沙色胶囊；不传是 nil，和原来一样。
     var sand: Color? = nil
@@ -38,7 +39,7 @@ struct ChargeLimitSection: View {
         VStack(alignment: .leading, spacing: 8) {
             header(config: config, effect: effect, unlocked: unlocked)
             // 不支持、未生效时，折叠着也写一行说明，不能只剩一个蓝色开关。
-            if let notice = effect.notice {
+            if !compact, let notice = effect.notice {
                 Text(notice)
                     .font(WidgetStyle.caption(13))
                     .foregroundStyle(Self.warning.panelReadable)
@@ -47,7 +48,7 @@ struct ChargeLimitSection: View {
             if expanded {
                 controls(config: config, unlocked: unlocked)
                 diagnostics(state: state, config: config, unlocked: unlocked)
-            } else {
+            } else if !compact {
                 Button {
                     withAnimation(.snappy(duration: 0.25)) { expanded = true }
                 } label: {
@@ -63,7 +64,7 @@ struct ChargeLimitSection: View {
                 .foregroundStyle(.panelSecondary)
             }
         }
-        .padding(10)
+        .padding(compact ? 7 : 10)
         .glassPane(cornerRadius: 10)
         .onChange(of: unlocked) { _, value in service.applyLicense(unlocked: value) }
         .task {
@@ -106,7 +107,9 @@ struct ChargeLimitSection: View {
                         .foregroundStyle(.panelSecondary)
                         .accessibilityHidden(true)
                 }
-                if let badge = effect.badge {
+                if compact && service.state(now: now) == .unsupported {
+                    Text(tr("仅监测")).font(WidgetStyle.label(13)).foregroundStyle(Self.warning.panelReadable)
+                } else if let badge = effect.badge {
                     let color = badge.tone == .good ? Self.good : Self.warning
                     Text(badge.text)
                         .font(.system(size: 13, weight: .semibold))

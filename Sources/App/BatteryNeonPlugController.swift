@@ -39,7 +39,10 @@ final class BatteryNeonPlugController {
 
     func start() {
         guard source == nil else { return }
-        last = Self.read()?.source
+        let initial = Self.read()
+        last = initial?.source
+        MagneticAudio.shared.start()
+        MagneticAudio.shared.sample(initial)
         // 回调在主线程的 run loop 上跑（下面加到 main run loop）。
         guard let created = IOPSNotificationCreateRunLoopSource({ _ in
             MainActor.assumeIsolated { BatteryNeonPlugController.shared.powerChanged() }
@@ -54,6 +57,8 @@ final class BatteryNeonPlugController {
         var source: BatteryNeon.PowerSource
         var percent: Int
         var minutesToFull: Int?
+        var charged: Bool = false
+        var charging: Bool = false
     }
 
     /// 内置电池的电量和电源来路；台式机（没有内置电池）是 nil。
@@ -66,17 +71,22 @@ final class BatteryNeonPlugController {
                   (description[kIOPSTypeKey as String] as? String) == kIOPSInternalBatteryType,
                   let current = description[kIOPSCurrentCapacityKey as String] as? Int,
                   let capacity = description[kIOPSMaxCapacityKey as String] as? Int, capacity > 0 else { continue }
-            let onPower = (description[kIOPSPowerSourceStateKey as String] as? String) == kIOPSACPowerValue
+            guard let state = description[kIOPSPowerSourceStateKey as String] as? String,
+                  state == kIOPSACPowerValue || state == kIOPSBatteryPowerValue else { continue }
+            let onPower = state == kIOPSACPowerValue
             let minutes = (description[kIOPSTimeToFullChargeKey as String] as? Int).flatMap { $0 > 0 ? $0 : nil }
             return Reading(source: onPower ? .ac : .battery,
                            percent: Int((Double(current) / Double(capacity) * 100).rounded()),
-                           minutesToFull: minutes)
+                           minutesToFull: minutes,
+                           charged: description[kIOPSIsChargedKey as String] as? Bool ?? false,
+                           charging: description[kIOPSIsChargingKey as String] as? Bool ?? false)
         }
         return nil
     }
 
     private func powerChanged() {
         let current = Self.read()
+        MagneticAudio.shared.sample(current)
         let previous = last
         last = current?.source
         guard let current, BatteryNeon.isPlugIn(from: previous, to: current.source) else { return }

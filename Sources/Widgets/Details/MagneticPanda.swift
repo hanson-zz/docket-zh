@@ -32,7 +32,8 @@ struct MagneticPanda: View {
         case .full, .celebrate: .mint
         case .low: .red
         case .charging: .orange
-        case .resting, .battery: .white
+        case .resting: Color(red: 0.76, green: 0.8, blue: 1)
+        case .battery: .white
         }
     }
 
@@ -41,16 +42,6 @@ struct MagneticPanda: View {
             PandaStateView(phase.pose, size: size, fallbackSymbol: phase.symbol)
                 .shadow(color: .black.opacity(0.28), radius: 2, y: 2)
                 .offset(y: rise && !reduce ? -size * 0.09 : 0)
-            if phase == .charging {
-                // 爪下的小电池与电路板相接，电量数值仍由上方主进度条表达。
-                Image(systemName: "battery.100percent.bolt")
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.orange, .white)
-                    .font(.system(size: 16, weight: .bold))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(.black.opacity(0.85), in: Capsule())
-                    .offset(y: 15)
-            }
         }
         .frame(width: size, height: size)
         .overlay(alignment: .topTrailing) {
@@ -58,8 +49,8 @@ struct MagneticPanda: View {
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(accent)
                 .frame(width: 24, height: 24)
-                .background(Color(white: 0.13), in: Circle())
-                .overlay(Circle().stroke(accent.opacity(0.6), lineWidth: 1))
+
+                .shadow(color: .black.opacity(0.55), radius: 1)
                 .shadow(color: accent.opacity(rise && !reduce ? 0.8 : 0), radius: 5)
                 .offset(y: -3)
         }

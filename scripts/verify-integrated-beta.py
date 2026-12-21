@@ -55,6 +55,9 @@ def verify_app(app, output, spec):
     widgets = contents / 'PlugIns' / 'DocklingWidgets.appex' / 'Contents' / 'Info.plist'
     assert widgets.is_file(), 'Widget extension is missing'
     resources = contents / 'Resources'
+    for cue in ('connect', 'disconnect', 'complete'):
+        sound = resources / f'magnetic-{cue}.wav'
+        assert sound.read_bytes()[:4] == b'RIFF', sound
     hashes = {}
     for icon in ICONS:
         for suffix, size in [('', 1024), ('-512', 512), ('-256', 256)]:

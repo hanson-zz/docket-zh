@@ -78904,6 +78904,116 @@
           }
         }
       }
+    },
+    "插入电源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power connected"
+          }
+        }
+      }
+    },
+    "拔出电源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power disconnected"
+          }
+        }
+      }
+    },
+    "充电完成" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging complete"
+          }
+        }
+      }
+    },
+    "跟随系统静音，试听不改变开关" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respects system mute. Preview keeps your settings."
+          }
+        }
+      }
+    },
+    "仅监测" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor only"
+          }
+        }
+      }
+    },
+    "此设备无法控制充电，点下方查看诊断" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control unavailable. Open diagnostics below."
+          }
+        }
+      }
+    },
+    "正在使用外接电源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using external power"
+          }
+        }
+      }
+    },
+    "点下方安装充电助手" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the charging helper below"
+          }
+        }
+      }
+    },
+    "点下方更新充电助手" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update the charging helper below"
+          }
+        }
+      }
+    },
+    "向右拖动接头，暂停充电一小时" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag right to pause charging for one hour"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

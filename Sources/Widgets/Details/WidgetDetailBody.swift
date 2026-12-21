@@ -19,7 +19,7 @@ struct WidgetDetailBody: View {
             CalendarDetail(instance: instance, context: context)
         case .battery:
             if instance.config.string("layout", default: "status") == "magnetic", !context.isPreview {
-                MagneticStation()
+                MagneticStation(horizontal: context.position.isHorizontal)
             } else {
                 BatteryDetail(instance: instance, context: context)
             }

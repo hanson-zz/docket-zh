@@ -70,6 +70,8 @@ targets:
       - path: Resources/Pet
         buildPhase: resources
       # 小熊猫六状态（待机、思考、探头、提醒、完成、休息），用户按母版用 ChatGPT 画，1024 透明图缩为 256/@2x 512，底部锚点统一，PandaStateResolver 用。
+      - path: Resources/MagneticSounds
+        buildPhase: resources
       - path: Resources/PandaStates
         buildPhase: resources
       # 黑胶模式的写实素材（唱片、反光、唱盘、唱臂），用户用 ChatGPT 画，缺图时回退代码画法。
