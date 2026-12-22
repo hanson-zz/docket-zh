@@ -38,7 +38,7 @@ final class MagneticAudio {
 
     func play(_ cue: MagneticCue, preview: Bool = false) {
         let defaults = UserDefaults.standard
-        guard !sleeping, Date() >= quietUntil else { return }
+        guard ProAccess.isUnlocked, !sleeping, Date() >= quietUntil else { return }
         if !preview {
             guard installed(), defaults.object(forKey: "magnetic.sound") as? Bool != false,
                   defaults.object(forKey: cue.key) as? Bool != false,

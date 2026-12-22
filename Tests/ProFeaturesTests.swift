@@ -196,6 +196,7 @@ final class ProFeaturesTests: XCTestCase {
         }
         XCTAssertTrue(proStyles.contains("weather:多城市"))
         XCTAssertTrue(proStyles.contains("battery:电池格"))
+        XCTAssertTrue(proStyles.contains("battery:磁吸充电站"))
         XCTAssertTrue(proStyles.contains("progress:四格"))
         XCTAssertTrue(proStyles.contains("water:角色"))
         XCTAssertFalse(proStyles.contains("water:圆环"))

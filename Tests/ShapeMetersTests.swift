@@ -49,14 +49,28 @@ final class ShapeMetersTests: XCTestCase {
         XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .battery), "电池格")
     }
 
-    func testMagneticLayoutIsFreeAndManualControlRequiresPro() throws {
+    func testMagneticLayoutAndManualControlRequirePro() throws {
         let entry = try XCTUnwrap(WidgetCatalog.entry(.battery))
         let style = try XCTUnwrap(entry.variants.first { $0.title == "磁吸充电站" })
         XCTAssertEqual(style.overrides["layout"], .string("magnetic"))
-        XCTAssertFalse(ProFeatures.isProStyle(.battery, style.overrides))
+        XCTAssertTrue(ProFeatures.isProStyle(.battery, style.overrides))
+        XCTAssertFalse(ProLicenseGate.canAdd(.battery, overrides: style.overrides, unlocked: false))
+        XCTAssertTrue(ProLicenseGate.canAdd(.battery, overrides: style.overrides, unlocked: true))
+        XCTAssertFalse(ProLicenseGate.canChoose(.battery, style.overrides, config: entry.defaults, unlocked: false))
+        XCTAssertTrue(ProLicenseGate.canChoose(.battery, style.overrides, config: entry.defaults, unlocked: true))
         XCTAssertFalse(ProLicenseGate.canUse(.chargeLimit, unlocked: false))
         let config = WidgetConfig(style.overrides).merging(defaults: entry.defaults)
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: config, kind: .battery), "磁吸充电站")
+        let saved = WidgetInstance(kind: .battery, config: config)
+        XCTAssertTrue(ProFeatures.isPro(saved))
+        XCTAssertTrue(ProLicenseGate.needsLockOverlay(saved, unlocked: false))
+        XCTAssertFalse(ProLicenseGate.needsLockOverlay(saved, unlocked: false, isPreview: true))
+        XCTAssertFalse(ProLicenseGate.needsLockOverlay(saved, unlocked: true))
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: saved.config, kind: .battery), "磁吸充电站")
+        for layout in ["status", "icon", "multi"] {
+            let overrides = ["layout": WidgetConfig.Value.string(layout)]
+            XCTAssertTrue(ProLicenseGate.canAdd(.battery, overrides: overrides, unlocked: false))
+            XCTAssertTrue(ProLicenseGate.canChoose(.battery, overrides, config: config, unlocked: false))
+        }
     }
 
     func testOneDeviceIsAHorizontalCellSeveralAreUpright() {

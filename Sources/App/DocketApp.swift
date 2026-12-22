@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 插上电源时的霓虹动画（Pro，设置里可关）：盯着电源变化，从电池切到接通电源时
         // 在刘海那里播一次，没有电池的 Mac 上什么也不做。
         MagneticAudio.shared.installed = { [state] in
-            state.allWidgets.contains { $0.kind == .battery && $0.config.string("layout", default: "status") == "magnetic" }
+            state.allWidgets.contains { $0.kind == .battery && $0.config.string("layout", default: "status") == ProFeatures.batteryMagneticLayout }
         }
         BatteryNeonPlugController.shared.start()
         // 快速待办和系统提醒事项的双向同步（Pro），没有打开同步的卡片时什么也不做。

@@ -42,7 +42,7 @@ Dockling is an unofficial fork of [Docket](https://github.com/nparashar150/docks
 
 ## In development (next version)
 
-- The Magnetic Charging Station battery style shows battery power. With the updated helper, Pro users on supported Macs can drag the plug to pause charging temporarily or restore their charging policy. Not yet verified on a physical Mac.
+- Magnetic Charging Station is exclusive to Pro, including all three panels and power sounds. The standard battery level, icon-only and multi-device styles remain free. With the updated helper, Pro users on supported Macs can drag the plug to pause charging temporarily or restore their charging policy. Not yet verified on a physical Mac.
 
 - **Linked layouts** Pair tray groups with shelf layouts. The current group appears first. Switch layouts from the tray or Dockling menu without rearranging system menu bar icons. Not yet verified on a physical Mac.
 - **WeChat unread alerts** Enable in menu bar management and allow Accessibility access. Numeric Dock badges temporarily show a WeChat shortcut beside Dockling and at the top of the tray. Hover for the count, click to open, choose a duration or pause alerts during Dockling focus sessions. Not yet verified on a physical Mac.

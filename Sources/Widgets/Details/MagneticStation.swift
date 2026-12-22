@@ -177,7 +177,7 @@ struct MagneticStation: View {
     }
 
     private func toggle() {
-        guard canDrag else { return }
+        guard ProAccess.isUnlocked, canDrag else { return }
         let target = !confirmed
         service.setManualPause(target)
         failed = service.problem != nil || (service.config.pauseUntil != nil) != target

@@ -134,6 +134,8 @@ public enum ProFeatures {
     public static let freeWeatherCityLimit = 1
     /// 电池的电池格样式（原百分比圆环，`layout` 仍为 gauge）是 Pro。
     public static let batteryGaugeLayout = "gauge"
+    /// 磁吸充电站的三款面板共用同一个 Pro 样式。
+    public static let batteryMagneticLayout = "magnetic"
     /// 便签存纸色的键。
     public static let noteColorKey = "color"
     /// 便签免费的纸色：按亮度挑的最浅五种（奶油白、薄荷绿、蜜桃、薰衣草、
@@ -237,7 +239,9 @@ public enum ProFeatures {
         case .weather:
             if case .string(let layout) = overrides["layout"] { return layout == weatherCitiesLayout }
         case .battery:
-            if case .string(let layout) = overrides["layout"] { return layout == batteryGaugeLayout }
+            if case .string(let layout) = overrides["layout"] {
+                return layout == batteryGaugeLayout || layout == batteryMagneticLayout
+            }
         case .notes:
             if case .string(let raw) = overrides[noteColorKey] { return isProNoteColor(raw) }
         case .progress:

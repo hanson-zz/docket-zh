@@ -226,7 +226,7 @@ public enum WidgetCatalog {
                          (tr("电池格"), ["layout": .string("gauge")]),
                          (tr("仅图标"), ["layout": .string("icon")]),
                          // Four stable icon rings, based on real battery readings.
-                         (tr("磁吸充电站"), ["layout": .string("magnetic")]),
+                         (tr("磁吸充电站"), ["layout": .string(ProFeatures.batteryMagneticLayout)]),
                          (tr("多设备"), ["layout": .string("multi"),
                                          "devices": .list([.string("mac")]),
                                          BatteryShelf.bluetoothKey: .bool(true)])],
@@ -854,9 +854,9 @@ public enum WidgetCatalog {
             WifiRingStyle.from(layout: config.string("layout", default: "speed")) == nil
         // 仅图标 draws bare glyphs; there is no gauge for a look to change.
         case (.battery, BatteryLook.key):
-            !["icon", "magnetic"].contains(config.string("layout", default: "status"))
+            !["icon", ProFeatures.batteryMagneticLayout].contains(config.string("layout", default: "status"))
         case (.battery, "devices"), (.battery, BatteryShelf.bluetoothKey):
-            config.string("layout", default: "status") != "magnetic"
+            config.string("layout", default: "status") != ProFeatures.batteryMagneticLayout
         // 提醒提前几天只管调休上班提醒，提醒关了它就没有意义。
         case (.lunar, LunarCard.leadKey):
             config.bool("workAlert", default: true)
@@ -1076,7 +1076,7 @@ public enum WidgetCatalog {
         case .divination:
             return CGSize(width: Divination.tileWidth, height: Divination.tileHeight)
         case .battery:
-            if cfg.string("layout", default: "status") == "magnetic" { return CGSize(width: 148, height: 86) }
+            if cfg.string("layout", default: "status") == ProFeatures.batteryMagneticLayout { return CGSize(width: 148, height: 86) }
             if cfg.string("layout", default: "status") == "multi" {
                 return CGSize(width: 344, height: 112)
             }
@@ -1260,7 +1260,7 @@ public enum WidgetCatalog {
         case .progress:
             return cfg.string("layout", default: "bars") == "percentage" ? 58 : 80
         case .battery:
-            if cfg.string("layout", default: "status") == "magnetic" { return 86 }
+            if cfg.string("layout", default: "status") == ProFeatures.batteryMagneticLayout { return 86 }
             if cfg.string("layout", default: "status") == "multi" { return 4 * 62 }
             return Double(BatteryShelf.slotCount(cfg) * 62)
         case .system:

@@ -8,6 +8,8 @@ import SwiftUI
 struct WidgetDetailBody: View {
     var instance: WidgetInstance
     var context: WidgetContext
+    @AppStorage(ProAccess.licenseKey) private var licenseUnlocked = false
+    @AppStorage(Supporter.key) private var supporter = false
 
     var body: some View {
         switch instance.kind {
@@ -18,8 +20,13 @@ struct WidgetDetailBody: View {
         case .calendar:
             CalendarDetail(instance: instance, context: context)
         case .battery:
-            if instance.config.string("layout", default: "status") == "magnetic", !context.isPreview {
-                MagneticStation(horizontal: context.position.isHorizontal)
+            if instance.config.string("layout", default: "status") == ProFeatures.batteryMagneticLayout, !context.isPreview {
+                if ProLicenseGate.needsLockOverlay(instance, unlocked: licenseUnlocked || supporter) {
+                    Button(ProLicenseGate.lockTitle) { PaywallWindow.shared.show() }
+                        .frame(maxWidth: .infinity, minHeight: 80)
+                } else {
+                    MagneticStation(horizontal: context.position.isHorizontal)
+                }
             } else {
                 BatteryDetail(instance: instance, context: context)
             }

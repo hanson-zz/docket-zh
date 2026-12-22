@@ -57,7 +57,7 @@ private struct ProTile: Identifiable {
             ProTile(id: "colors", symbol: "paintpalette.fill",
                     title: tr("配色和高级样式"), detail: tr("自定义颜色、渐变")),
             ProTile(id: "tools", symbol: "wand.and.stars",
-                    title: tr("Pro 工具"), detail: tr("AI 刘海、充电上限")),
+                    title: tr("Pro 工具"), detail: tr("AI 刘海、充电上限") + " · " + tr("磁吸充电站")),
         ]
     }
 }
