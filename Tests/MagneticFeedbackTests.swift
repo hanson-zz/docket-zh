@@ -3,11 +3,25 @@ import XCTest
 final class MagneticFeedbackTests: XCTestCase {
     func testLayoutTransition() {
         XCTAssertEqual(MagneticTileStyle.minimal.panelHeight, 320)
-        for style in [MagneticTileStyle.lively, .mechanical] {
-            XCTAssertEqual(style.panelHeight, 380)
-            XCTAssertEqual(style.sceneHeight - MagneticTileStyle.minimal.sceneHeight, 60)
-        }
+        XCTAssertEqual(MagneticTileStyle.lively.panelHeight, 388)
+        XCTAssertEqual(MagneticTileStyle.mechanical.panelHeight, 414)
         XCTAssertEqual(MagneticTileStyle.transition, 0.25)
+    }
+
+    func testMagneticSceneKeepsSocketAndPlugInsidePanel() {
+        for style in MagneticTileStyle.allCases {
+            for width: CGFloat in [224, 240, 286, 320] {
+                for show in [false, true] {
+                    let size = CGSize(width: width, height: style.sceneHeight)
+                    let layout = MagneticSceneLayout(style: style, size: size, showsPanda: show)
+                    XCTAssertTrue(CGRect(origin: .zero, size: size).contains(layout.body))
+                    XCTAssertGreaterThan(layout.travel, 30)
+                    XCTAssertLessThanOrEqual(layout.socket.x + layout.plug.width + layout.travel, width - 7)
+                    XCTAssertGreaterThan(layout.socket.y - layout.plug.height / 2 - 12, 0)
+                    XCTAssertLessThan(layout.socket.y + layout.plug.height / 2 + 12, size.height)
+                }
+            }
+        }
     }
 
     func testStartupAndConnectionChanges() {

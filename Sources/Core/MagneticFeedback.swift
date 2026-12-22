@@ -1,9 +1,41 @@
 import Foundation
 
 extension MagneticTileStyle {
-    var panelHeight: CGFloat { self == .minimal ? 320 : 380 }
-    var sceneHeight: CGFloat { self == .minimal ? 66 : 126 }
+    var panelHeight: CGFloat { 244 + sceneHeight }
+    var sceneHeight: CGFloat {
+        switch self {
+        case .minimal: 76
+        case .lively: 144
+        case .mechanical: 170
+        }
+    }
     static let transition = 0.25
+}
+
+/// 面板尺寸过渡时，用同一套坐标计算插座、插头和拖动范围。
+struct MagneticSceneLayout {
+    let body: CGRect
+    let socket: CGPoint
+    let plug: CGSize
+    let travel: CGFloat
+
+    init(style: MagneticTileStyle, size: CGSize, showsPanda: Bool) {
+        let w = size.width
+        let h = size.height
+        let mechanical = style == .mechanical
+        let hugging = style == .lively && showsPanda
+        let width = mechanical ? min(w * 0.55, h * 0.88)
+            : hugging ? min(w * 0.66, h * 1.10) : w * 0.59
+        let height = mechanical ? width : hugging ? width * 520 / 600 : min(44, h * 0.6)
+        let right = w * (mechanical ? 0.58 : hugging ? 0.70 : 0.66)
+        body = CGRect(x: right - width, y: (h - height) / 2, width: width, height: height)
+        // 两种抱姿的接头中心均在素材宽度的 97%、高度的 72% 处。
+        socket = CGPoint(x: right - width * (hugging ? 0.03 : mechanical ? 0.055 : 0),
+                         y: h / 2 + (hugging ? height * 0.22 : 0))
+        plug = CGSize(width: mechanical ? 36 : 28,
+                      height: mechanical ? 62 : hugging ? min(42, height * 0.32) : 38)
+        travel = max(1, min(w * 0.23, w - socket.x - plug.width - 8))
+    }
 }
 
 enum MagneticCue: String, CaseIterable, Sendable {

@@ -113,7 +113,7 @@ struct MagneticStation: View {
                 }
                 HStack(spacing: 14) {
                     Text(mac.present ? "\(Int((mac.level * 100).rounded()))%" : "–")
-                        .font(.system(size: 30, weight: .semibold)).monospacedDigit()
+                        .font(.system(size: 24, weight: .semibold)).monospacedDigit()
                     ProgressView(value: mac.present ? mac.level : 0)
                         .tint(accent)
                         .accessibilityHidden(true)
@@ -197,27 +197,21 @@ private struct MagneticConnector: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let travel = max(1, w * 0.23)
+            let layout = MagneticSceneLayout(style: style, size: geo.size, showsPanda: panda != nil)
+            let travel = layout.travel
             let x = min(travel, max(0, (detached ? travel : 0) + drag.width))
             let mechanical = style == .mechanical
             let lift = reduce ? 0 : min(12, max(-12, drag.height * x / travel))
-            let face = w * (mechanical ? 0.43 : 0.49)
-            let y = geo.size.height * (style == .lively ? 0.68 : 0.5)
-            let origin = CGPoint(x: face + x, y: y + lift)
-            let cord = Cord(start: CGPoint(x: origin.x + 39, y: origin.y), mechanical: mechanical)
+            let origin = CGPoint(x: layout.socket.x + x, y: layout.socket.y + lift)
+            let cord = Cord(start: CGPoint(x: origin.x + layout.plug.width - 4, y: origin.y),
+                            mechanical: mechanical)
             ZStack {
                 Color.primary.opacity(0.045)
-                if mechanical {
-                    Board().frame(width: face).frame(maxWidth: .infinity, alignment: .leading)
-                    if let panda {
-                        MagneticPanda(phase: panda, size: min(84, w * 0.3))
-                            .position(x: face * 0.45, y: y + 5)
-                    }
-                } else {
-                    BatteryScene(style: style, panda: panda, light: light, width: face)
-                        .frame(width: face).frame(maxWidth: .infinity, alignment: .leading)
+                if style == .lively && panda != nil {
+                    RadialGradient(colors: [.orange.opacity(0.19), .clear],
+                                   center: .center, startRadius: 0, endRadius: 165)
                 }
+                ChargerBody(layout: layout, style: style, panda: panda, light: light)
                 cord.stroke(Color.gray.opacity(0.6), lineWidth: mechanical ? 14 : 10)
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 4)
                 cord.stroke(Color(white: 0.94), lineWidth: mechanical ? 12 : 8)
@@ -225,7 +219,10 @@ private struct MagneticConnector: View {
                     cord.stroke(Color(white: 0.76), style: StrokeStyle(lineWidth: 10, dash: [1, 2.5]))
                     cord.stroke(Color.white.opacity(0.55), lineWidth: 2).offset(y: -4)
                 }
-                plug.position(x: origin.x + 23, y: origin.y)
+                plug(layout.plug)
+                    .frame(minWidth: 40, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .position(x: origin.x + layout.plug.width / 2, y: origin.y)
                     .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global)
                         .updating($drag) { value, state, transaction in
                             transaction.animation = nil
@@ -247,11 +244,11 @@ private struct MagneticConnector: View {
         .disabled(!enabled)
     }
 
-    private var plug: some View {
+    private func plug(_ size: CGSize) -> some View {
         RoundedRectangle(cornerRadius: 9)
             .fill(LinearGradient(colors: [.gray, .white, Color(white: 0.78), .gray, .white],
                                  startPoint: .top, endPoint: .bottom))
-            .frame(width: 46, height: style == .mechanical ? 62 : 40)
+            .frame(width: size.width, height: size.height)
             .overlay {
                 Capsule().fill(light ?? Color(white: 0.35))
                     .frame(width: 13, height: 5)
@@ -278,7 +275,7 @@ private struct Cord: Shape {
         var p = Path()
         p.move(to: start)
         let drop = mechanical ? min(37, span * 0.42) : min(13, span * 0.18)
-        let end = rect.midY - (mechanical ? 14 : 0)
+        let end = mechanical ? rect.midY - 14 : start.y - min(9, span * 0.1)
         p.addCurve(to: CGPoint(x: rect.maxX + 8, y: end),
                    control1: CGPoint(x: start.x + span * 0.32, y: start.y + drop),
                    control2: CGPoint(x: rect.maxX - span * 0.32, y: end + drop * 0.5))
@@ -286,96 +283,66 @@ private struct Cord: Shape {
     }
 }
 
-private struct Board: View {
-    var body: some View {
-        Canvas { g, size in
-            let w = size.width
-            let y = size.height / 2
-            let shell = Path(roundedRect: CGRect(x: -20, y: 7, width: w + 19, height: size.height - 14), cornerRadius: 19)
-            g.fill(shell, with: .linearGradient(Gradient(colors: [.gray, .white, .gray]),
-                                               startPoint: .zero, endPoint: CGPoint(x: w, y: y * 2)))
-            let board = Path(roundedRect: CGRect(x: -15, y: 12, width: w - 2, height: size.height - 24), cornerRadius: 15)
-            g.fill(board, with: .linearGradient(Gradient(colors: [Color(white: 0.28), Color(white: 0.09)]),
-                                              startPoint: .zero, endPoint: CGPoint(x: w, y: y * 2)))
-            // 铜箔走线和透明上盖的内缘。
-            for i in 0..<4 {
-                let inset = CGFloat(i * 3)
-                var trace = Path()
-                trace.move(to: CGPoint(x: 0, y: y + 26 + inset))
-                trace.addLine(to: CGPoint(x: w * 0.38 + inset, y: y + 26 + inset))
-                trace.addLine(to: CGPoint(x: w * 0.5 + inset, y: y + 14 + inset))
-                trace.addLine(to: CGPoint(x: w - 24, y: y + 14 + inset))
-                g.stroke(trace, with: .color(.orange.opacity(0.65)), lineWidth: 1)
-            }
-            g.stroke(shell, with: .color(.white.opacity(0.72)), lineWidth: 1.2)
-            g.stroke(board, with: .color(.white.opacity(0.65)), lineWidth: 3)
-            for i in 0..<9 {
-                let r = CGFloat(8 + 3 * i)
-                g.stroke(Path(ellipseIn: CGRect(x: 9 - r, y: y - 14 - r, width: 2*r, height: 2*r)),
-                         with: .color(.orange), lineWidth: 1.5)
-            }
-            for row in [-1, 1] {
-                let cy = y + CGFloat(row) * 30
-                for i in 0..<7 {
-                    let pin = CGRect(x: w * 0.48 + CGFloat(i) * 4, y: cy - 17, width: 2, height: 34)
-                    g.fill(Path(pin), with: .color(.orange))
-                }
-                g.fill(Path(CGRect(x: w * 0.48 - 3, y: cy - 13, width: 32, height: 26)), with: .color(.black))
-                let screw = CGRect(x: w - 32, y: y + CGFloat(row) * 47 - 5, width: 10, height: 10)
-                g.fill(Path(ellipseIn: screw), with: .color(.gray))
-                g.fill(Path(screw.insetBy(dx: 2, dy: 4)), with: .color(.black))
-            }
-            g.fill(Path(roundedRect: CGRect(x: w - 10, y: y - 30, width: 9, height: 60), cornerRadius: 4), with: .color(.black))
-            for i in -2...2 {
-                let dot = CGRect(x: w - 7, y: y + CGFloat(i) * 8 - 1.5, width: 3, height: 3)
-                g.fill(Path(ellipseIn: dot), with: .color(.yellow))
-            }
-        }
-        .shadow(color: .black.opacity(0.22), radius: 5, y: 5)
-    }
-}
-
-/// 左侧机身和右侧插头共用相同的接合面，动画不改变接头命中区域。
-private struct BatteryScene: View {
+private struct ChargerBody: View {
+    let layout: MagneticSceneLayout
     let style: MagneticTileStyle
     let panda: MagneticPandaPhase?
     let light: Color?
-    let width: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        GeometryReader { geo in
-            let minimal = style == .minimal
-            let y = geo.size.height * (minimal ? 0.5 : 0.68)
-            let side = min(96, width * 0.8) * 0.92
-            ZStack {
-                if !minimal, let panda {
-                    PandaStateView(panda.pose, size: side, fallbackSymbol: panda.symbol)
-                        .position(x: width * 0.5, y: 49)
-                    Image(systemName: panda.symbol)
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(light ?? .secondary)
-                        .position(x: width * 0.89, y: 24)
-                }
-                RoundedRectangle(cornerRadius: minimal ? 17 : 19)
-                    .fill(.linearGradient(colors: [.white, Color(white: 0.93), Color(white: 0.78)],
-                                          startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(.white.opacity(0.8), lineWidth: 2))
-                    .frame(width: width - 8, height: minimal ? 40 : 44)
-                    .shadow(color: .black.opacity(0.18), radius: 3, y: 4)
-                    .position(x: width / 2 + 4, y: y)
-                if minimal, let panda {
-                    PandaStateView(panda.pose, size: 32, fallbackSymbol: panda.symbol)
-                        .position(x: width / 2 + 4, y: y)
+        let rect = layout.body
+        ZStack {
+            if style == .mechanical {
+                Image("magnetic-board").resizable()
+                if let panda {
+                    MagneticPanda(phase: panda, size: rect.width * 0.62)
+                        .position(x: rect.width * 0.57, y: rect.height * 0.60)
                 } else {
+                    bolt
+                }
+            } else if style == .lively, let panda {
+                Image(panda == .resting ? "magnetic-sleep" : "magnetic-awake")
+                    .resizable()
+                    .animation(reduce ? nil : .easeInOut(duration: 0.2), value: panda)
+                bolt.position(x: rect.width * 0.64, y: rect.height * 0.72)
+                Image(systemName: panda.symbol)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(panda == .low ? Color.red : light ?? .secondary)
+                    .symbolEffect(.bounce, value: reduce ? false : panda == .celebrate)
+                    .position(x: rect.width + 10, y: rect.height * 0.18)
+                if panda == .charging {
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(light ?? .gray)
-                        .shadow(color: light?.opacity(0.45) ?? .clear, radius: 5)
-                        .position(x: width / 2 + 4, y: y)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .rotationEffect(.degrees(-22))
+                        .position(x: rect.width * 0.18, y: rect.height * 0.2)
+                }
+            } else {
+                RoundedRectangle(cornerRadius: 19)
+                    .fill(.linearGradient(colors: [.white, Color(white: 0.91), Color(white: 0.76)],
+                                          startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: 17).inset(by: 4)
+                        .stroke(.white.opacity(0.8), lineWidth: 1.5))
+                if panda != nil {
+                    Image("magnetic-badge").resizable().scaledToFit().frame(height: 23)
+                } else {
+                    bolt
                 }
             }
         }
+        .frame(width: rect.width, height: rect.height)
+        .shadow(color: .black.opacity(0.19), radius: 3, y: 4)
+        .position(x: rect.midX, y: rect.midY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private var bolt: some View {
+        Image(systemName: "bolt.fill")
+            .font(.system(size: 23, weight: .bold))
+            .foregroundStyle(light ?? .gray)
+            .shadow(color: light ?? .clear, radius: 4)
+            .symbolEffect(.pulse, options: .repeating, isActive: !reduce && panda == .charging)
     }
 }
