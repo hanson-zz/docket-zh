@@ -6,6 +6,7 @@ import json
 import os
 import plistlib
 import struct
+import tempfile
 import subprocess
 from pathlib import Path
 
@@ -59,6 +60,15 @@ def verify_app(app, output, spec):
         sound = resources / f'magnetic-{cue}.wav'
         assert sound.read_bytes()[:4] == b'RIFF', sound
     hashes = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        check = str(Path(tmp) / 'verify-panel-artwork')
+        subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-target', 'arm64-apple-macos26.0', '-swift-version', '6',
+                        str(ROOT / 'Sources/Widgets/Details/PanelArtwork.swift'),
+                        str(ROOT / 'scripts/verify-panel-artwork.swift'), '-o', check], check=True)
+        subprocess.run([check, str(resources)], check=True)
+    for stem in ('magnetic-board', 'magnetic-awake', 'magnetic-sleep', 'magnetic-badge', 'water-glass-panda'):
+        name = stem + '.png'
+        hashes[name] = hashlib.sha256((resources / name).read_bytes()).hexdigest()
     for icon in ICONS:
         for suffix, size in [('', 1024), ('-512', 512), ('-256', 256)]:
             name = f'AppIcon-{icon}{suffix}.png'

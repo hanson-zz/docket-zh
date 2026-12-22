@@ -1,0 +1,31 @@
+import AppKit
+import SwiftUI
+
+/// 这些是独立 PNG，按文件路径加载，并保留原图颜色和透明度。
+@MainActor
+enum PanelArtwork: String, CaseIterable {
+    case board = "magnetic-board"
+    case awake = "magnetic-awake"
+    case sleep = "magnetic-sleep"
+    case badge = "magnetic-badge"
+    case water = "water-glass-panda"
+
+    private static var cache: [PanelArtwork: NSImage] = [:]
+
+    var image: Image? {
+        if let cached = Self.cache[self] { return rendered(cached) }
+        guard let resources = Bundle.main.resourceURL, let source = load(in: resources) else { return nil }
+        Self.cache[self] = source
+        return rendered(source)
+    }
+
+    func load(in resources: URL) -> NSImage? {
+        let url = resources.appendingPathComponent(rawValue + ".png")
+        guard let source = NSImage(contentsOf: url), source.isValid else { return nil }
+        return source
+    }
+
+    func rendered(_ source: NSImage) -> Image {
+        Image(nsImage: source).renderingMode(.original).resizable().interpolation(.high)
+    }
+}

@@ -294,7 +294,13 @@ private struct ChargerBody: View {
         let rect = layout.body
         ZStack {
             if style == .mechanical {
-                Image("magnetic-board").resizable()
+                if let board = PanelArtwork.board.image {
+                    board.frame(width: rect.width, height: rect.height)
+                } else {
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(.black.opacity(0.8))
+                        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.gray, lineWidth: 5))
+                }
                 if let panda {
                     MagneticPanda(phase: panda, size: rect.width * 0.62)
                         .position(x: rect.width * 0.57, y: rect.height * 0.60)
@@ -302,9 +308,19 @@ private struct ChargerBody: View {
                     bolt
                 }
             } else if style == .lively, let panda {
-                Image(panda == .resting ? "magnetic-sleep" : "magnetic-awake")
-                    .resizable()
-                    .animation(reduce ? nil : .easeInOut(duration: 0.2), value: panda)
+                let art: PanelArtwork = panda == .resting ? .sleep : .awake
+                if let pose = art.image {
+                    pose.frame(width: rect.width, height: rect.height)
+                        .id(art)
+                        .transition(.opacity)
+                } else {
+                    PandaStateView(panda.pose, size: rect.height * 0.58, fallbackSymbol: panda.symbol)
+                        .position(x: rect.width / 2, y: rect.height * 0.30)
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(.white)
+                        .frame(width: rect.width * 0.7, height: rect.height * 0.32)
+                        .position(x: rect.width * 0.62, y: rect.height * 0.72)
+                }
                 bolt.position(x: rect.width * 0.64, y: rect.height * 0.72)
                 Image(systemName: panda.symbol)
                     .font(.system(size: 17, weight: .bold))
@@ -324,14 +340,15 @@ private struct ChargerBody: View {
                                           startPoint: .top, endPoint: .bottom))
                     .overlay(RoundedRectangle(cornerRadius: 17).inset(by: 4)
                         .stroke(.white.opacity(0.8), lineWidth: 1.5))
-                if panda != nil {
-                    Image("magnetic-badge").resizable().scaledToFit().frame(height: 23)
+                if panda != nil, let badge = PanelArtwork.badge.image {
+                    badge.scaledToFit().frame(height: 23)
                 } else {
                     bolt
                 }
             }
         }
         .frame(width: rect.width, height: rect.height)
+        .animation(reduce ? nil : .easeInOut(duration: 0.2), value: panda)
         .shadow(color: .black.opacity(0.19), radius: 3, y: 4)
         .position(x: rect.midX, y: rect.midY)
         .allowsHitTesting(false)

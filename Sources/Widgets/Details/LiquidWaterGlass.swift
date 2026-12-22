@@ -9,6 +9,7 @@ struct LiquidWaterGlass: View {
 
     var body: some View {
         let level = CGFloat(WaterIntake.progress(total: day.total, goal: day.goal))
+        let panda = showPanda ? PanelArtwork.water.image : nil
         ZStack(alignment: .top) {
             KeyframeAnimator(initialValue: CGFloat(1), trigger: splash) { phase in
                 GlassDrawing(level: level, phase: still ? 1 : phase)
@@ -17,15 +18,15 @@ struct LiquidWaterGlass: View {
                 MoveKeyframe(CGFloat.zero)
                 LinearKeyframe(CGFloat(1), duration: 0.85)
             }
-            if showPanda {
-                Image("water-glass-panda").resizable().scaledToFit()
+            if let panda {
+                panda.scaledToFit()
                     .frame(width: 172, height: 86)
                     .shadow(color: .black.opacity(0.15), radius: 2, y: 2)
                     .offset(x: -12)
             }
         }
         .frame(width: 244, height: 218)
-        .frame(height: showPanda ? 218 : 158, alignment: .bottom)
+        .frame(height: panda != nil ? 218 : 158, alignment: .bottom)
         .frame(maxWidth: .infinity)
         .clipped()
         .accessibilityHidden(true)
