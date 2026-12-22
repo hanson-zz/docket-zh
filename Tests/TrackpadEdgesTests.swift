@@ -99,4 +99,51 @@ final class TrackpadEdgesTests: XCTestCase {
                            time == 0.2 ? .mute : nil)
         }
     }
+
+    func testIdleCancellationDoesNotSwallowNextSwipe() {
+        var gesture = EdgeGesture()
+        gesture.cancel()
+        _ = gesture.sample(right, count: 1, time: 0, settings: config)
+        XCTAssertNotNil(gesture.sample(up, count: 1, time: 0.12, settings: config))
+        gesture.cancel()
+        XCTAssertNil(gesture.sample(right, count: 1, time: 0.3, settings: config))
+        XCTAssertNil(gesture.activeEdge)
+        XCTAssertEqual(gesture.rejection, .cancelled)
+    }
+
+    func testInitialDriftAndShortStep() {
+        var gesture = EdgeGesture()
+        var settings = config
+        settings.step = .ten
+        let end = CGPoint(x: 0.96, y: 0.528)
+        _ = gesture.sample(right, count: 1, time: 0, settings: settings)
+        XCTAssertNil(gesture.sample(CGPoint(x: 0.948, y: 0.509), count: 1, time: 0.04, settings: settings))
+        XCTAssertNil(gesture.sample(end, count: 1, time: 0.09, settings: settings))
+        XCTAssertEqual(gesture.sample(end, count: 1, time: 0.12, settings: settings), .adjust(.volume, 0.1))
+        XCTAssertEqual(gesture.activeEdge, .right)
+        XCTAssertNil(gesture.sample(end, count: 1, time: 0.2, settings: settings))
+        XCTAssertNil(gesture.sample(CGPoint(x: 0.96, y: 0.59), count: 1, time: 0.24, settings: settings))
+    }
+
+    func testSensitivityAndDiagonalProtection() {
+        for sensitivity in [TrackpadEdges.Sensitivity.low, .medium, .high] {
+            var settings = config
+            settings.sensitivity = sensitivity
+            var gesture = EdgeGesture()
+            _ = gesture.sample(right, count: 1, time: 0, settings: settings)
+            XCTAssertNil(gesture.sample(CGPoint(x: 0.94, y: 0.53), count: 1, time: 0.12, settings: settings))
+            let action = gesture.sample(CGPoint(x: 0.97, y: 0.523), count: 1, time: 0.15, settings: settings)
+            XCTAssertEqual(action != nil, sensitivity == .high)
+        }
+    }
+
+    func testFineModeDoesNotSpendPriorRemainder() {
+        var settings = config
+        settings.step = .ten
+        var gesture = EdgeGesture()
+        _ = gesture.sample(right, count: 1, time: 0, settings: settings)
+        XCTAssertEqual(gesture.sample(up, count: 1, time: 0.15, settings: settings), .adjust(.volume, 0.1))
+        XCTAssertNil(gesture.sample(up, count: 1, time: 0.18, settings: settings, fine: true))
+        XCTAssertNil(gesture.sample(up, count: 1, time: 0.2, settings: settings))
+    }
 }

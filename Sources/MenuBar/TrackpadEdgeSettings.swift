@@ -27,7 +27,7 @@ struct TrackpadEdgeSettings: View {
                     }
                     controls
                     Toggle(tr("预览边缘区域"), isOn: $preview)
-                    if preview { diagram }
+                    if preview && controller.connected { EdgeDiagram(config: effective) }
                 }
             }
         } header: {
@@ -86,22 +86,65 @@ struct TrackpadEdgeSettings: View {
         .disabled(!pro)
     }
 
+}
+
+private struct EdgeDiagram: View {
+    let config: TrackpadEdges
+    @State private var sample = EdgePreview()
+
+    var body: some View {
+        VStack(spacing: 6) {
+            diagram
+            Text(message).font(.system(size: 13)).monospacedDigit()
+                .multilineTextAlignment(.center)
+        }
+        .onAppear {
+            sample.reset()
+            EdgeController.shared.preview = sample
+        }
+        .onDisappear {
+            if EdgeController.shared.preview === sample { EdgeController.shared.preview = nil }
+            sample.reset()
+        }
+    }
+
+    private var message: String {
+        switch sample.reason {
+        case .outside: return tr("请从已开启的边缘起滑")
+        case .multiple: return tr("请抬起所有手指，再用单指滑动")
+        case .pressed: return tr("请轻触滑动，不要按下触控板")
+        case .modifier: return tr("请先按住 fn 再滑动")
+        case .direction: return tr("请沿边缘滑动，避免横穿")
+        case .cancelled: return tr("请抬手后重新滑动")
+        case .unavailable: return tr("当前设备无法调节此项")
+        case nil: break
+        }
+        if let level = sample.level, let control = sample.control {
+            let percent = level.formatted(.percent.precision(.fractionLength(0)))
+            switch control {
+            case .volume: return tr("音量 \(percent)")
+            case .display: return tr("内屏亮度 \(percent)")
+            case .keyboard: return tr("键盘背光 \(percent)")
+            }
+        }
+        return sample.point == nil ? tr("在触控板边缘单指滑动以测试") : tr("请继续沿边缘滑动")
+    }
+
     private var diagram: some View {
-        let config = effective
-        return GeometryReader { proxy in
+        GeometryReader { proxy in
             let width = proxy.size.width * config.width.fraction
             let height = proxy.size.height * config.width.fraction
             ZStack {
                 if config.left {
-                    Rectangle().fill(.orange.opacity(0.55)).frame(width: width)
+                    Rectangle().fill(sample.edge == .left ? Color.green : Color.orange.opacity(0.55)).frame(width: width)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if config.right {
-                    Rectangle().fill(.teal.opacity(0.55)).frame(width: width)
+                    Rectangle().fill(sample.edge == .right ? Color.green : Color.teal.opacity(0.55)).frame(width: width)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if config.top {
-                    Rectangle().fill(.purple.opacity(0.55)).frame(height: height)
+                    Rectangle().fill(sample.edge == .top ? Color.green : Color.purple.opacity(0.55)).frame(height: height)
                         .padding(.leading, config.left ? width : 0)
                         .padding(.trailing, config.right ? width : 0)
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -114,6 +157,13 @@ struct TrackpadEdgeSettings: View {
                     if config.right { Image(systemName: config.swapped ? "sun.max" : "speaker.wave.2") }
                 }
                 .padding(.horizontal, width + 6)
+                if let point = sample.point {
+                    Circle().fill(sample.reason == nil ? Color.primary : Color.orange)
+                        .overlay(Circle().stroke(.background, lineWidth: 2))
+                        .frame(width: 12, height: 12)
+                        .position(x: min(proxy.size.width - 9, max(9, point.x * proxy.size.width)),
+                                  y: min(proxy.size.height - 9, max(9, (1 - point.y) * proxy.size.height)))
+                }
             }
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .readableGlass(in: RoundedRectangle(cornerRadius: 12))

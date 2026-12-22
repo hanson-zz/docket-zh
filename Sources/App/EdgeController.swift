@@ -1,6 +1,36 @@
 import AppKit
 import Observation
 
+// 仅预览可见期间由设置页持有，不记录轨迹。
+@MainActor @Observable
+final class EdgePreview {
+    var point: CGPoint?
+    var edge: TrackpadEdges.Edge?
+    var reason: EdgeGesture.Rejection?
+    var level: Double?
+    var control: TrackpadEdges.Control?
+
+    func reset() {
+        point = nil
+        edge = nil
+        reason = nil
+        level = nil
+        control = nil
+    }
+
+    func update(point: CGPoint?, count: Int, gesture: EdgeGesture) {
+        if count == 0 {
+            self.point = nil
+            edge = nil
+            return
+        }
+        self.point = point
+        edge = gesture.activeEdge
+        reason = gesture.rejection
+        if edge == nil { level = nil }
+    }
+}
+
 @MainActor @Observable
 final class EdgeController {
     static let shared = EdgeController()
@@ -17,6 +47,7 @@ final class EdgeController {
     private(set) var connected = false
     private(set) var needsPermission = false
     private(set) var backlight: EdgeBacklight?
+    @ObservationIgnored weak var preview: EdgePreview?
     @ObservationIgnored private lazy var contacts = EdgeContacts()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
@@ -90,6 +121,7 @@ final class EdgeController {
             return
         }
         needsPermission = false
+        preview?.reset()
         gestures.removeAll()
         motionDeadline = 0
         contacts.watch()
@@ -100,6 +132,7 @@ final class EdgeController {
         reloadTask?.cancel()
         reloadTask = nil
         contacts?.close()
+        preview?.reset()
         gestures.removeAll()
         motionDeadline = 0
         connected = false
@@ -110,7 +143,8 @@ final class EdgeController {
     }
 
     private func cancelGestures() {
-        for id in Array(gestures.keys) { gestures[id]?.reject() }
+        preview?.reset()
+        for id in Array(gestures.keys) { gestures[id]?.cancel() }
         motionDeadline = 0
     }
 
@@ -156,6 +190,9 @@ final class EdgeController {
         let action = gestures[device, default: EdgeGesture()].sample(
             point, count: count, time: time, settings: config,
             fn: flags.contains(.maskSecondaryFn), fine: fine, pressed: NSEvent.pressedMouseButtons != 0)
+        if let preview, let gesture = gestures[device] {
+            preview.update(point: point, count: count, gesture: gesture)
+        }
         let uptime = ProcessInfo.processInfo.systemUptime
         if gestures[device]?.adjusting == true {
             motionDeadline = uptime + 0.09
@@ -164,9 +201,20 @@ final class EdgeController {
         }
         guard let action else { return }
         guard let result = IslandController.shared.applyEdge(action, backlight: backlight) else {
-            gestures[device]?.reject()
+            gestures[device]?.reject(.unavailable)
+            preview?.edge = nil
+            preview?.reason = .unavailable
+            preview?.level = nil
             motionDeadline = 0
             return
+        }
+        if let preview {
+            switch action {
+            case .mute: preview.control = .volume
+            case .adjust(let control, _): preview.control = control
+            }
+            preview.reason = nil
+            preview.level = result.after
         }
         guard config.haptics, result.before != result.after else { return }
         let limit = result.after == 0 || result.after == 1

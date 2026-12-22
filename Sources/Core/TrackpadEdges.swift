@@ -6,11 +6,12 @@ struct TrackpadEdges: Codable, Equatable, Sendable {
     enum Width: Int, Codable, CaseIterable {
         case narrow, standard, wide
 
-        var fraction: Double { [0.045, 0.075, 0.11][rawValue] }
+        var fraction: Double { [0.045, 0.09, 0.13][rawValue] }
     }
     enum Sensitivity: Int, Codable, CaseIterable {
         case low, medium, high
 
+        var minimumTravel: Double { [0.035, 0.025, 0.021][rawValue] }
         var gain: Double { [0.8, 1.4, 2.1][rawValue] }
     }
     enum Step: Int, Codable, CaseIterable {
@@ -78,16 +79,25 @@ struct EdgeGesture {
 
     private var start: Start?
     private var firstTap: Start?
-    private var blocked = false
+    enum Rejection { case outside, multiple, pressed, modifier, direction, cancelled, unavailable }
+    private(set) var rejection: Rejection?
+    private var blocked: Bool { rejection != nil }
+    var activeEdge: TrackpadEdges.Edge? { adjusting ? start?.edge : nil }
+    private var previousFine: Bool?
     private var previous: CGPoint = .zero
     private var remainder = 0.0
     private var moved = false
     private(set) var adjusting = false
 
     // 一旦拒绝，必须等所有手指离开，不能中途重新认作单指。
-    mutating func reject() {
+    mutating func reject(_ reason: Rejection = .cancelled) {
         self = Self()
-        blocked = true
+        rejection = reason
+    }
+
+    // 修改设置时只锁住仍未抬起的手指，空闲设备下一次落指应立即可用。
+    mutating func cancel() {
+        if start != nil || blocked { reject() } else { self = Self() }
     }
 
     mutating func sample(_ point: CGPoint?, count: Int, time: Double, settings: TrackpadEdges,
@@ -111,12 +121,15 @@ struct EdgeGesture {
         guard !blocked else { return nil }
         guard settings.enabled, count == 1, let point, point.x.isFinite, point.y.isFinite,
               !pressed, !settings.requireFn || fn else {
-            reject()
+            if count > 1 { reject(.multiple) }
+            else if pressed { reject(.pressed) }
+            else if settings.requireFn && !fn { reject(.modifier) }
+            else { reject() }
             return nil
         }
         guard let start else {
             guard let edge = settings.edge(at: point), let control = settings.control(edge) else {
-                reject()
+                reject(.outside)
                 return nil
             }
             self.start = Start(point: point, time: time, edge: edge, control: control)
@@ -129,20 +142,37 @@ struct EdgeGesture {
         let distance = abs(horizontal ? dx : dy)
         let cross = abs(horizontal ? dy : dx)
         if max(distance, cross) > 0.018 { moved = true }
-        guard time >= start.time, settings.control(start.edge) == start.control,
-              cross <= settings.width.fraction, cross <= max(0.02, distance * 0.55) || adjusting else {
+        guard time >= start.time, settings.control(start.edge) == start.control else {
             reject()
             return nil
         }
-        if !adjusting {
-            guard time - start.time >= 0.1, distance >= 0.035 else { return nil }
+        let starting = !adjusting
+        if starting {
+            // 落指时允许指腹轻微横移。真正横穿则整段拒绝，斜向动作等待方向明确。
+            guard cross <= max(0.035, distance * 0.65), cross <= settings.width.fraction else {
+                reject(.direction)
+                return nil
+            }
+            guard time - start.time >= 0.1, distance >= settings.sensitivity.minimumTravel,
+                  cross <= distance * 0.65 else { return nil }
             adjusting = true
             firstTap = nil
+        } else if cross > settings.width.fraction + 0.015 {
+            reject(.direction)
+            return nil
         }
         let travel = horizontal ? point.x - previous.x : point.y - previous.y
         previous = point
+        // 细调切换时清除未满一档的位移，避免原地按键就改变音量。
+        if previousFine != fine { remainder = 0 }
+        previousFine = fine
         let unit = fine ? 0.01 : settings.step.fraction
         remainder += travel * settings.sensitivity.gain * (fine ? 0.25 : 1)
+        // 确认手势后立即反馈第一档，不把这段位移重复计入后续步进。
+        if starting && unit > 0 && abs(remainder) < unit {
+            remainder = 0
+            return .adjust(start.control, travel > 0 ? unit : -unit)
+        }
         let delta = unit == 0 ? remainder : (remainder / unit).rounded(.towardZero) * unit
         guard abs(delta) >= 0.001 else { return nil }
         remainder -= delta
