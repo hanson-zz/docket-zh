@@ -17551,6 +17551,28 @@
         }
       }
     },
+    "今日饮水" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water today"
+          }
+        }
+      }
+    },
+    "显示饮水小熊猫" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the hydration red panda"
+          }
+        }
+      }
+    },
     "今天已喝" : {
       "extractionState" : "manual",
       "localizations" : {

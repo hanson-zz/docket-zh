@@ -26,6 +26,24 @@ final class WaterStylesTests: XCTestCase {
                        "liquid")
     }
 
+    func testLiquidPanelFollowsLicenseAndSavedLayout() {
+        let config = WidgetConfig(["layout": .string("liquid")])
+        XCTAssertEqual(ProLicenseGate.waterLayout(config: config, unlocked: false, earnedCharacter: true), .ring)
+        XCTAssertEqual(ProLicenseGate.waterLayout(config: config, unlocked: true), .liquid)
+        XCTAssertEqual(ProLicenseGate.waterLayout(config: WidgetConfig(), unlocked: true), .character)
+    }
+
+    func testGlassUsesEffectiveAmountAndCapsOnlyTheWaterLevel() {
+        var day = WaterDay(key: "20260101", goal: 2000)
+        XCTAssertEqual(WaterIntake.progress(total: day.total, goal: day.goal), 0)
+        day.entries = [WaterEntry(minute: 540, type: .water, amount: 1000),
+                       WaterEntry(minute: 600, type: .custom, amount: 400, factor: 0.5)]
+        XCTAssertEqual(WaterIntake.progress(total: day.total, goal: day.goal), 0.6, accuracy: 0.0001)
+        day.entries.append(WaterEntry(minute: 660, type: .water, amount: 1000))
+        XCTAssertEqual(WaterIntake.progress(total: day.total, goal: day.goal), 1)
+        XCTAssertEqual(WaterIntake.percent(total: day.total, goal: day.goal), 110)
+    }
+
     func testLibraryOrderIsRingCharacterLiquid() {
         XCTAssertEqual(WidgetCatalog.entry(.water)?.variants.map(\.title), ["圆环", "角色", "液态"])
     }

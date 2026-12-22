@@ -19,6 +19,10 @@ struct WaterDetail: View {
     var instance: WidgetInstance
     var context: WidgetContext
 
+    @AppStorage(ProAccess.licenseKey) private var licenseUnlocked = false
+    @AppStorage(Supporter.key) private var supporter = false
+    @AppStorage("water.glass.showPanda") private var showGlassPanda = true
+
     private enum Tab: Hashable { case today, history, target, goal }
 
     @State private var tab: Tab = .today
@@ -133,7 +137,11 @@ struct WaterDetail: View {
 
     private func todayPage(_ today: WaterDay, all: [WaterDay], now: Date, streak: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            hero(today, all: all, now: now, streak: streak)
+            if liquid {
+                liquidHero(today, all: all, now: now, streak: streak)
+            } else {
+                hero(today, all: all, now: now, streak: streak)
+            }
             ForEach(earnedNotices) { notice in earnedBanner(notice) }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -141,18 +149,100 @@ struct WaterDetail: View {
                         .font(WidgetStyle.label(13))
                         .foregroundStyle(.panelPrimary)
                     Spacer()
-                    Text(tr("\(picked.title)：按 \(Int((picked.factor * 100).rounded()))% 计入"))
-                        .font(.system(size: 13))
-                        .foregroundStyle(.panelTertiary)
-                        .monospacedDigit()
-                        .lineLimit(1)
+                    if !liquid { drinkSummary }
                 }
                 drinkChips
                 if draft != nil { drinkEditor }
-                amounts
+                if !liquid || editingCustom { amounts }
             }
             entries(today, all: all, now: now)
         }
+    }
+
+    private var drinkSummary: some View {
+        Text(tr("\(picked.title)：按 \(Int((picked.factor * 100).rounded()))% 计入"))
+            .font(.system(size: 13))
+            .foregroundStyle(.panelTertiary)
+            .monospacedDigit()
+            .lineLimit(1)
+    }
+
+    private var liquid: Bool {
+        ProLicenseGate.waterLayout(config: instance.config,
+                                    unlocked: licenseUnlocked || supporter || context.isPreview) == .liquid
+    }
+
+    /// 液态样式只替换今天页的杯子和快捷操作，记录与其他样式共用。
+    private func liquidHero(_ today: WaterDay, all: [WaterDay], now: Date, streak: Int) -> some View {
+        VStack(spacing: 8) {
+            HStack {
+                Label(tr("今日饮水"), systemImage: "drop.fill")
+                    .font(WidgetStyle.label(15))
+                    .foregroundStyle(Color.panelPrimary, accent)
+                Spacer()
+                if streak > 0 { Label(tr("\(streak) 天"), systemImage: "flame.fill") }
+                Button { showGlassPanda.toggle() } label: {
+                    Image(systemName: showGlassPanda ? "pawprint.fill" : "pawprint")
+                        .frame(width: 26, height: 26)
+                }
+                .buttonStyle(.plain)
+                .help(tr("显示饮水小熊猫"))
+                .accessibilityLabel(tr("显示饮水小熊猫"))
+                .accessibilityValue(showGlassPanda ? tr("开") : tr("关"))
+                .disabled(context.isPreview)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(verbatim: WaterIntake.figure(today.total, ounces: ounces))
+                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .rollingValue(today.total)
+                Text(verbatim: "/ \(WaterIntake.amount(today.goal, ounces: ounces))")
+                    .foregroundStyle(.panelSecondary)
+                Spacer(minLength: 0)
+                Text(verbatim: "\(WaterIntake.percent(total: today.total, goal: today.goal))%")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(accent.panelReadable)
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            LiquidWaterGlass(day: today, showPanda: showGlassPanda, still: reduceMotion || context.isPreview)
+            drinkSummary
+            HStack(spacing: 6) {
+                ForEach(WaterCupPage.cupButtons(cup: WaterIntake.cupSize(instance.config)), id: \.size) { button in
+                    let amount = WaterIntake.amount(button.amount, ounces: ounces)
+                    Button { log(button.amount) } label: {
+                        Text(verbatim: "+\(amount)")
+                            .font(WidgetStyle.label(13))
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .background(button.size == .cup ? Color.cyan.opacity(0.3) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 12))
+                            .readableGlass(in: RoundedRectangle(cornerRadius: 12))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(context.isPreview)
+                    .accessibilityLabel(tr("记录\(button.size.title)，\(amount)"))
+                }
+            }
+            HStack {
+                Text(WaterIntake.remainingLine(total: today.total, goal: today.goal, ounces: ounces))
+                Spacer()
+                if !editingCustom {
+                    Button(tr("自定义")) {
+                        editingCustom = true
+                        focus = .amount
+                    }
+                    .disabled(context.isPreview)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Label(lastLine(all, now: now), systemImage: "drop.fill")
+                Label(tr("下次提醒 \(dueLine(now: now))"), systemImage: "bell.fill")
+            }
+            .foregroundStyle(.panelSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.system(size: 13))
     }
 
     private var character: WaterCharacter {
