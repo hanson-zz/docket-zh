@@ -37,9 +37,9 @@ struct LiquidWaterGlass: View {
 }
 
 private struct GlassDrawing: View, Animatable {
-    var level: CGFloat
-    var phase: CGFloat
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+    nonisolated var level: CGFloat
+    nonisolated var phase: CGFloat
+    nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(level, phase) }
         set { level = newValue.first; phase = newValue.second }
     }
