@@ -12,7 +12,7 @@ import SwiftUI
 /// 删除）。
 ///
 /// 统计（连续、本月、7 天平均、柱状、月历和近七天报告）、目标（推荐量、
-/// 明细、个人情况、手动目标）、设置（角色、提醒、复位）照旧。
+/// 明细、个人情况、手动目标）、液态版设置保留提醒和复位，其他样式还可选择角色。
 struct WaterDetail: View {
     /// 颜色面板里选的强调色，没选过是 nil，用原来的颜色（见 `PanelTint`）。
     @Environment(\.panelTint) private var panelTint
@@ -1088,7 +1088,7 @@ struct WaterDetail: View {
     private func goalSettings() -> some View {
         let reminder = WaterReminder(config: instance.config)
         return VStack(alignment: .leading, spacing: 10) {
-            characterPicker
+            if !liquid { characterPicker }
 
             reminderSettings(reminder)
 
