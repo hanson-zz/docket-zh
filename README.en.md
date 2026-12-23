@@ -42,6 +42,8 @@ Dockling is an unofficial fork of [Docket](https://github.com/nparashar150/docks
 
 ## In development (next version)
 
+- Quick Controls adds System Settings shortcuts, resource usage and timed closed-lid sessions for Pro. Each session requires administrator approval. Keep the Mac ventilated. Not yet verified on a physical Mac.
+
 - Magnetic Charging Station is exclusive to Pro, including all three panels and power sounds. The standard battery level, icon-only and multi-device styles remain free. With the updated helper, Pro users on supported Macs can drag the plug to pause charging temporarily or restore their charging policy. Not yet verified on a physical Mac.
 
 - **Linked layouts** Pair tray groups with shelf layouts. The current group appears first. Switch layouts from the tray or Dockling menu without rearranging system menu bar icons. Not yet verified on a physical Mac.

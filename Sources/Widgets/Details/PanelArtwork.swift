@@ -9,6 +9,7 @@ enum PanelArtwork: String, CaseIterable {
     case sleep = "magnetic-sleep"
     case badge = "magnetic-badge"
     case water = "water-glass-panda"
+    case lid = "lid-panda"
 
     private static var cache: [PanelArtwork: NSImage] = [:]
 

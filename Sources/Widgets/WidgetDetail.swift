@@ -970,7 +970,8 @@ enum WidgetDetail {
         // 表情符号：一行 8 个 36 的格子，和第二批面板一样 320。
         case .emoji: 320
         // 快速开关三列大按钮、圆环仪表每个圆环一行详情，和第三批面板一样 320。
-        case .toggles, .gauges: 320
+        case .toggles: 368
+        case .gauges: 320
         default: 300
         }
     }

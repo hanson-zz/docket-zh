@@ -1,19 +1,11 @@
 import SwiftUI
 
-/// 快速开关面板（效果图 panel-practicality-a 第 1 列「改后」），两个状态：
-///
-/// - 浏览：卡片上那几个开关的大按钮，三列，每个写名字和状态（开、关、保持唤醒
-///   剩多久、一次性动作点了会怎样），点了就生效，和点卡片圆钮一样。下面「保持
-///   唤醒多久」：30 分钟、1 小时、2 小时、一直，存在卡片的 `keepAwakeFor`，正开着
-///   时从现在起按新时长重新计。
-/// - 编辑：21 个开关的「可拖动勾选列表」（`ReorderableChecklist`），勾选决定卡片
-///   上有哪些，拖动排序；最下面「卡片圆钮下显示名字」。
-///
-/// 5 个 Pro 工具照旧：没解锁时大按钮画暗、带 Pro 标识，点了弹付费墙；勾选时也弹。
+/// 快捷控制与原有的卡片开关编辑器共用面板。
 struct QuickTogglesDetail: View {
     var instance: WidgetInstance
     var context: WidgetContext
 
+    @State private var lidPage = false
     @State private var editing = false
 
     @AppStorage(ProAccess.licenseKey) private var licenseUnlocked = false
@@ -46,8 +38,12 @@ struct QuickTogglesDetail: View {
                 }
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
-                    header
-                    if editing { edit } else { browse(now: tick.date) }
+                    if lidPage {
+                        LidSessionDetail { lidPage = false }
+                    } else {
+                        header
+                        if editing { edit } else { browse(now: tick.date) }
+                    }
                 }
             }
         }
@@ -56,15 +52,13 @@ struct QuickTogglesDetail: View {
     // MARK: 头部
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "bolt.fill").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: tr("快速开关"))
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(.panelPrimary)
-                Text(verbatim: editing ? tr("勾选 + 拖动排序 · \(QuickToggle.allCases.count) 个可选")
-                     : tr("\(chosen.count) 个开关 · 点一下就生效"))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.panelSecondary)
+                if editing {
+                    Text(verbatim: tr("勾选 + 拖动排序 · \(QuickToggle.allCases.count) 个可选"))
+                        .font(.system(size: 13)).foregroundStyle(.panelSecondary)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -73,7 +67,10 @@ struct QuickTogglesDetail: View {
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) { editing.toggle() }
                 } label: {
-                    Text(verbatim: editing ? tr("完成") : tr("编辑"))
+                    Group {
+                        if editing { Text(verbatim: tr("完成")) }
+                        else { Image(systemName: "gearshape").accessibilityLabel(tr("编辑")) }
+                    }
                         .font(.system(size: 13, weight: editing ? .bold : .semibold))
                         .foregroundStyle(editing ? ink : .panelPrimary)
                         .padding(.horizontal, editing ? 15 : 13)
@@ -90,17 +87,16 @@ struct QuickTogglesDetail: View {
     // MARK: 浏览
 
     private func browse(now: Date) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // 21 个全勾上也只占三行半左右的高度，多出来的在格子里滚。
-            ScrollView(.vertical) {
-                LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(chosen) { toggle in bigButton(toggle, now: now) }
-                }
+        let extras = chosen.filter { $0 != .keepAwake && $0 != .hideDesktop }
+        return VStack(alignment: .leading, spacing: 12) {
+            controls(now: now)
+            if !extras.isEmpty {
+                ScrollView(.vertical) {
+                    LazyVGrid(columns: columns, spacing: 6) {
+                        ForEach(extras) { toggle in bigButton(toggle, now: now) }
+                    }
+                }.frame(height: extras.count > 3 ? 170 : 82)
             }
-            .scrollIndicators(.automatic)
-            .frame(maxHeight: chosen.count > 9 ? 300 : nil)
-            .fixedSize(horizontal: false, vertical: chosen.count <= 9)
-
             VStack(alignment: .leading, spacing: 8) {
                 Text(verbatim: tr("保持唤醒多久"))
                     .font(.system(size: 13, weight: .semibold))
@@ -227,4 +223,78 @@ struct QuickTogglesDetail: View {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.panelFill))
         }
     }
+    private func controls(now: Date) -> some View {
+        let service = LidSession.shared
+        let metrics = SystemMetrics.shared
+        let awake = actions.isOn(.keepAwake)
+        let desktop = actions.isOn(.hideDesktop)
+        return VStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                tile("cup.and.saucer.fill", tr("保持唤醒"), awake
+                     ? KeepAwakeTimer.remaining(until: actions.keepAwakeUntil, now: now, minutesOnly: true)
+                     : QuickToggle.keepAwake.caption(on: false), .orange, awake) {
+                    actions.toggleKeepAwake(minutes: awakeMinutes)
+                }
+                tile("laptopcomputer", tr("合盖运行"), service.recovery ? tr("恢复系统休眠")
+                     : service.running ? tr("运行中") : tr("合盖保持运行"), .mint, service.running, "chevron.right") {
+                    lidPage = true
+                }
+                tile("desktopcomputer", tr("隐藏桌面"), QuickToggle.hideDesktop.caption(on: desktop), .blue, desktop) {
+                    actions.perform(.hideDesktop)
+                }
+                shortcut("dock.rectangle", tr("隐藏 Dock"), .purple, "com.apple.Desktop-Settings.extension")
+                shortcut("menubar.rectangle", tr("隐藏菜单栏"), .teal, "com.apple.ControlCenter-Settings.extension")
+                shortcut("moon.fill", tr("专注模式"), .indigo, "com.apple.Focus-Settings.extension")
+            }
+            Divider()
+            HStack(spacing: 14) {
+                meter("CPU", metrics.cpu, .teal)
+                meter(tr("内存"), metrics.memory, .purple)
+                meter(tr("磁盘"), metrics.disk, .blue)
+            }
+        }
+    }
+
+    private func shortcut(_ icon: String, _ title: String, _ color: Color, _ pane: String) -> some View {
+        tile(icon, title, tr("系统设置"), color, false, "arrow.up.right") {
+            if let url = URL(string: "x-apple.systempreferences:" + pane) {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+
+    private func tile(_ icon: String, _ title: String, _ detail: String, _ color: Color,
+                      _ active: Bool, _ arrow: String? = nil, action: @escaping () -> Void) -> some View {
+        Button {
+            if !context.isPreview { action() }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: icon).foregroundStyle(color)
+                    .frame(width: 30, height: 30).background(color.opacity(0.14), in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: title).fontWeight(.semibold)
+                    Text(verbatim: detail).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if let arrow { Image(systemName: arrow).foregroundStyle(.secondary) }
+            }
+            .font(.system(size: 13)).padding(9)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(color.opacity(active ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 15))
+            .readableGlass(in: RoundedRectangle(cornerRadius: 15))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    private func meter(_ title: String, _ fraction: Double, _ color: Color) -> some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 2) {
+                Text(verbatim: title)
+                Spacer(minLength: 0)
+                Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+            }.font(.system(size: 13))
+            ProgressView(value: min(1, max(0, fraction))).tint(color)
+        }
+    }
+
 }

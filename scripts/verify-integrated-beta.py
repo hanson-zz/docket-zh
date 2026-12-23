@@ -66,7 +66,7 @@ def verify_app(app, output, spec):
                         str(ROOT / 'Sources/Widgets/Details/PanelArtwork.swift'),
                         str(ROOT / 'scripts/verify-panel-artwork.swift'), '-o', check], check=True)
         subprocess.run([check, str(resources)], check=True)
-    for stem in ('magnetic-board', 'magnetic-awake', 'magnetic-sleep', 'magnetic-badge', 'water-glass-panda'):
+    for stem in ('magnetic-board', 'magnetic-awake', 'magnetic-sleep', 'magnetic-badge', 'water-glass-panda', 'lid-panda'):
         name = stem + '.png'
         hashes[name] = hashlib.sha256((resources / name).read_bytes()).hexdigest()
     for icon in ICONS:
