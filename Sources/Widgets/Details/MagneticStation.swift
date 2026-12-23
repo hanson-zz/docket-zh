@@ -212,17 +212,18 @@ private struct MagneticConnector: View {
                                    center: .center, startRadius: 0, endRadius: 165)
                 }
                 ChargerBody(layout: layout, style: style, panda: panda, light: light)
-                cord.stroke(Color.gray.opacity(0.6), lineWidth: mechanical ? 14 : 10)
+                cord.stroke(Color.gray.opacity(0.6), lineWidth: mechanical ? 14 : 7)
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 4)
-                cord.stroke(Color(white: 0.94), lineWidth: mechanical ? 12 : 8)
+                cord.stroke(Color(white: 0.94), lineWidth: mechanical ? 12 : 5.5)
                 if mechanical {
                     cord.stroke(Color(white: 0.76), style: StrokeStyle(lineWidth: 10, dash: [1, 2.5]))
                     cord.stroke(Color.white.opacity(0.55), lineWidth: 2).offset(y: -4)
                 }
                 plug(layout.plug)
+                    .frame(width: layout.dragWidth, alignment: .leading)
                     .frame(minWidth: 40, minHeight: 44)
                     .contentShape(Rectangle())
-                    .position(x: origin.x + layout.plug.width / 2, y: origin.y)
+                    .position(x: origin.x + layout.dragWidth / 2, y: origin.y)
                     .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .global)
                         .updating($drag) { value, state, transaction in
                             transaction.animation = nil
@@ -245,21 +246,24 @@ private struct MagneticConnector: View {
     }
 
     private func plug(_ size: CGSize) -> some View {
-        RoundedRectangle(cornerRadius: 9)
-            .fill(LinearGradient(colors: [.gray, .white, Color(white: 0.78), .gray, .white],
+        let mechanical = style == .mechanical
+        let silver: [Color] = [Color.gray, .white, Color(white: 0.78), .gray, .white]
+        let satin: [Color] = [Color(white: 0.60), .white, Color(white: 0.87), Color(white: 0.56), Color(white: 0.95)]
+        return RoundedRectangle(cornerRadius: mechanical ? 9 : 6)
+            .fill(LinearGradient(colors: mechanical ? silver : satin,
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: size.width, height: size.height)
             .overlay {
                 Capsule().fill(light ?? Color(white: 0.35))
-                    .frame(width: 13, height: 5)
-                    .shadow(color: light ?? .clear, radius: 5)
+                    .frame(width: mechanical ? 13 : 10, height: mechanical ? 5 : 4)
+                    .shadow(color: light ?? .clear, radius: mechanical ? 5 : 3)
             }
             .overlay(alignment: .leading) {
-                VStack(spacing: 4) {
+                VStack(spacing: mechanical ? 4 : 2) {
                     ForEach(0..<5) { _ in Circle().fill(.yellow).frame(width: 3, height: 3) }
-                }.padding(3).background(.black, in: Capsule()).offset(x: -3).opacity(detached ? 1 : 0)
+                }.padding(mechanical ? 3 : 2).background(.black, in: Capsule()).offset(x: -3).opacity(detached ? 1 : 0)
             }
-            .shadow(color: .black.opacity(0.28), radius: 4, y: 5)
+            .shadow(color: .black.opacity(mechanical ? 0.28 : 0.2), radius: mechanical ? 4 : 2, y: mechanical ? 5 : 3)
     }
 }
 

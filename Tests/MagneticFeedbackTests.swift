@@ -8,6 +8,24 @@ final class MagneticFeedbackTests: XCTestCase {
         XCTAssertEqual(MagneticTileStyle.transition, 0.25)
     }
 
+    func testConnectorSizeDoesNotChangeDragGeometry() {
+        let sizes: [(MagneticTileStyle, CGSize)] = [
+            (.minimal, CGSize(width: 22, height: 30)),
+            (.lively, CGSize(width: 22, height: 32)),
+            (.mechanical, CGSize(width: 36, height: 62))
+        ]
+        for (style, expected) in sizes {
+            for show in [false, true] {
+                let size = CGSize(width: 286, height: style.sceneHeight)
+                let layout = MagneticSceneLayout(style: style, size: size, showsPanda: show)
+                XCTAssertEqual(layout.plug, expected)
+                let originalWidth: CGFloat = style == .mechanical ? 36 : 28
+                XCTAssertEqual(layout.dragWidth, originalWidth)
+                XCTAssertEqual(layout.travel, min(size.width * 0.23, size.width - layout.socket.x - originalWidth - 8))
+            }
+        }
+    }
+
     func testMagneticSceneKeepsSocketAndPlugInsidePanel() {
         for style in MagneticTileStyle.allCases {
             for width: CGFloat in [224, 240, 286, 320] {

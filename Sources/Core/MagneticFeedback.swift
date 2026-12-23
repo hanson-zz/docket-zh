@@ -17,6 +17,7 @@ struct MagneticSceneLayout {
     let body: CGRect
     let socket: CGPoint
     let plug: CGSize
+    let dragWidth: CGFloat
     let travel: CGFloat
 
     init(style: MagneticTileStyle, size: CGSize, showsPanda: Bool) {
@@ -32,9 +33,14 @@ struct MagneticSceneLayout {
         // 两种抱姿的接头中心均在素材宽度的 97%、高度的 72% 处。
         socket = CGPoint(x: right - width * (hugging ? 0.03 : mechanical ? 0.055 : 0),
                          y: h / 2 + (hugging ? height * 0.22 : 0))
-        plug = CGSize(width: mechanical ? 36 : 28,
-                      height: mechanical ? 62 : hugging ? min(42, height * 0.32) : 38)
-        travel = max(1, min(w * 0.23, w - socket.x - plug.width - 8))
+        plug = switch style {
+        case .minimal: CGSize(width: 22, height: 30)
+        case .lively: CGSize(width: 22, height: 32)
+        case .mechanical: CGSize(width: 36, height: 62)
+        }
+        // 保留原接头的布局宽度，让热区中心和触发距离不随外观缩小而改变。
+        dragWidth = mechanical ? 36 : 28
+        travel = max(1, min(w * 0.23, w - socket.x - dragWidth - 8))
     }
 }
 
