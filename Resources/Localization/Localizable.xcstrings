@@ -79454,6 +79454,182 @@
           }
         }
       }
+    },
+    "长按 Esc 2 秒退出" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold Esc for 2 seconds to exit"
+          }
+        }
+      }
+    },
+    "指针已锁定，长按空格 2 秒延长 30 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointer locked. Hold Space for 2 seconds to add 30 seconds."
+          }
+        }
+      }
+    },
+    "指针已锁定，已达时长上限" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointer locked. Maximum duration reached."
+          }
+        }
+      }
+    },
+    "+30 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+30 sec"
+          }
+        }
+      }
+    },
+    "屏幕清洁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Cleaning"
+          }
+        }
+      }
+    },
+    "清洁时长" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleaning duration"
+          }
+        }
+      }
+    },
+    "30 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 sec"
+          }
+        }
+      }
+    },
+    "1 分钟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 min"
+          }
+        }
+      }
+    },
+    "2 分钟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 min"
+          }
+        }
+      }
+    },
+    "5 分钟" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 min"
+          }
+        }
+      }
+    },
+    "同时锁定触控板和鼠标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also lock trackpad and mouse"
+          }
+        }
+      }
+    },
+    "长按 Esc 2 秒退出，长按空格 2 秒延长 30 秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold Esc for 2 seconds to exit or Space for 2 seconds to add 30 seconds."
+          }
+        }
+      }
+    },
+    "长按 Esc 2 秒或点击完成退出" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold Esc for 2 seconds or click Done to exit."
+          }
+        }
+      }
+    },
+    "未授权辅助功能时仅黑屏，键盘和指针不会锁定。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without Accessibility permission, screens go black but the keyboard and pointer stay active."
+          }
+        }
+      }
+    },
+    "开始清洁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start cleaning"
+          }
+        }
+      }
+    },
+    "设置时长" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set duration"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

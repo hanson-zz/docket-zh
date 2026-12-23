@@ -423,53 +423,88 @@ final class QuickActions {
 
 // MARK: - Clean mode
 
-/// 清洁屏幕和键盘：每块屏幕都变黑，键盘暂时不起作用，用鼠标点“完成”退出。
-///
-/// The keyboard is held by a session event tap that swallows key, modifier
-/// and media-key events, which needs Accessibility permission; without it
-/// the screens still go black and the panel says the keyboard is live. It
-/// ends by itself after five minutes in case the mouse is out of reach.
-@MainActor
+/// 每块屏幕共用一次清洁会话。未授权时只显示黑屏，保留鼠标退出。
+@MainActor @Observable
 final class CleanMode {
     static let shared = CleanMode()
 
     private var windows: [NSWindow] = []
     private var timeout: Timer?
+    private var started = ContinuousClock().now
+    private var countdown = CleaningTimer(seconds: 60)
+    private(set) var remaining = 0
+    private(set) var keyboardLocked = false
+    private(set) var pointerLocked = false
 
     var isActive: Bool { !windows.isEmpty }
+    var canExtend: Bool { countdown.end + 30 <= Double(CleaningTimer.maximum) }
+    private var elapsed: TimeInterval {
+        let delta = started.duration(to: .now).components
+        return Double(delta.seconds) + Double(delta.attoseconds) / 1e18
+    }
 
     func start() {
-        guard !isActive else { return }
+        guard !isActive, !NSScreen.screens.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        let duration = CleaningTimer.duration(selection: defaults.object(forKey: CleaningTimer.selectionKey) as? Int,
+                                              custom: defaults.object(forKey: CleaningTimer.customKey) as? Int)
+        let pointer = defaults.bool(forKey: CleaningTimer.pointerKey)
         let trusted = AXIsProcessTrustedWithOptions(
             ["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        let locked = trusted && KeyboardBlocker.shared.start()
+        keyboardLocked = trusted && KeyboardBlocker.shared.start(blockPointer: pointer)
+        pointerLocked = keyboardLocked && pointer
+        countdown = CleaningTimer(seconds: duration)
+        remaining = duration
+        started = .now
         for screen in NSScreen.screens {
             let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.level = .screenSaver
             window.backgroundColor = .black
             window.isOpaque = true
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            window.contentView = NSHostingView(rootView: CleanModeView(keyboardLocked: locked) { [weak self] in
-                self?.stop()
-            })
+            window.contentView = FirstClickHostingView(rootView: CleanModeView(mode: self))
             window.setFrame(screen.frame, display: true)
             window.orderFrontRegardless()
             windows.append(window)
         }
-        NSCursor.unhide()
-        timeout = Timer.scheduledTimer(withTimeInterval: 300, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.stop() }
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
+        timeout = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func key(_ code: Int64, down: Bool) {
+        guard isActive, keyboardLocked else { return }
+        if code == 53 { countdown.press(.escape, down: down, at: elapsed) }
+        if code == 49 && pointerLocked { countdown.press(.extend, down: down, at: elapsed) }
+    }
+
+    func extend() {
+        countdown.extend(at: elapsed)
+        tick()
+    }
+
+    private func tick() {
+        guard isActive else { return }
+        let now = elapsed
+        if countdown.tick(at: now) { stop(); return }
+        let value = countdown.remaining(at: now)
+        if remaining != value { remaining = value }
     }
 
     func stop() {
+        guard isActive else { return }
         timeout?.invalidate()
         timeout = nil
         KeyboardBlocker.shared.stop()
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
+        keyboardLocked = false
+        pointerLocked = false
     }
 }
+
 
 /// 锁键盘：一个会话级事件拦截，吞掉按键、修饰键和媒体键。
 /// 清洁模式和“只锁键盘”共用它，需要辅助功能授权。
@@ -483,9 +518,14 @@ final class KeyboardBlocker {
     var isActive: Bool { tap != nil }
 
     /// 已经锁着时直接算成功。
-    func start() -> Bool {
+    func start(blockPointer: Bool = false) -> Bool {
         if isActive { return true }
-        let types: [CGEventType] = [.keyDown, .keyUp, .flagsChanged]
+        var types: [CGEventType] = [.keyDown, .keyUp, .flagsChanged]
+        if blockPointer {
+            types += [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+                      .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+                      .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel]
+        }
         var mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
         // NX_SYSDEFINED: brightness, volume and the other media keys.
         mask |= CGEventMask(1) << 14
@@ -519,34 +559,49 @@ enum CleanModeTap {
             if let port = CleanModeTap.port { CGEvent.tapEnable(tap: port, enable: true) }
             return Unmanaged.passUnretained(event)
         }
+        // 事件源安装在主运行循环。只处理退出和延时键，忽略系统自动重复。
+        if type == .keyUp || (type == .keyDown && event.getIntegerValueField(.keyboardEventAutorepeat) == 0) {
+            let code = event.getIntegerValueField(.keyboardEventKeycode)
+            let down = type == .keyDown
+            if code == 53 || code == 49 {
+                MainActor.assumeIsolated { CleanMode.shared.key(code, down: down) }
+            }
+        }
         return nil
     }
 }
 
 private struct CleanModeView: View {
-    var keyboardLocked: Bool
-    var done: () -> Void
+    let mode: CleanMode
 
     var body: some View {
         ZStack {
             Color.black
             VStack(spacing: 14) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 30))
-                    .foregroundStyle(.white.opacity(0.35))
-                Text("清洁模式")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.5))
-                Text(keyboardLocked ? tr("屏幕和键盘可以放心擦拭，键盘已暂时锁定。") : tr("屏幕可以擦拭了。键盘未锁定：需要在“辅助功能”中允许码头。"))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.4))
-                Button("完成", action: done)
-                    .controlSize(.large)
-                    .padding(.top, 6)
-                Text("5 分钟后自动退出")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.25))
+                Label(tr("清洁模式"), systemImage: "sparkles")
+                    .font(.system(size: 16, weight: .medium))
+                Text(verbatim: CleaningTimer.label(mode.remaining))
+                    .font(.system(size: 48, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(mode.remaining <= 5 ? 0.85 : 0.38))
+                if mode.keyboardLocked {
+                    Text(verbatim: tr("长按 Esc 2 秒退出"))
+                } else {
+                    Text(verbatim: tr("键盘未锁定：需要在“辅助功能”中允许码头。"))
+                        .foregroundStyle(.orange)
+                }
+                if mode.pointerLocked {
+                    Text(verbatim: mode.canExtend ? tr("指针已锁定，长按空格 2 秒延长 30 秒") : tr("指针已锁定，已达时长上限"))
+                } else {
+                    HStack(spacing: 16) {
+                        Button(tr("+30 秒")) { mode.extend() }.disabled(!mode.canExtend)
+                        Button(tr("完成")) { mode.stop() }
+                    }.controlSize(.large)
+                }
             }
+            .font(.system(size: 14))
+            .foregroundStyle(.white.opacity(0.54))
+            .environment(\.colorScheme, .dark)
         }
         .ignoresSafeArea()
     }

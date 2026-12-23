@@ -5,6 +5,7 @@ struct QuickTogglesDetail: View {
     var instance: WidgetInstance
     var context: WidgetContext
 
+    @State private var cleaningPage = false
     @State private var lidPage = false
     @State private var editing = false
 
@@ -38,7 +39,12 @@ struct QuickTogglesDetail: View {
                 }
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
-                    if lidPage {
+                    if cleaningPage {
+                        CleaningDetail(back: { cleaningPage = false }, start: {
+                            cleaningPage = false
+                            actions.perform(.cleanScreen)
+                        })
+                    } else if lidPage {
                         LidSessionDetail { lidPage = false }
                     } else {
                         header
@@ -111,13 +117,15 @@ struct QuickTogglesDetail: View {
     private func bigButton(_ toggle: QuickToggle, now: Date) -> some View {
         let on = !context.isPreview && toggle.hasState && actions.isOn(toggle)
         let locked = !ProLicenseGate.canUseTool(toggle, isOn: on, unlocked: unlocked)
-        let state = locked ? ProFeatures.label
+        let state = toggle == .cleanScreen ? tr("设置时长") : locked ? ProFeatures.label
             : (toggle == .keepAwake && on ? KeepAwakeTimer.remaining(until: actions.keepAwakeUntil, now: now, minutesOnly: true)
                : toggle.caption(on: on))
         return Button {
             guard !context.isPreview else { return }
             if locked {
                 PaywallWindow.shared.show()
+            } else if toggle == .cleanScreen {
+                cleaningPage = true
             } else if toggle == .keepAwake {
                 actions.toggleKeepAwake(minutes: awakeMinutes)
             } else {

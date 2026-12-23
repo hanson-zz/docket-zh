@@ -215,7 +215,7 @@ enum ColorPickerTool {
 // MARK: - 浮窗
 
 /// 不抢焦点的浮窗里的 SwiftUI 视图，第一下点击就生效。
-private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
