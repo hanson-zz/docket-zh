@@ -44,4 +44,19 @@ final class CleaningTimerTests: XCTestCase {
         XCTAssertEqual(timer.end, 600)
         XCTAssertTrue(timer.tick(at: 600))
     }
+
+    func testReleaseBetweenTicksAndInterruptedHold() {
+        var timer = CleaningTimer(seconds: 60)
+        timer.press(.escape, down: true, at: 0)
+        XCTAssertFalse(timer.tick(at: 1.99))
+        XCTAssertTrue(timer.press(.escape, down: false, at: 2))
+        timer.press(.extend, down: true, at: 3)
+        XCTAssertFalse(timer.press(.extend, down: false, at: 5.01))
+        XCTAssertEqual(timer.end, 90)
+        timer.press(.escape, down: true, at: 6)
+        timer.press(.extend, down: true, at: 6)
+        timer.cancelHolds()
+        XCTAssertFalse(timer.tick(at: 9))
+        XCTAssertEqual(timer.end, 90)
+    }
 }

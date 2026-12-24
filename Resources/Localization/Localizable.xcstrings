@@ -79652,6 +79652,17 @@
           }
         }
       }
+    },
+    "打字陪伴：清洁或锁键期间已暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing companion paused during cleaning or keyboard lock"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -476,8 +476,15 @@ final class CleanMode {
 
     func key(_ code: Int64, down: Bool) {
         guard isActive, keyboardLocked else { return }
-        if code == 53 { countdown.press(.escape, down: down, at: elapsed) }
-        if code == 49 && pointerLocked { countdown.press(.extend, down: down, at: elapsed) }
+        let key: CleaningTimer.Key
+        if code == 53 { key = .escape }
+        else if code == 49 && pointerLocked { key = .extend }
+        else { return }
+        if countdown.press(key, down: down, at: elapsed) { stop() }
+    }
+
+    func cancelHolds() {
+        if isActive { countdown.cancelHolds() }
     }
 
     func extend() {
@@ -487,6 +494,11 @@ final class CleanMode {
 
     private func tick() {
         guard isActive else { return }
+        if keyboardLocked && !KeyboardBlocker.shared.isEnabled {
+            // 失去拦截能力时立即恢复交互，避免继续显示已锁定。
+            stop()
+            return
+        }
         let now = elapsed
         if countdown.tick(at: now) { stop(); return }
         let value = countdown.remaining(at: now)
@@ -516,6 +528,10 @@ final class KeyboardBlocker {
     private var source: CFRunLoopSource?
 
     var isActive: Bool { tap != nil }
+    var isEnabled: Bool {
+        guard let tap, CFMachPortIsValid(tap) else { return false }
+        return CGEvent.tapIsEnabled(tap: tap)
+    }
 
     /// 已经锁着时直接算成功。
     func start(blockPointer: Bool = false) -> Bool {
@@ -556,6 +572,7 @@ enum CleanModeTap {
 
     nonisolated(unsafe) static let callback: CGEventTapCallBack = { _, type, event, _ in
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            MainActor.assumeIsolated { CleanMode.shared.cancelHolds() }
             if let port = CleanModeTap.port { CGEvent.tapEnable(tap: port, enable: true) }
             return Unmanaged.passUnretained(event)
         }

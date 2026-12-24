@@ -146,4 +146,18 @@ final class TrackpadEdgesTests: XCTestCase {
         XCTAssertNil(gesture.sample(up, count: 1, time: 0.18, settings: settings, fine: true))
         XCTAssertNil(gesture.sample(up, count: 1, time: 0.2, settings: settings))
     }
+
+    func testStaleAndInvalidSamplesRequireNewTouch() {
+        for (point, time) in [(up, 0.11), (up, Double.infinity), (CGPoint(x: 0.97, y: 1.2), 0.2)] {
+            var gesture = EdgeGesture()
+            _ = gesture.sample(right, count: 1, time: 0, settings: config)
+            XCTAssertNotNil(gesture.sample(up, count: 1, time: 0.15, settings: config))
+            XCTAssertNil(gesture.sample(point, count: 1, time: time, settings: config))
+            XCTAssertFalse(gesture.adjusting)
+            XCTAssertNil(gesture.sample(right, count: 1, time: 0.3, settings: config))
+            _ = gesture.sample(nil, count: 0, time: 0.4, settings: config)
+            _ = gesture.sample(right, count: 1, time: 0.5, settings: config)
+            XCTAssertNotNil(gesture.sample(up, count: 1, time: 0.65, settings: config))
+        }
+    }
 }

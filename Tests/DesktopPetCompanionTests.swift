@@ -268,4 +268,16 @@ final class DesktopPetCompanionTests: XCTestCase {
         _ = sample(&state, offset: 3, keyIdle: 0, typing: true)
         XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(3)))
     }
+
+    func testPausedKeyDoesNotReplayOnResume() {
+        var state = DesktopPetCompanionState()
+        state.pause(at: t0)
+        _ = sample(&state, offset: 0.1, keyIdle: 0.3, typing: true)
+        XCTAssertFalse(state.needsSmooth(at: t0.addingTimeInterval(0.1)))
+        _ = sample(&state, offset: 0.2, keyIdle: 0.05, typing: true)
+        XCTAssertTrue(state.needsSmooth(at: t0.addingTimeInterval(0.2)))
+        _ = sample(&state, offset: 0.3, typing: false, hunt: true)
+        _ = sample(&state, offset: 0.4, keyIdle: 0.25, typing: true)
+        XCTAssertFalse(state.needsSmooth(at: t0.addingTimeInterval(0.4)))
+    }
 }

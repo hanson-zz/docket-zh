@@ -83,6 +83,7 @@ struct EdgeGesture {
     private(set) var rejection: Rejection?
     private var blocked: Bool { rejection != nil }
     var activeEdge: TrackpadEdges.Edge? { adjusting ? start?.edge : nil }
+    private var lastSampleTime: Double?
     private var previousFine: Bool?
     private var previous: CGPoint = .zero
     private var remainder = 0.0
@@ -102,6 +103,12 @@ struct EdgeGesture {
 
     mutating func sample(_ point: CGPoint?, count: Int, time: Double, settings: TrackpadEdges,
                          fn: Bool = false, fine: Bool = false, pressed: Bool = false) -> Action? {
+        // 清洁、丢帧或设备时间异常后，等所有手指抬起再接受下一次落指。
+        guard time.isFinite, lastSampleTime.map({ time >= $0 }) ?? true else {
+            if count == 0 { self = Self() } else { reject() }
+            return nil
+        }
+        lastSampleTime = time
         if count == 0 {
             guard start != nil || blocked else { return nil }
             let tap = start
@@ -119,7 +126,7 @@ struct EdgeGesture {
             return nil
         }
         guard !blocked else { return nil }
-        guard settings.enabled, count == 1, let point, point.x.isFinite, point.y.isFinite,
+        guard settings.enabled, count == 1, let point, (0...1).contains(point.x), (0...1).contains(point.y),
               !pressed, !settings.requireFn || fn else {
             if count > 1 { reject(.multiple) }
             else if pressed { reject(.pressed) }

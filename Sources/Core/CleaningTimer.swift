@@ -34,10 +34,19 @@ struct CleaningTimer {
         end += 30
     }
 
-    mutating func press(_ key: Key, down: Bool, at elapsed: TimeInterval) {
-        if !down { held[key] = nil }
-        else if held[key] == nil { held[key] = elapsed }
+    /// 松手可能落在两次定时检查之间，先结算本次长按再清除状态。
+    @discardableResult
+    mutating func press(_ key: Key, down: Bool, at elapsed: TimeInterval) -> Bool {
+        if !down {
+            let finished = tick(at: elapsed)
+            held[key] = nil
+            return finished
+        }
+        if held[key] == nil { held[key] = elapsed }
+        return false
     }
+
+    mutating func cancelHolds() { held.removeAll() }
 
     mutating func tick(at elapsed: TimeInterval) -> Bool {
         if elapsed >= end { return true }

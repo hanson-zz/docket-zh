@@ -11,5 +11,12 @@ enum LidAwakePolicy {
         return nil
     }
 
+    /// 最后不足一秒仍显示 1，避免提前结束。
+    static func remaining(_ duration: Duration) -> Int {
+        guard duration > .zero else { return 0 }
+        let parts = duration.components
+        return Int(parts.seconds) + (parts.attoseconds > 0 ? 1 : 0)
+    }
+
     static func seconds(_ minutes: Int) -> Int { min(240, max(1, minutes)) * 60 }
 }

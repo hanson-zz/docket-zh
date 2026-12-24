@@ -8,6 +8,19 @@ import Foundation
 public struct DesktopPetCompanionState: Sendable {
     /// 只有打字节奏开关开启时才会有值，保留不超过短暂动画时间。
     private var lastTypingAt: Date?
+    private var pausedAt: Date?
+
+    /// 暂停时清空节奏。恢复后即使系统仍报告近期按键，也不重放暂停前的活动。
+    public mutating func pause(at now: Date) {
+        reset()
+        pausedAt = now
+    }
+
+    public func acceptsKey(idle: TimeInterval, now: Date) -> Bool {
+        guard idle.isFinite, (0...Self.keyFreshWindow).contains(idle) else { return false }
+        guard let pausedAt else { return true }
+        return now.addingTimeInterval(-idle) > pausedAt
+    }
     private var previousPointer: CGPoint?
     private var previousPointerAt: Date?
     private var lastHuntAt: Date?
@@ -47,12 +60,13 @@ public struct DesktopPetCompanionState: Sendable {
             typingRunStart = nil
         }
         if !typingEnabled || reduceMotion {
+            pausedAt = now
             lastTypingAt = nil
             typingRunStart = nil
             laptopOpen = false
             acknowledgedRun = nil
             visibleResponseStart = nil
-        } else if let keyIdle, keyIdle.isFinite, keyIdle >= 0, keyIdle <= Self.keyFreshWindow {
+        } else if let keyIdle, acceptsKey(idle: keyIdle, now: now) {
             // 同一按键可能被多帧采到，用按键时刻计算持续时间和停手时间。
             let keyAt = now.addingTimeInterval(-keyIdle)
             if !laptopOpen, lastTypingAt.map({ keyAt.timeIntervalSince($0) > Self.runGap }) ?? true {

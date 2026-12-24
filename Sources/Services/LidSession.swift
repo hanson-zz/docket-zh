@@ -85,7 +85,7 @@ final class LidSession {
                     } else if FileManager.default.fileExists(atPath: Self.lock + "/" + id) {
                         let until = end ?? clock.now.advanced(by: .seconds(duration))
                         end = until
-                        remaining = max(0, Int(clock.now.duration(to: until).components.seconds))
+                        remaining = LidAwakePolicy.remaining(clock.now.duration(to: until))
                         if remaining == 0 { stop() }
                     } else if end != nil || clock.now >= deadline {
                         message = tr("会话已中断或授权超时")

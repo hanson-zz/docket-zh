@@ -179,6 +179,13 @@ final class EdgeController {
 
     func receive(device: UInt, point: CGPoint?, count: Int, time: Double) {
         guard settings.enabled, connected, contacts?.contains(device) == true else { return }
+        if CleanMode.shared.isActive {
+            // 清洁时私有触点回调仍可到达，不能把擦拭当作音量或亮度手势。
+            if count == 0 { gestures[device] = nil }
+            else { gestures[device, default: EdgeGesture()].reject() }
+            motionDeadline = 0
+            return
+        }
         let pro = ProLicenseGate.canUse(.trackpadEdges, unlocked: ProAccess.isUnlocked)
         let config = settings.effective(unlocked: pro, backlight: backlight != nil)
         if lastConfig != config {

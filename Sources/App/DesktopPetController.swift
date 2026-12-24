@@ -178,14 +178,16 @@ final class DesktopPetController: NSObject {
     }
 
     private func typingPreviewStrength(at now: Date) -> Double {
-        guard !IsSecureEventInputEnabled(), Self.motion == .full,
-              !ProcessInfo.processInfo.isLowPowerModeEnabled, !dragging, !screensAsleep,
+        guard typingPauseReason == nil, !dragging, !screensAsleep,
               let typingPreviewUntil, now < typingPreviewUntil else { return 0 }
         return min(1, max(0, typingPreviewUntil.timeIntervalSince(now) / 0.35))
     }
 
     // These conditions also gate real input sampling and the preview.
     private var typingPauseReason: String? {
+        if KeyboardBlocker.shared.isActive || CleanMode.shared.isActive {
+            return tr("打字陪伴：清洁或锁键期间已暂停")
+        }
         if IsSecureEventInputEnabled() { return tr("打字陪伴：当前为安全输入，已暂停") }
         if ProcessInfo.processInfo.isLowPowerModeEnabled { return tr("打字陪伴：低电量模式下暂停") }
         if Self.motion != .full { return tr("打字陪伴：减弱动态效果下暂停") }
@@ -202,7 +204,7 @@ final class DesktopPetController: NSObject {
         if typingPreviewStrength(at: now) > 0, typingPoseVisible { return tr("打字陪伴：正在预览") }
         let idle = Self.keyIdleSeconds()
         guard idle.isFinite, idle >= 0 else { return tr("打字陪伴：系统暂时无法检测键盘活动") }
-        let inputActive = idle <= DesktopPetCompanionState.keyFreshWindow
+        let inputActive = companionMotion.acceptsKey(idle: idle, now: now)
             || companionMotion.typingStrength(at: now) > 0
         if inputActive {
             return typingPoseVisible
@@ -863,7 +865,7 @@ final class DesktopPetController: NSObject {
                 reduceMotion: Self.motion == .reduced)
             if hunted && face.activeEmote(now: now) == nil { face.play(.surprise, now: now) }
         } else {
-            companionMotion.reset()
+            companionMotion.pause(at: now)
         }
         if pointer != nil || dragging || pressPoint != nil { lastTouch = now }
         if petHovering || barHovering || dragging || pressPoint != nil { lastPet = now }

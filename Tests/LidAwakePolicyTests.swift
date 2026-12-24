@@ -19,4 +19,11 @@ final class LidAwakePolicyTests: XCTestCase {
         XCTAssertEqual(LidAwakePolicy.seconds(30), 1800)
         XCTAssertEqual(LidAwakePolicy.seconds(Int.max), 14400)
     }
+
+    func testPartialSecondDoesNotStopSessionEarly() {
+        XCTAssertEqual(LidAwakePolicy.remaining(.milliseconds(1)), 1)
+        XCTAssertEqual(LidAwakePolicy.remaining(.milliseconds(1000)), 1)
+        XCTAssertEqual(LidAwakePolicy.remaining(.milliseconds(1001)), 2)
+        XCTAssertEqual(LidAwakePolicy.remaining(.milliseconds(-10)), 0)
+    }
 }
