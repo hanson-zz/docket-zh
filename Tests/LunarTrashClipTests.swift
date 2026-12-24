@@ -304,7 +304,7 @@ final class QuickToggleListTests: XCTestCase {
         var old = WidgetConfig()
         old.set(QuickToggle.key, .list(QuickToggle.emptyFallback.map { .string($0.rawValue) }))
         XCTAssertEqual(QuickToggle.chosen(old), QuickToggle.emptyFallback)
-        XCTAssertEqual(QuickToggle.length(count: 8), 356)
+        XCTAssertEqual(QuickToggle.length(count: 8), 316)
     }
 
     func testEverySwitchIsNamed() {

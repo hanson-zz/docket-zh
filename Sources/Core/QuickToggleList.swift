@@ -130,10 +130,16 @@ public enum QuickToggle: String, CaseIterable, Sendable, Identifiable {
     /// 控制入口单独留位，不占用用户选择的开关。
     public static let controlSlot = 48.0
 
-    /// 圆钮下显示名字时每个按钮占 46pt 宽（名字最多四个字）。不显示名字时每个 36pt：
-    /// 圆钮 28pt（图标 14pt）加 8pt 间距。原来 22pt 圆钮、11pt 图标在深色玻璃上几乎看不清。
+    /// 保留 28pt 圆钮和完整的控制入口。默认八项横排在中号卡片的 316pt 内放下。
+    public static func rowGap(count: Int, names: Bool) -> Double {
+        if names { return 2 }
+        if count <= 6 { return 8 }
+        return count == 7 ? 5 : 3
+    }
+
     public static func length(count: Int, names: Bool = false) -> Double {
-        Double(max(count, 1)) * (names ? 46 : 36) + 20 + controlSlot
+        let stride = (names ? 44.0 : 28.0) + rowGap(count: count, names: names)
+        return Double(max(count, 1)) * stride + 20 + controlSlot
     }
 
     /// 侧边（竖向）扩展栏里一列圆钮的高度。卡片上下不留内边距，所以要装下

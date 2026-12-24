@@ -52,6 +52,18 @@ final class QuickTogglesGaugesPanelTests: XCTestCase {
         XCTAssertGreaterThan(WidgetCatalog.naturalSize(named).width, plain)
     }
 
+    func testControlEntryPreservesButtonSizes() {
+        for count in 1...QuickToggle.allCases.count {
+            for names in [true, false] {
+                let gap = QuickToggle.rowGap(count: count, names: names)
+                let required = Double(count) * ((names ? 44.0 : 28.0) + gap) + 40 + 20
+                let width = QuickToggle.length(count: count, names: names)
+                XCTAssertGreaterThanOrEqual(width, required)
+                if !names && count <= 8 { XCTAssertLessThanOrEqual(width, 316) }
+            }
+        }
+    }
+
     func testPanelTitlesFitThreeColumns() {
         for toggle in QuickToggle.allCases {
             XCTAssertLessThanOrEqual(toggle.panelTitle.count, 5, "\(toggle)")

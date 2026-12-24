@@ -43,7 +43,7 @@ struct QuickTogglesTile: View {
             if column {
                 VStack(spacing: names ? 2 : 6) { buttons }
             } else {
-                HStack(spacing: names ? 2 : 8) { buttons }
+                HStack(spacing: CGFloat(QuickToggle.rowGap(count: chosen.count, names: names))) { buttons }
             }
         }
         // 设置或面板里换了时长：正开着的保持唤醒从现在起按新时长计。
