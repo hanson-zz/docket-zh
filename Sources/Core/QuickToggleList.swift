@@ -127,11 +127,13 @@ public enum QuickToggle: String, CaseIterable, Sendable, Identifiable {
         return list.isEmpty ? emptyFallback : list
     }
 
-    /// Room for the round buttons in a row, or a column on a side shelf.
+    /// 控制入口单独留位，不占用用户选择的开关。
+    public static let controlSlot = 48.0
+
     /// 圆钮下显示名字时每个按钮占 46pt 宽（名字最多四个字）。不显示名字时每个 36pt：
     /// 圆钮 28pt（图标 14pt）加 8pt 间距。原来 22pt 圆钮、11pt 图标在深色玻璃上几乎看不清。
     public static func length(count: Int, names: Bool = false) -> Double {
-        Double(max(count, 1)) * (names ? 46 : 36) + 20
+        Double(max(count, 1)) * (names ? 46 : 36) + 20 + controlSlot
     }
 
     /// 侧边（竖向）扩展栏里一列圆钮的高度。卡片上下不留内边距，所以要装下
@@ -139,7 +141,7 @@ public enum QuickToggle: String, CaseIterable, Sendable, Identifiable {
     /// 显示名字时圆钮、2pt 间距和一行 10pt 名字，每个按 46pt 算。另留 8pt。
     /// 以前按 22pt 圆钮每个 30pt 算，圆钮放大后四个以上就会超出卡片。
     public static func columnLength(count: Int, names: Bool = false) -> Double {
-        Double(max(count, 1)) * (names ? 46 : 36) + 8
+        Double(max(count, 1)) * (names ? 46 : 36) + 8 + controlSlot
     }
 
     // MARK: 卡片名字和面板

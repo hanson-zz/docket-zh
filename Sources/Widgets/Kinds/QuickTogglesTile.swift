@@ -1,5 +1,16 @@
 import SwiftUI
 
+private struct QuickControlsActionKey: EnvironmentKey {
+    static let defaultValue: (@MainActor () -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var quickControlsAction: (@MainActor () -> Void)? {
+        get { self[QuickControlsActionKey.self] }
+        set { self[QuickControlsActionKey.self] = newValue }
+    }
+}
+
 /// A row of round buttons for the things done many times a day, chosen in
 /// the widget's settings (`actions`). Switches with a state, like Keep Awake
 /// or hidden files, are lit while on; actions that cannot be undone, like
@@ -18,6 +29,8 @@ struct QuickTogglesTile: View {
 
     @AppStorage(ProAccess.licenseKey) private var licenseUnlocked = false
     @AppStorage(Supporter.key) private var supporter = false
+
+    @Environment(\.quickControlsAction) private var openControls
 
     private var actions: QuickActions { QuickActions.shared }
     private var chosen: [QuickToggle] { QuickToggle.chosen(instance.config) }
@@ -77,6 +90,29 @@ struct QuickTogglesTile: View {
                 .accessibilityValue(locked ? ProFeatures.label
                                     : (toggle.hasState ? (on ? tr("开") : tr("关")) : ""))
         }
+        if let openControls, !context.isPreview {
+            Button { openControls() } label: { controlLabel }
+                .buttonStyle(.plain)
+                .help(tr("打开快捷控制"))
+                .accessibilityLabel(tr("打开快捷控制"))
+        } else {
+            controlLabel.allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
+    /// 关闭开关名字时仍显示入口文字，和直接执行操作的圆钮区分开。
+    private var controlLabel: some View {
+        VStack(spacing: 2) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 14, weight: .semibold))
+            Text(verbatim: tr("控制"))
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(WidgetStyle.primary)
+        .frame(width: 40, height: 42)
+        .background(Color.teal.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
+        .contentShape(Rectangle())
     }
 
     /// 开着时的悬停：保持唤醒写还剩多久（悬停时算，不为它每分钟重画卡片）。

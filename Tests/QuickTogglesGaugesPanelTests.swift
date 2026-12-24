@@ -38,12 +38,12 @@ final class QuickTogglesGaugesPanelTests: XCTestCase {
         }
         XCTAssertFalse(QuickToggle.showsNames(WidgetConfig()), "旧卡片照旧不显示名字")
         XCTAssertTrue(QuickToggle.showsNames(WidgetConfig([QuickToggle.showNamesKey: .bool(true)])))
-        XCTAssertEqual(QuickToggle.length(count: 3), 128)
-        XCTAssertEqual(QuickToggle.length(count: 3, names: true), 158)
+        XCTAssertEqual(QuickToggle.length(count: 3), 176)
+        XCTAssertEqual(QuickToggle.length(count: 3, names: true), 206)
         // 侧边扩展栏：28pt 圆钮之间隔 6pt，一列八个要 8×28+7×6=266pt，高度不能比这少。
-        XCTAssertEqual(QuickToggle.columnLength(count: 8), 296)
+        XCTAssertEqual(QuickToggle.columnLength(count: 8), 344)
         XCTAssertGreaterThanOrEqual(QuickToggle.columnLength(count: 8), 8 * 28 + 7 * 6)
-        XCTAssertEqual(QuickToggle.columnLength(count: 3, names: true), 146)
+        XCTAssertEqual(QuickToggle.columnLength(count: 3, names: true), 194)
         XCTAssertEqual(WidgetCatalog.verticalHeight(WidgetCatalog.make(.toggles)!),
                        QuickToggle.columnLength(count: QuickToggle.defaults.count))
         var named = WidgetCatalog.make(.toggles)!

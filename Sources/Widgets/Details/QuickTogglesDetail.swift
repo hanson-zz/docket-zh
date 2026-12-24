@@ -61,6 +61,9 @@ struct QuickTogglesDetail: View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: "bolt.fill").foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: editing ? tr("快速开关") : tr("快捷控制"))
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(.panelPrimary)
                 if editing {
                     Text(verbatim: tr("勾选 + 拖动排序 · \(QuickToggle.allCases.count) 个可选"))
                         .font(.system(size: 13)).foregroundStyle(.panelSecondary)

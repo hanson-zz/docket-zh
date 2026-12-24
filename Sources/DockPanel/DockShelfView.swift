@@ -1151,6 +1151,7 @@ struct DockShelfView: View {
             // Only widgets read this. An icon already answers the pointer by
             // magnifying, and a second affordance on top would be noise.
             .environment(\.widgetHovered, entry.item.isWidget && hoveredID == entry.id)
+            .environment(\.quickControlsAction, quickControlsAction(for: entry))
             // Flies on the built-in Trash, outside the Equatable gate so the
             // swarm follows the Trash's size on its own, and inside the
             // magnification so they grow with the icon.
@@ -1250,6 +1251,11 @@ struct DockShelfView: View {
         case .left: .leading
         case .right: .trailing
         }
+    }
+
+    private func quickControlsAction(for entry: Entry) -> (@MainActor () -> Void)? {
+        guard entry.item.widget?.kind == .toggles, entry.opens else { return nil }
+        return { open(entry) }
     }
 
     private func open(_ entry: Entry) {
