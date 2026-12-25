@@ -135,7 +135,6 @@ final class DesktopPetController: NSObject {
     private var follower: NSPanel?
     private var pointerMotion = PetPointerMotion()
     private var dragWatch: FileDragWatch?
-    private var lastPointerClick = -Double.infinity
     private var pointerActive: Bool { follower?.isVisible == true }
     private var followsPanda: Bool {
         settings.pointerCompanion &&
@@ -581,7 +580,7 @@ final class DesktopPetController: NSObject {
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.mouseButtonCompanion && mousePaws.needsSmooth
             let ordinaryRate = typingActive || mouseActive ? max(baseRate, 20) : baseRate
-            let rate = pointerActive ? (pointerMotion.action == .sleep || pointerMotion.action == .sit ? 10.0 : 30.0)
+            let rate = pointerActive ? pointerMotion.rate
                 : (followsPanda && !lowPower && Self.motion == .full ? max(ordinaryRate, 10) : ordinaryRate)
             guard restingTimer == nil || restingRate != rate else { return }
             restingTimer?.invalidate()
@@ -1067,13 +1066,11 @@ final class DesktopPetController: NSObject {
             return false
         }
         let t = ProcessInfo.processInfo.systemUptime
-        let clickAge = min(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown),
-                           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .rightMouseDown))
-        let click = clickAge < 0.16 && t - clickAge > lastPointerClick + 0.04
-        if click { lastPointerClick = t - clickAge }
-        pointerMotion.update(point: point, now: t, clicked: click, file: file)
+        let leftAge = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown)
+        let rightAge = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .rightMouseDown)
+        pointerMotion.update(point: point, now: t, leftAge: leftAge, rightAge: rightAge, file: file)
         let side = (52 * CGFloat(settings.size.scale)).rounded()
-        let frame = PetPointerMotion.frame(point: point, bounds: screen.visibleFrame, side: side)
+        let frame = pointerMotion.follow(point: point, bounds: screen.visibleFrame, side: side)
         let window = follower ?? Self.floatingPanel(size: frame.size)
         if follower == nil {
             window.ignoresMouseEvents = true
@@ -2495,6 +2492,8 @@ struct DesktopPetQuickBarView: View {
 private final class PetPointerCanvas: NSView {
     private let pet = CALayer()
     private let folder = CAShapeLayer()
+    private var previousAction: PetPointerMotion.Action?
+    private var previousStart: TimeInterval = -.infinity
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -2534,6 +2533,23 @@ private final class PetPointerCanvas: NSView {
         let angle = motion.action == .roll ? CGFloat((now - motion.since) / 0.55) * 2 * .pi : 0
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        // 先经正面姿势再转向，避免镜像瞬间翻转。步态帧之间不做叠化。
+        if let previousAction, previousAction != motion.action,
+           previousAction == .turn || motion.action == .turn || motion.action == .wake
+            || motion.action == .lie || motion.action == .sleep || motion.action == .sit {
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = motion.action == .turn || previousAction == .turn ? 0.08 : 0.14
+            pet.add(fade, forKey: "pose")
+        }
+        if motion.action == .wave && (previousAction != .wave || previousStart != motion.since) {
+            let tap = CAKeyframeAnimation(keyPath: "transform.translation.y")
+            tap.values = [0, 2, 0]
+            tap.duration = 0.18
+            pet.add(tap, forKey: "tap")
+        }
+        previousAction = motion.action
+        previousStart = motion.since
         pet.contents = image
         pet.bounds = CGRect(x: 0, y: 0, width: height * ratio, height: height)
         pet.position = center
