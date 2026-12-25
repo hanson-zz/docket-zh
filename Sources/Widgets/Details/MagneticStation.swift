@@ -111,18 +111,20 @@ struct MagneticStation: View {
                     MagneticSoundSettings()
                         .readableGlass(in: RoundedRectangle(cornerRadius: 12))
                 }
-                HStack(spacing: 14) {
-                    Text(mac.present ? "\(Int((mac.level * 100).rounded()))%" : "–")
-                        .font(.system(size: 24, weight: .semibold)).monospacedDigit()
-                    ProgressView(value: mac.present ? mac.level : 0)
-                        .tint(accent)
-                        .accessibilityHidden(true)
+                if style != .minimal {
+                    HStack(spacing: 14) {
+                        Text(mac.present ? "\(Int((mac.level * 100).rounded()))%" : "–")
+                            .font(.system(size: 24, weight: .semibold)).monospacedDigit()
+                        ProgressView(value: mac.present ? mac.level : 0)
+                            .tint(accent)
+                            .accessibilityHidden(true)
+                    }
                 }
                 MagneticConnector(detached: confirmed || !mac.onPower, style: style,
                                   light: steady?.lightsTerminal == true ? accent : nil,
                                   panda: showPanda ? MagneticPandaPhase.current(mac) : nil,
                                   enabled: canDrag, action: toggle)
-                    .frame(height: style.sceneHeight)
+                    .frame(height: style.sceneHeight + (style == .minimal ? 34 : 0))
                 VStack(spacing: 2) {
                     HStack(spacing: 6) {
                         Circle().fill(accent).frame(width: 10, height: 10)
@@ -240,9 +242,15 @@ private struct MagneticConnector: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(detached ? tr("恢复原充电策略") : tr("暂停充电一小时"))
+        .accessibilityValue(style == .minimal ? batteryText : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { if enabled { action() } }
         .disabled(!enabled)
+    }
+
+    private var batteryText: String {
+        let device = BatteryMetrics.shared.device(.mac) ?? .absent(.mac)
+        return BatteryWords.percentText(level: device.level, present: device.present)
     }
 
     private func plug(_ size: CGSize) -> some View {
@@ -297,7 +305,9 @@ private struct ChargerBody: View {
     var body: some View {
         let rect = layout.body
         ZStack {
-            if style == .mechanical {
+            if style == .minimal {
+                MinimalMagneticFace(vertical: false, showPanda: panda != nil, panel: true)
+            } else if style == .mechanical {
                 if let board = PanelArtwork.board.image {
                     board.frame(width: rect.width, height: rect.height)
                 } else {

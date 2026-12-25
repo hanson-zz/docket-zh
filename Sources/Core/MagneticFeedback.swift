@@ -27,14 +27,15 @@ struct MagneticSceneLayout {
         let hugging = style == .lively && showsPanda
         let width = mechanical ? min(w * 0.55, h * 0.88)
             : hugging ? min(w * 0.66, h * 1.10) : w * 0.59
-        let height = mechanical ? width : hugging ? width * 520 / 600 : min(44, h * 0.6)
+        let compactHeight = style == .minimal ? min(66, h * 0.82) : min(44, h * 0.6)
+        let height = mechanical ? width : hugging ? width * 520 / 600 : compactHeight
         let right = w * (mechanical ? 0.58 : hugging ? 0.70 : 0.66)
         body = CGRect(x: right - width, y: (h - height) / 2, width: width, height: height)
         // 两种抱姿的接头中心均在素材宽度的 97%、高度的 72% 处。
         socket = CGPoint(x: right - width * (hugging ? 0.03 : mechanical ? 0.055 : 0),
                          y: h / 2 + (hugging ? height * 0.22 : 0))
         plug = switch style {
-        case .minimal: CGSize(width: 22, height: 30)
+        case .minimal: CGSize(width: 20, height: 27)
         case .lively: CGSize(width: 22, height: 32)
         case .mechanical: CGSize(width: 36, height: 62)
         }
@@ -87,5 +88,26 @@ struct MagneticCueTracker {
         if let last = lastEvent[cue], now.timeIntervalSince(last) < 1.5 { return false }
         lastEvent[cue] = now
         return true
+    }
+}
+
+/// 极简版只显示已确认的状态。系统暂缓充电和用户手动暂停都不算达到上限。
+enum MinimalChargeState: Equatable {
+    case unavailable, battery, external, charging, complete
+
+    static func resolve(percent: Int?, onPower: Bool, charging: Bool, charged: Bool,
+                        limit: Int?, helper: ChargeHelperStatus?, now: Date) -> Self {
+        guard let percent, (0...100).contains(percent) else { return .unavailable }
+        guard onPower else { return .battery }
+        if charging { return .charging }
+        if charged || percent == 100 { return .complete }
+        guard let limit, percent >= limit, let helper, helper.isFresh(now: now),
+              helper.verified == true, helper.inhibited, helper.pluggedIn,
+              helper.confirmedPauseUntil == nil else { return .external }
+        return .complete
+    }
+
+    static func fraction(_ index: Int, percent: Int) -> Double {
+        min(1, max(0, Double(percent - index * 10) / 10))
     }
 }

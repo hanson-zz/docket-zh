@@ -12,19 +12,36 @@ struct MagneticTile: View {
     var body: some View {
         let metrics = BatteryMetrics.shared
         let mac = metrics.device(.mac) ?? .absent(.mac)
-        let phase = MagneticPandaPhase.current(mac)
         let percent = BatteryColorMap.percent(mac.level)
         let text = BatteryWords.percentText(level: mac.level, present: mac.present)
         let status = BatteryWords.powerLine(level: mac.level, charging: mac.charging,
                                             onPower: mac.onPower, present: mac.present,
                                             charged: metrics.power.charged, unreadable: mac.unreadable)
+        Group {
+            if style == .minimal {
+                MinimalMagneticFace(vertical: vertical, showPanda: showPanda, panel: false)
+                    .padding(.horizontal, 3 - WidgetStyle.inset)
+                    .padding(.vertical, 3)
+            } else {
+                classic(mac: mac, percent: percent, text: text)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("磁吸充电站"))
+        .accessibilityValue(text + " · " + status)
+        .help(status)
+    }
+
+    private func classic(mac: BatteryDevice, percent: Int, text: String) -> some View {
+        let metrics = BatteryMetrics.shared
+        let phase = MagneticPandaPhase.current(mac)
         let fit = MagneticTileFit(vertical: vertical, mechanical: style == .mechanical)
         let indicator = fit.mechanical
             ? MagneticPandaPhase.steady(percent: mac.present ? percent : nil, onPower: mac.onPower,
                                         charging: mac.charging, charged: metrics.power.charged)
             : phase
         let layout = vertical ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 6))
-        layout {
+        return layout {
             if showPanda, let phase {
                 TilePanda(phase: phase, size: fit.panda, lively: style == .lively)
                     .offset(y: -fit.lift(phase))
@@ -56,10 +73,6 @@ struct MagneticTile: View {
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("磁吸充电站"))
-        .accessibilityValue(text + " · " + status)
-        .help(status)
     }
 
     private func tint(_ phase: MagneticPandaPhase) -> Color {
@@ -192,5 +205,155 @@ private struct MechanicalRim: View {
             .frame(width: 4.5, height: 4.5)
             .overlay(Circle().strokeBorder(.black.opacity(0.55), lineWidth: 0.7))
             .overlay(Capsule().fill(.black.opacity(0.8)).frame(width: 2.7, height: 1))
+    }
+}
+
+/// 码头和展开面板共用一块表盘。面板的线缆仍由原来的拖拽层控制。
+struct MinimalMagneticFace: View {
+    let vertical: Bool
+    let showPanda: Bool
+    let panel: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    private var mac: BatteryDevice { BatteryMetrics.shared.device(.mac) ?? .absent(.mac) }
+
+    private var state: MinimalChargeState {
+        let service = ChargeLimitService.shared
+        let now = Date.now
+        let effective = service.effect(unlocked: service.unlocked, now: now).isEffective
+        return .resolve(percent: mac.present ? BatteryColorMap.percent(mac.level) : nil,
+                        onPower: mac.onPower, charging: mac.charging, charged: BatteryMetrics.shared.power.charged,
+                        limit: effective ? service.config.clamped.limit : nil, helper: service.status, now: now)
+    }
+
+    var body: some View {
+        let mode = state
+        let connected = mac.present && mac.onPower
+        let shape = RoundedRectangle(cornerRadius: panel ? 18 : 13, style: .continuous)
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 1)) : AnyLayout(HStackLayout(spacing: 4))
+        GeometryReader { geo in
+            let side = min(geo.size.width * (vertical ? 0.80 : 0.36),
+                           geo.size.height * (vertical ? 0.47 : 0.91))
+            layout {
+                if showPanda && mode != .unavailable {
+                    PandaStateView(pose(for: mode), size: side, fallbackSymbol: "pawprint.fill")
+                        .offset(y: connected && !reduce ? -1 : 0)
+                        .animation(reduce ? nil : .spring(duration: 0.38, bounce: 0.45), value: connected)
+                }
+                reading(mode)
+            }
+            .padding(.leading, vertical ? 4 : 7)
+            .padding(.trailing, vertical ? 4 : (panel ? 15 : 21))
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .readableGlass(in: shape)
+        .overlay {
+            shape.strokeBorder(.linearGradient(colors: [.white.opacity(0.85), .gray.opacity(0.4),
+                                                        .white.opacity(0.65)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            shape.inset(by: 2).strokeBorder(.white.opacity(0.25), lineWidth: 0.6)
+        }
+        .overlay(alignment: vertical ? .topTrailing : .trailing) {
+            socket(mode, connected: connected)
+                .padding(.top, vertical ? 6 : 0)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func pose(for mode: MinimalChargeState) -> PandaState {
+        switch mode {
+        case .external, .complete: .rest
+        case .charging: .done
+        case .battery where mac.level < 0.2: .alert
+        default: .idle
+        }
+    }
+
+    private func reading(_ mode: MinimalChargeState) -> some View {
+        VStack(spacing: vertical ? 3 : 4) {
+            HStack(spacing: 2) {
+                Text(BatteryWords.percentText(level: mac.level, present: mac.present))
+                    .font(.system(size: vertical ? 16 : (panel ? 25 : 21), weight: .bold, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.69)
+                if mode == .complete || mode == .external {
+                    Image(systemName: mode == .complete ? "checkmark.circle.fill" : "pause.circle.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(mode == .complete ? Color.green : Color.secondary)
+                }
+            }
+            if mode != .unavailable {
+                MinimalChargeMeter(percent: BatteryColorMap.percent(mac.level), mode: mode)
+                    .frame(height: vertical ? 4 : (panel ? 8 : 6))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func socket(_ mode: MinimalChargeState, connected: Bool) -> some View {
+        let lit = mode == .charging || mode == .complete
+        return ZStack(alignment: .leading) {
+            Capsule()
+                .fill(.linearGradient(colors: [.gray, .white, .gray], startPoint: .top, endPoint: .bottom))
+                .frame(width: 10, height: 18)
+                .overlay {
+                    Capsule().fill(lit ? Color.orange : Color(white: 0.32))
+                        .frame(width: 5, height: 10)
+                        .shadow(color: lit ? .orange : .clear, radius: 2)
+                }
+            if !panel {
+                Capsule().fill(.linearGradient(colors: [.gray, .white, .gray], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 12, height: 5)
+                    .offset(x: connected ? 7 : 21, y: connected ? 0 : 3)
+                    .animation(reduce ? nil : .spring(duration: 0.42, bounce: 0.28), value: connected)
+            }
+        }
+        .frame(width: panel ? 10 : 18, height: 20, alignment: .leading)
+        .clipped()
+    }
+}
+
+private struct MinimalChargeMeter: View {
+    let percent: Int
+    let mode: MinimalChargeState
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var sweep = false
+
+    var body: some View {
+        let live = mode == .charging && !reduce && percent > 0
+        let warm = mode == .charging || mode == .complete
+        HStack(spacing: 1) {
+            ForEach(0..<10, id: \.self) { index in
+                GeometryReader { geo in
+                    let fraction = MinimalChargeState.fraction(index, percent: percent)
+                    ZStack(alignment: .leading) {
+                        Color.primary.opacity(0.12)
+                        Rectangle().fill((warm ? Color.orange : Color.secondary).gradient)
+                            .frame(width: geo.size.width * fraction)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 1.4))
+                }
+            }
+        }
+        .overlay {
+            if live {
+                GeometryReader { geo in
+                    let end = geo.size.width * CGFloat(percent) / 100
+                    Capsule().fill(.white.opacity(0.78)).frame(width: 5)
+                        .blur(radius: 1.2)
+                        .offset(x: sweep ? end + 5 : -10)
+                        .frame(width: end, alignment: .leading).clipped()
+                }
+            }
+        }
+        .task(id: live) {
+            sweep = false
+            guard live else { return }
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 0.85)) { sweep = true }
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                sweep = false
+                do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
+            }
+        }
     }
 }

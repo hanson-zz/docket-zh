@@ -1,6 +1,39 @@
 import XCTest
 
 final class MagneticFeedbackTests: XCTestCase {
+    func testMinimalMeterPreservesEveryPercent() {
+        for percent in 0...100 {
+            let units = (0..<10).map { MinimalChargeState.fraction($0, percent: percent) }
+            XCTAssertTrue(units.allSatisfy { (0...1).contains($0) })
+            XCTAssertEqual(units.reduce(0, +) * 10, Double(percent), accuracy: 0.0001)
+        }
+    }
+
+    func testMinimalChargeConfirmation() {
+        let now = Date()
+        var helper = ChargeHelperStatus(version: 1, supported: true, key: nil, inhibited: true,
+                                        percent: 80, pluggedIn: true, updated: now)
+        func state(_ level: Int?, power: Bool = true, charging: Bool = false,
+                   limit: Int? = 80) -> MinimalChargeState {
+            .resolve(percent: level, onPower: power, charging: charging, charged: false,
+                     limit: limit, helper: helper, now: now)
+        }
+        XCTAssertEqual(state(nil), .unavailable)
+        XCTAssertEqual(state(80, power: false), .battery)
+        XCTAssertEqual(state(80, charging: true), .charging)
+        XCTAssertEqual(state(80), .external)
+        helper.verified = true
+        XCTAssertEqual(state(80), .complete)
+        XCTAssertEqual(state(79), .external)
+        XCTAssertEqual(state(80, limit: nil), .external)
+        helper.confirmedPauseUntil = now.addingTimeInterval(300)
+        XCTAssertEqual(state(80), .external)
+        helper.confirmedPauseUntil = nil
+        helper.updated = now.addingTimeInterval(-121)
+        XCTAssertEqual(state(80), .external)
+        XCTAssertEqual(state(100, limit: nil), .complete)
+    }
+
     func testLayoutTransition() {
         XCTAssertEqual(MagneticTileStyle.minimal.panelHeight, 320)
         XCTAssertEqual(MagneticTileStyle.lively.panelHeight, 388)
@@ -10,7 +43,7 @@ final class MagneticFeedbackTests: XCTestCase {
 
     func testConnectorSizeDoesNotChangeDragGeometry() {
         let sizes: [(MagneticTileStyle, CGSize)] = [
-            (.minimal, CGSize(width: 22, height: 30)),
+            (.minimal, CGSize(width: 20, height: 27)),
             (.lively, CGSize(width: 22, height: 32)),
             (.mechanical, CGSize(width: 36, height: 62))
         ]
