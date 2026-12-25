@@ -33,7 +33,7 @@ final class DesktopPetPointerPeekController {
 
     func apply(_ next: DesktopPetSettings) {
         settings = next
-        if next.enabled, next.pointerPeek {
+        if next.enabled, next.pointerPeek, !next.pointerCompanion {
             start()
         } else {
             stop()

@@ -32,6 +32,8 @@ public struct DesktopPetSettings: Codable, Hashable, Sendable {
     public var downloadNotice: Bool = true
     /// 指针旁探头：鼠标约 20 秒没动，所选吉祥物在指针旁探出头，一动鼠标就收起。默认关。
     public var pointerPeek: Bool = false
+    /// 指针伴侣与探头互斥，老配置沿用原来的行为。
+    public var pointerCompanion = false
     /// 通话时藏起：麦克风在用（开会、通话、共享屏幕讲解）时桌宠和探头都先藏起来。默认开。
     public var quietInCalls: Bool = true
     /// 灵动表情：小熊猫正面坐着时眼睛跟着指针看，被点、被摸时换表情（见 `DesktopPetFace`）。默认开。
@@ -74,7 +76,7 @@ public struct DesktopPetSettings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case enabled, trashRescue, anchor, size, bubbles, hotKey, spot, stretchReminder, downloadNotice,
-             pointerPeek, quietInCalls, livelyFace, typingCompanion, mouseHunt, headParallax, mouseButtonCompanion
+             pointerPeek, pointerCompanion, quietInCalls, livelyFace, typingCompanion, mouseHunt, headParallax, mouseButtonCompanion
     }
 
     /// 宽松解码：老状态文件没有这一组或缺新加的键、以后多了认不出的键或值，都照常读。
@@ -91,7 +93,8 @@ public struct DesktopPetSettings: Codable, Hashable, Sendable {
         spot = (try? c.decodeIfPresent(DesktopPetSpot.self, forKey: .spot)) ?? nil
         stretchReminder = (try? c.decodeIfPresent(Bool.self, forKey: .stretchReminder)) ?? false
         downloadNotice = (try? c.decodeIfPresent(Bool.self, forKey: .downloadNotice)) ?? true
-        pointerPeek = (try? c.decodeIfPresent(Bool.self, forKey: .pointerPeek)) ?? false
+        pointerCompanion = (try? c.decodeIfPresent(Bool.self, forKey: .pointerCompanion)) ?? false
+        pointerPeek = !pointerCompanion && ((try? c.decodeIfPresent(Bool.self, forKey: .pointerPeek)) ?? false)
         quietInCalls = (try? c.decodeIfPresent(Bool.self, forKey: .quietInCalls)) ?? true
         livelyFace = (try? c.decodeIfPresent(Bool.self, forKey: .livelyFace)) ?? true
         typingCompanion = (try? c.decodeIfPresent(Bool.self, forKey: .typingCompanion)) ?? false

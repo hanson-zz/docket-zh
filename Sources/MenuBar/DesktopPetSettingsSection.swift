@@ -67,14 +67,28 @@ struct DesktopPetSettingsSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Toggle(isOn: $settings.pointerPeek) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("指针旁探头")
-                        Text("鼠标约 20 秒没动，所选吉祥物在指针旁探出头，一动鼠标、按键或点按就收起。正在打字时不出来。")
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                Picker("陪伴模式", selection: Binding(
+                    get: { settings.pointerCompanion ? 2 : (settings.pointerPeek ? 1 : 0) },
+                    set: { mode in
+                        var next = settings
+                        next.pointerPeek = mode == 1
+                        next.pointerCompanion = mode == 2
+                        settings = next
                     }
+                )) {
+                    Text("固定陪伴").tag(0)
+                    Text("指针旁探头").tag(1)
+                    Text("指针伴侣").tag(2)
+                }
+                .pickerStyle(.segmented)
+                if settings.pointerCompanion {
+                    Text("小熊猫会跟着指针走跑，点击时挥爪，快速来回移动时翻滚，静止 30 秒后睡觉。拖文件时抱住文件夹，打字或靠近码头时回到停靠处。打字动作需开启打字陪伴和灵动表情。")
+                        .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if settings.pointerPeek {
+                    Text("鼠标约 20 秒没动，所选吉祥物在指针旁探出头，一动鼠标、按键或点按就收起。正在打字时不出来。")
+                        .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Toggle(isOn: $settings.livelyFace) {
                     VStack(alignment: .leading, spacing: 2) {

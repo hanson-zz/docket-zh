@@ -132,6 +132,15 @@ final class DesktopPetController: NSObject {
     /// 设置页的 3 秒动画预览：无需真实键盘事件，便于区分输入检测与绘制问题。
     private var typingPreviewUntil: Date?
     private var typingPoseVisible = false
+    private var follower: NSPanel?
+    private var pointerMotion = PetPointerMotion()
+    private var dragWatch: FileDragWatch?
+    private var lastPointerClick = -Double.infinity
+    private var pointerActive: Bool { follower?.isVisible == true }
+    private var followsPanda: Bool {
+        settings.pointerCompanion &&
+            FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
+    }
     private var faceBase = ""
     private var lastIdle: TimeInterval = 0
     private var lastNight = false
@@ -225,7 +234,11 @@ final class DesktopPetController: NSObject {
         DesktopPetPointerPeekController.shared.apply(next)
         if next.enabled {
             start()
-            if next.anchor != before.anchor || next.size != before.size || next.spot != before.spot {
+            if next.pointerCompanion != before.pointerCompanion {
+                resetPointer()
+                if shown && !screensAsleep { panel?.orderFrontRegardless() }
+            }
+            if next.pointerCompanion != before.pointerCompanion || next.anchor != before.anchor || next.size != before.size || next.spot != before.spot {
                 refreshPlacement()
             }
             if !next.bubbles, bubble.content?.isNews == true { setBubble(nil) }
@@ -281,6 +294,8 @@ final class DesktopPetController: NSObject {
     }
 
     private func stop() {
+        resetPointer()
+        follower = nil
         geometryTimer?.invalidate()
         geometryTimer = nil
         stopClocks()
@@ -331,6 +346,7 @@ final class DesktopPetController: NSObject {
             MainActor.assumeIsolated {
                 let pet = DesktopPetController.shared
                 pet.screensAsleep = true
+                pet.resetPointer()
                 pet.companionMotion.reset()
                 pet.mousePaws = DesktopPetMousePaws()
                 pet.typingPreviewUntil = nil
@@ -370,7 +386,8 @@ final class DesktopPetController: NSObject {
         reading = true
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
         let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let screen = targetScreen()?.frame
+        let pointerScreen = followsPanda ? NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) : nil
+        let screen = (pointerScreen ?? targetScreen())?.frame
         DesktopPetDockReader.queue.async {
             let reading = DesktopPetDockReader.shared.read(primaryHeight: primaryHeight,
                                                            frontPID: frontPID, screen: screen)
@@ -382,7 +399,7 @@ final class DesktopPetController: NSObject {
 
     /// 要待的那块屏幕：程序坞上沿跟程序坞；其余按记住的屏幕，找不到用主屏。
     private func targetScreen() -> NSScreen? {
-        if settings.anchor == .dock, let perch {
+        if (settings.anchor == .dock || followsPanda), let perch {
             return NSScreen.screens.first { $0.frame.intersects(perch.frame) } ?? NSScreen.screens.first
         }
         if let display = settings.spot?.display,
@@ -427,13 +444,13 @@ final class DesktopPetController: NSObject {
 
         var next: DesktopPetTrack?
         var screen: NSScreen?
-        if !reading.fullScreen {
-            if settings.anchor == .dock, let perch {
+        if !reading.fullScreen && !(followsPanda && NSApplication.shared.currentSystemPresentationOptions.contains(.hideMenuBar)) {
+            if (settings.anchor == .dock || followsPanda), let perch {
                 next = DesktopPetTracks.dock(perch)
                 screen = NSScreen.screens.first { $0.frame.intersects(perch.frame) } ?? NSScreen.screens.first
             } else {
                 // 程序坞上沿但程序坞这会儿看不见（自动隐藏、在侧边）：先蜷在屏幕下边缘。
-                let anchor: DesktopPetAnchor = settings.anchor == .dock ? .bottom : settings.anchor
+                let anchor: DesktopPetAnchor = followsPanda ? .free : (settings.anchor == .dock ? .bottom : settings.anchor)
                 screen = targetScreen()
                 if let screen, let edge = DesktopPetTracks.edge(anchor, visible: screen.visibleFrame,
                                                                 length: petLength, spot: settings.spot) {
@@ -503,7 +520,7 @@ final class DesktopPetController: NSObject {
         let panel = self.panel ?? makePanel()
         self.panel = panel
         render(now: Date())
-        if !panel.isVisible { panel.orderFrontRegardless() }
+        if !pointerActive, !panel.isVisible { panel.orderFrontRegardless() }
         let wasShown = shown
         shown = true
         if !wasShown { justShown = true }
@@ -518,6 +535,7 @@ final class DesktopPetController: NSObject {
     }
 
     private func hide() {
+        resetPointer()
         stopClocks()
         panel?.orderOut(nil)
         bubblePanel?.orderOut(nil)
@@ -542,7 +560,7 @@ final class DesktopPetController: NSObject {
         let fidgeting = !lowPower && (DesktopPetLively.needsSmooth(state, now: now, style: style, motion: Self.motion)
             || (livelyShown && DesktopPetFace.needsSmooth(face, now: now, motion: Self.motion)))
         let moving = dragging || transit != nil || DesktopPetBrain.isMoving(state, now: now) || fidgeting
-        if moving {
+        if moving && !pointerActive {
             restingTimer?.invalidate()
             restingTimer = nil
             restingRate = 0
@@ -562,7 +580,9 @@ final class DesktopPetController: NSObject {
                 && (companionMotion.typingStrength(at: now) > 0 || typingPreviewStrength(at: now) > 0)
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.mouseButtonCompanion && mousePaws.needsSmooth
-            let rate = typingActive || mouseActive ? max(baseRate, 20) : baseRate
+            let ordinaryRate = typingActive || mouseActive ? max(baseRate, 20) : baseRate
+            let rate = pointerActive ? (pointerMotion.action == .sleep || pointerMotion.action == .sit ? 10.0 : 30.0)
+                : (followsPanda && !lowPower && Self.motion == .full ? max(ordinaryRate, 10) : ordinaryRate)
             guard restingTimer == nil || restingRate != rate else { return }
             restingTimer?.invalidate()
             restingRate = rate
@@ -799,7 +819,9 @@ final class DesktopPetController: NSObject {
             if case .back? = probe.handle(event, at: now) { checkFocus(now: now) }
         }
         let focusing = FocusPandaClimb.isActive(TimerStateProvider.shared.state)
-        guard let back = awayLog.handle(event, at: now, focusing: focusing) else { return }
+        let welcome = awayLog.handle(event, at: now, focusing: focusing)
+        if awayLog.isAway && pointerActive { resetPointer() }
+        guard let back = welcome else { return }
         lastTouch = now
         handle(back)
     }
@@ -998,8 +1020,83 @@ final class DesktopPetController: NSObject {
 
     // MARK: 画
 
+    private func resetPointer() {
+        follower?.orderOut(nil)
+        pointerMotion = PetPointerMotion()
+        dragWatch = nil
+    }
+
+    /// 跟随窗口完全穿透。原桌宠窗口保留原来的命中区域和访达拖放能力。
+    private func renderPointer(now: Date, home: NSPanel) -> Bool {
+        guard followsPanda else {
+            if pointerActive || dragWatch != nil {
+                resetPointer()
+                if shown && !screensAsleep && !home.isVisible { home.orderFrontRegardless() }
+            }
+            return false
+        }
+        let point = NSEvent.mouseLocation
+        let shelf = ShelfPresence.shared
+        let shelfRect = shelf.isShown() ? shelf.revealedFrame() : nil
+        let nearDock = dockRect?.insetBy(dx: -24, dy: -42).contains(point) == true
+            || shelfRect?.insetBy(dx: -16, dy: -24).contains(point) == true
+        let typing = Self.keyIdleSeconds() < 2 || typingPreviewStrength(at: now) > 0
+            || (settings.typingCompanion && companionMotion.laptop(at: now))
+        let available: Bool
+        switch state?.activity {
+        case .idle, .sit, .edgePause, .walk, .sleep, .curl, .peek, .stretch, .yawn: available = true
+        default: available = false
+        }
+        if dragWatch == nil { dragWatch = FileDragWatch() }
+        let file = dragWatch?.isActive() == true && NSPasteboard(name: .drag).types?.contains(.fileURL) == true
+        guard available, !screensAsleep, !awayLog.isAway, typingPauseReason == nil,
+              !typing, !nearDock, !dragging, pressPoint == nil, transit == nil,
+              barPanel?.isVisible != true, bubble.content == nil || bubble.content?.isZzz == true,
+              errand == nil, fetching == nil, review == nil, downloadReview == nil,
+              let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) else {
+            let returning = pointerActive
+            if returning { follower?.orderOut(nil) }
+            pointerMotion = PetPointerMotion()
+            if shown && !screensAsleep && !home.isVisible { home.orderFrontRegardless() }
+            if returning && nearDock && Self.motion == .full && !dragging {
+                let hop = CAKeyframeAnimation(keyPath: "transform.translation.y")
+                hop.values = [0, 8, 0]
+                hop.duration = 0.26
+                spriteView?.layer?.add(hop, forKey: "pointerReturn")
+            }
+            return false
+        }
+        let t = ProcessInfo.processInfo.systemUptime
+        let clickAge = min(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown),
+                           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .rightMouseDown))
+        let click = clickAge < 0.16 && t - clickAge > lastPointerClick + 0.04
+        if click { lastPointerClick = t - clickAge }
+        pointerMotion.update(point: point, now: t, clicked: click, file: file)
+        let side = (52 * CGFloat(settings.size.scale)).rounded()
+        let frame = PetPointerMotion.frame(point: point, bounds: screen.visibleFrame, side: side)
+        let window = follower ?? Self.floatingPanel(size: frame.size)
+        if follower == nil {
+            window.ignoresMouseEvents = true
+            window.sharingType = .none
+            window.contentView = PetPointerCanvas(frame: CGRect(origin: .zero, size: frame.size))
+            follower = window
+        }
+        if window.frame != frame { window.setFrame(frame, display: false) }
+        guard let canvas = window.contentView as? PetPointerCanvas,
+              canvas.display(pointerMotion, now: t) else {
+            resetPointer()
+            if shown && !home.isVisible { home.orderFrontRegardless() }
+            return false
+        }
+        if home.isVisible { home.orderOut(nil) }
+        if bubble.content?.isZzz == true { setBubble(nil) }
+        if !window.isVisible { window.orderFrontRegardless() }
+        return true
+    }
+
     private func render(now: Date) {
         guard let track, let state, let panel, let view = spriteView else { return }
+        if renderPointer(now: now, home: panel) { return }
         let brain = DesktopPetBrain.pose(state, now: now, scale: settings.size.scale, style: track.style,
                                          edge: track.edge)
         var pose = brain
@@ -2391,4 +2488,61 @@ struct DesktopPetQuickBarView: View {
 
     /// 浅色玻璃上用近黑，深色玻璃上用纯白，图标都看得清。
     private var ink: Color { scheme == .dark ? .white : Color.black.opacity(0.82) }
+}
+
+/// 跟随用的透明画布，不注册拖放目标。动作帧沿用桌宠的透明素材。
+@MainActor
+private final class PetPointerCanvas: NSView {
+    private let pet = CALayer()
+    private let folder = CAShapeLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.addSublayer(pet)
+        pet.minificationFilter = .trilinear
+        pet.shadowOpacity = 0.16
+        pet.shadowRadius = 1
+        pet.shadowOffset = CGSize(width: 0, height: -1)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: 0))
+        path.addLine(to: CGPoint(x: 0, y: 12))
+        path.addLine(to: CGPoint(x: 7, y: 12))
+        path.addLine(to: CGPoint(x: 9, y: 10))
+        path.addLine(to: CGPoint(x: 18, y: 10))
+        path.addLine(to: CGPoint(x: 18, y: 0))
+        path.closeSubpath()
+        folder.path = path
+        folder.bounds = CGRect(x: 0, y: 0, width: 18, height: 12)
+        folder.fillColor = NSColor.systemTeal.cgColor
+        folder.strokeColor = NSColor.white.cgColor
+        folder.lineWidth = 0.7
+        folder.lineJoin = .round
+        layer?.addSublayer(folder)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func display(_ motion: PetPointerMotion, now: TimeInterval) -> Bool {
+        guard let image = DesktopPetArt.cgImage(motion.sprite(now: now)) else { return false }
+        let side = bounds.width
+        let ratio = CGFloat(image.width) / CGFloat(image.height)
+        let height = min(side * 0.70, side * 0.96 / ratio)
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let moving = motion.action == .walk || motion.action == .run
+        let angle = motion.action == .roll ? CGFloat((now - motion.since) / 0.55) * 2 * .pi : 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        pet.contents = image
+        pet.bounds = CGRect(x: 0, y: 0, width: height * ratio, height: height)
+        pet.position = center
+        pet.transform = CATransform3DScale(CATransform3DMakeRotation(angle, 0, 0, 1),
+                                          moving && motion.left ? -1 : 1, 1, 1)
+        folder.isHidden = motion.action != .carry
+        folder.position = CGPoint(x: center.x, y: center.y - height * 0.25)
+        folder.setAffineTransform(CGAffineTransform(scaleX: side / 52, y: side / 52))
+        CATransaction.commit()
+        return true
+    }
 }
