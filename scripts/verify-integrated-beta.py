@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = ROOT / 'docs/integration-beta45-sources.json'
+SPEC = ROOT / 'docs/integration-beta46-sources.json'
 ICONS = ('AmberClaws AstralMage CrimsonArmor EmeraldGiant NightSentinel RedMischief '
          'ShieldGuardian SkyGuardian SkylineAcrobat SpeedRunner StormWielder VioletShadow').split()
 
@@ -94,6 +94,11 @@ def verify_app(app, output, spec):
             data = (resources / name).read_bytes()
             assert data == (ROOT / 'Resources/Pet/sprites' / name).read_bytes(), name
             hashes[name] = hashlib.sha256(data).hexdigest()
+    atlas = 'pointer-panda-atlas.png'
+    assert png_info(resources / atlas) == (1254, 1254)
+    data = (resources / atlas).read_bytes()
+    assert data == (ROOT / 'Resources/Pet/sprites' / atlas).read_bytes()
+    hashes[atlas] = hashlib.sha256(data).hexdigest()
     record = dict(spec, build_sha=git('rev-parse', 'HEAD'),
                   source_branch_sha=os.environ.get('HEAD_SHA', git('rev-parse', 'HEAD')),
                   ci_url=os.environ.get('CI_RUN_URL'),
