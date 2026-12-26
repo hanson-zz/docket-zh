@@ -1,0 +1,142 @@
+{
+  "version": "1.1.0-beta.49",
+  "build": "49",
+  "minimum_macos": "26.0",
+  "architecture": "arm64",
+  "branch": "test/integration-beta49-visual",
+  "base_sha": "6b8924363073748165d41f6b3a5548c98d33766a",
+  "sources": [
+    {
+      "pr": 19,
+      "feature": "Desktop companion 2.0",
+      "sha": "d0c76c80e2086ab0b95b02eb355c592daaf35364"
+    },
+    {
+      "pr": 23,
+      "feature": "Desktop companion 2.1",
+      "sha": "a15a3ce268cc8b55cfd0b6ff400d678da2e0c9b2"
+    },
+    {
+      "pr": 21,
+      "feature": "Time Insights phase A",
+      "sha": "09e3fa4da951fcd0b99d6e794d64860dcca2aec5"
+    },
+    {
+      "pr": 22,
+      "feature": "Time Insights phase B",
+      "sha": "ba1a89aec1c8ab271a3230141bf106a460a14890"
+    },
+    {
+      "pr": 26,
+      "feature": "Time Insights Chrome and Edge websites",
+      "sha": "7e2b1f589cddf4a27e635467c86240388b02f7de"
+    },
+    {
+      "pr": 24,
+      "feature": "Cassette deck A/B themes",
+      "sha": "6007018766e6e2cd1b0eb6e36556c97f5466dad4"
+    },
+    {
+      "pr": 25,
+      "feature": "Centered weather tile, tips in details",
+      "sha": "23432cbf7f7b3cc38c0967e6181ef6660eefb61d"
+    },
+    {
+      "pr": 31,
+      "feature": "Desktop pet visible typing feedback and settings status",
+      "sha": "710f5641b6cef25cbea4b91af5520e9b3add6cbc"
+    },
+    {
+      "pr": 32,
+      "feature": "Higher-contrast dynamic calendar countdown at small sizes",
+      "sha": "94fa776e37f3991bb64d7a98596d7fb136d29c49"
+    },
+    {
+      "pr": 39,
+      "feature": "beta.37 integrated build",
+      "sha": "16305afa3148cf1c4e5e5b24a6918f84c82cd73a"
+    },
+    {
+      "pr": 40,
+      "feature": "Trackpad edges",
+      "sha": "1105fb4078a4f6450d1e5749c77c1534a1dbc3dd"
+    },
+    {
+      "branch": "feature/wechat-file-drop",
+      "feature": "WeChat drag and drop with visible chats",
+      "sha": "21292cc7ee2bc8729723bd184915ed8ceadee69c"
+    },
+    {
+      "feature": "Menu bar icon tray and groups",
+      "sha": "78fe0f9eab355dccb453f0774af0ba454008ab60"
+    },
+    {
+      "feature": "WeChat temporary numeric unread reminder",
+      "sha": "4f6ccaa2d41ef5227fd4689a286869d1d568d29e"
+    },
+    {
+      "feature": "Linked tray groups and shelf layouts",
+      "sha": "a5da6d0d6bd8a8b1fbca45fd28ffe878e5b3ba68"
+    },
+    {
+      "feature": "Minimal magnetic station",
+      "sha": "589a4d9e95440352bc2e1776b236d8978dec39d5"
+    },
+    {
+      "feature": "Pointer companion",
+      "sha": "64a5b95392eaafb257d9a99f0c683af05e1e5592"
+    },
+    {
+      "feature": "Pointer motion and independent paw feedback",
+      "sha": "a675f8f84739f0a2db17cbb7cd339799f13893bb"
+    },
+    {
+      "feature": "Pointer panda animation frames",
+      "sha": "d57b06c64ce3828e147596f6f3a7ca9a714f3035"
+    },
+    {
+      "feature": "桌宠小熊猫毛色校准",
+      "sha": "b25570948e8a098db734bb5880b88956586e8a9e"
+    },
+    {
+      "feature": "全局性能审查与交互优化",
+      "sha": "83e68c8956e8fcc0a3430b03f7be2979523eb5e2"
+    },
+    {
+      "feature": "系统活动四款样式和分段控件统一",
+      "sha": "539a97c4716fdddb720ef343ac1578a7e017d02b"
+    }
+  ],
+  "pending_acceptance": [
+    "按 release-plan-1.1.0.md 执行 beta.49 深浅色与交互验收",
+    "真机性能对比、界面唤醒、贴边响应和多屏回归，详见 performance-beta48.md",
+    "小熊猫走跑、翻滚、睡醒及打字切换色差，毛发边缘与首次加载流畅度",
+    "Verify sprite alignment, both paw directions, roll, sleep, wake and interruption during file drag.",
+    "Pointer companion follow, brake, turn, rest, wake, file drag, and left/right click feedback",
+    "Minimal magnetic station on battery, charging, paused, and verified charge limit",
+    "Linked layout switching in both directions, persistence, deletion and WeChat priority",
+    "Unread counts, hover, clicks, notch clearance, low power, Focus timer and permission revocation",
+    "Menu bar app discovery, permissions, menu actions, drag and drop and group persistence",
+    "Menu bar visibility, notch clearance, hotkey conflicts, sleep and external display recovery",
+    "Trackpad edges, input conflicts, sleep, hot plug and Pro controls",
+    "WeChat accessible chats, fallback, cancellation and manual paste",
+    "Short typing bursts, sustained typing, five-second idle, secure input and mouse paw transitions",
+    "Chinese IME, Escape focus return, quick-card expand vs follow-up, partial answer after network failure",
+    "Notch quick result: scroll up during a long stream, jump to latest, stop, and copy or follow up on the partial result",
+    "Time Insights popover width, empty status, and legible chart and legend on multiple display sizes",
+    "Calendar countdown capsule visibility at standard and large sizes; date and liquid fallback at small sizes",
+    "Calendar at small icon sizes in light and dark appearances, warm countdown phase and transition to the next event",
+    "Desktop pet live animation, hit testing, drag/drop, sleep and input transitions",
+    "Browser extension installation, permissions, private windows and disconnect recovery",
+    "Live music continuity and reopening saved deck theme",
+    "System appearance, multiple displays and runtime CPU/memory/energy measurements"
+  ],
+  "original_branches_unchanged": true,
+  "formal_release": false,
+  "tested_baseline_sha": "85c7127667b74129f301fa24d54b4a8be767ddab",
+  "baseline_feedback": "beta.48 编译与测试通过，真机性能数据待补。",
+  "round_changes": [
+    "系统活动四款概览、历史悬停与按需进程采样",
+    "磁吸充电站、喝水、刘海 AI 分段选择视觉统一"
+  ]
+}
