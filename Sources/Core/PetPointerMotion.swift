@@ -8,6 +8,9 @@ struct PetPointerMotion {
     private var frameInterval = 0.0
     private var sampleTime: TimeInterval = 0
     private var activeAt: TimeInterval = 0
+    static let rollDuration = 1.2
+    static let waveDuration = 0.4
+    static let wakeDuration = 2.0
     private var movedAt: TimeInterval = -.infinity
     private var leftAt: TimeInterval = -.infinity
     private var rightAt: TimeInterval = -.infinity
@@ -89,20 +92,24 @@ struct PetPointerMotion {
             next = .wave
             rolledAt = -.infinity
             since = now
-        } else if now - rolledAt < 0.55 { next = .roll }
-        else if action == .wave && elapsed < 0.32 { next = .wave }
+        } else if now - rolledAt < Self.rollDuration { next = .roll }
+        else if action == .wave && elapsed < Self.waveDuration { next = .wave }
         else if (action == .sleep || action == .lie) && moving { next = .wake }
-        else if action == .wake && elapsed < 0.34 { next = .wake }
+        else if action == .wake && elapsed < Self.wakeDuration && (!moving || elapsed < 0.32) {
+            // 轻推时完整起身，持续移动则尽快跟上，拖放和点按始终优先。
+            next = .wake
+        }
         else if idle >= 30 { next = .sleep }
-        else if idle >= 29.4 { next = .lie }
-        else if idle >= 28 { next = .yawn }
+        else if idle >= 28.6 { next = .lie }
+        else if idle >= 27 { next = .yawn }
         else if idle >= 15 && idle < 16.6 { next = .stretch }
         else if turning || (action == .turn && elapsed < 0.10) { next = .turn }
         else if now - movedAt < 0.16 { next = running ? .run : .walk }
         else { next = .sit }
         // 用步态周期衔接走和跑，跨越速度阈值时不用重播第一帧。
         if next == .walk || next == .run {
-            let cycles = next == .run ? min(3.6, max(1.9, speed / 360)) : min(1.8, max(0.55, speed / 265))
+            let cycles = next == .run ? min(3.25, max(1.7, speed / 400))
+                : min(1.75, max(0.55, speed / 240))
             phase = (phase + step * cycles).truncatingRemainder(dividingBy: 1)
         }
         if next != action { since = now }
@@ -150,6 +157,31 @@ struct PetPointerMotion {
         }
     }
 
+    /// 图集按行依次为翻滚八姿、抬爪四姿、蜷睡至伸展四姿。按时间索引，掉帧不延长动作。
+    func atlasIndex(now: TimeInterval) -> Int? {
+        let elapsed = max(0, now - since)
+        switch action {
+        case .roll:
+            return min(7, Int(elapsed / Self.rollDuration * 8))
+        case .wave:
+            guard paw != .both else { return nil }
+            let frames = [8, 9, 10, 11, 11, 10, 9, 8]
+            return frames[min(7, Int(elapsed / Self.waveDuration * 8))]
+        case .lie:
+            if elapsed < 0.36 { return 0 }
+            return elapsed < 0.95 ? 14 : 13
+        case .sleep: return 12
+        case .wake:
+            if elapsed < 0.25 { return 13 }
+            if elapsed < 0.62 { return 14 }
+            if elapsed < 1.45 { return 15 }
+            return elapsed < 1.7 ? 0 : 7
+        case .sit, .turn: return 7
+        default: return nil
+        }
+    }
+
+    /// 独立帧资源也作为图集加载失败时的退路。
     func sprite(now: TimeInterval) -> String {
         let elapsed = max(0, now - since)
         func arc(_ duration: Double) -> Int {
@@ -164,10 +196,10 @@ struct PetPointerMotion {
             switch paw {
             case .left: return DesktopPetStrip.frontWave.imageName(0)
             case .right: return DesktopPetStrip.frontWave.imageName(1)
-            case .both: return DesktopPetStrip.frontStretch.imageName(0)
+            case .both: return DesktopPetStrip.frontStretch.imageName(arc(Self.waveDuration))
             }
         case .stretch: return DesktopPetStrip.frontStretch.imageName(arc(1.6))
-        case .yawn: return DesktopPetStrip.frontYawn.imageName(arc(1.4))
+        case .yawn: return DesktopPetStrip.frontYawn.imageName(arc(1.6))
         case .lie: return DesktopPetStrip.frontLie.imageName(min(3, Int(elapsed * 7)))
         case .wake: return elapsed < 0.15 ? DesktopPetStrip.frontLie.imageName(1)
             : DesktopPetStrip.frontStretch.imageName(0)

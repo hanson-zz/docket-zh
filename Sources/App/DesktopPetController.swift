@@ -2491,6 +2491,21 @@ struct DesktopPetQuickBarView: View {
 @MainActor
 private final class PetPointerCanvas: NSView {
     private let pet = CALayer()
+    // 同一行各姿势的占位略有差异，按实际透明间隔裁切并对齐脚底。
+    private static let frames: [CGImage?] = {
+        guard let sheet = DesktopPetArt.cgImage("pointer-panda-atlas"),
+              sheet.width == 1254, sheet.height == 1254 else { return [] }
+        let cells: [(Int, Int, Int, Int)] = [
+            (26, 42, 295, 296), (330, 41, 598, 296), (615, 56, 927, 293), (935, 62, 1229, 295),
+            (22, 355, 290, 606), (318, 380, 625, 591), (633, 373, 926, 603), (938, 333, 1210, 603),
+            (15, 643, 282, 925), (323, 642, 592, 925), (631, 641, 905, 925), (937, 639, 1214, 925),
+            (17, 1019, 296, 1241), (322, 1018, 597, 1241), (623, 1018, 904, 1240), (951, 956, 1224, 1241)
+        ]
+        return cells.map { x, y, right, bottom in
+            sheet.cropping(to: CGRect(x: x, y: y, width: right - x, height: bottom - y))
+        }
+    }()
+
     private let folder = CAShapeLayer()
     private var previousAction: PetPointerMotion.Action?
     private var previousStart: TimeInterval = -.infinity
@@ -2524,25 +2539,31 @@ private final class PetPointerCanvas: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     func display(_ motion: PetPointerMotion, now: TimeInterval) -> Bool {
-        guard let image = DesktopPetArt.cgImage(motion.sprite(now: now)) else { return false }
+        let frame = motion.atlasIndex(now: now).flatMap { index -> CGImage? in
+            guard Self.frames.indices.contains(index) else { return nil }
+            return Self.frames[index]
+        }
+        guard let image = frame ?? DesktopPetArt.cgImage(motion.sprite(now: now)) else { return false }
         let side = bounds.width
         let ratio = CGFloat(image.width) / CGFloat(image.height)
-        let height = min(side * 0.70, side * 0.96 / ratio)
-        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let height = frame == nil ? min(side * 0.70, side * 0.96 / ratio)
+            : CGFloat(image.height) * side / 390
+        let center = CGPoint(x: bounds.midX, y: side * 0.15 + height / 2)
         let moving = motion.action == .walk || motion.action == .run
-        let angle = motion.action == .roll ? CGFloat((now - motion.since) / 0.55) * 2 * .pi : 0
+        let flip = moving ? motion.left : frame != nil && motion.action == .wave && motion.paw == .right
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         // 先经正面姿势再转向，避免镜像瞬间翻转。步态帧之间不做叠化。
         if let previousAction, previousAction != motion.action,
            previousAction == .turn || motion.action == .turn || motion.action == .wake
-            || motion.action == .lie || motion.action == .sleep || motion.action == .sit {
+            || motion.action == .lie || motion.action == .sleep || motion.action == .sit
+            || motion.action == .yawn || motion.action == .stretch {
             let fade = CATransition()
             fade.type = .fade
             fade.duration = motion.action == .turn || previousAction == .turn ? 0.08 : 0.14
             pet.add(fade, forKey: "pose")
         }
-        if motion.action == .wave && (previousAction != .wave || previousStart != motion.since) {
+        if motion.action == .wave && frame == nil && (previousAction != .wave || previousStart != motion.since) {
             let tap = CAKeyframeAnimation(keyPath: "transform.translation.y")
             tap.values = [0, 2, 0]
             tap.duration = 0.18
@@ -2553,8 +2574,7 @@ private final class PetPointerCanvas: NSView {
         pet.contents = image
         pet.bounds = CGRect(x: 0, y: 0, width: height * ratio, height: height)
         pet.position = center
-        pet.transform = CATransform3DScale(CATransform3DMakeRotation(angle, 0, 0, 1),
-                                          moving && motion.left ? -1 : 1, 1, 1)
+        pet.transform = CATransform3DMakeScale(flip ? -1 : 1, 1, 1)
         folder.isHidden = motion.action != .carry
         folder.position = CGPoint(x: center.x, y: center.y - height * 0.25)
         folder.setAffineTransform(CGAffineTransform(scaleX: side / 52, y: side / 52))

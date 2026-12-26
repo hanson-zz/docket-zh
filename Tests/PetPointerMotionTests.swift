@@ -39,11 +39,15 @@ final class PetPointerMotionTests: XCTestCase {
 
     func testShakeAndCooldown() {
         var motion = PetPointerMotion()
-        for i in 0...12 {
+        for i in 0...20 {
             let point = CGPoint(x: i.isMultiple(of: 2) ? 0 : 100, y: 20)
             motion.update(point: point, now: Double(i) * 0.1, file: false)
             if i == 3 { XCTAssertNotEqual(motion.action, .roll) }
-            if i == 4 { XCTAssertEqual(motion.action, .roll) }
+            if (4...15).contains(i) { XCTAssertEqual(motion.action, .roll) }
+            if i == 4 {
+                let poses = (0..<8).map { motion.atlasIndex(now: 0.42 + Double($0) * 0.15) }
+                XCTAssertEqual(poses.compactMap { $0 }, Array(0...7))
+            }
         }
         XCTAssertNotEqual(motion.action, .roll)
     }
@@ -124,5 +128,37 @@ final class PetPointerMotionTests: XCTestCase {
         XCTAssertLessThan(second, 132)
         XCTAssertEqual(follow(120, 0.34, screen), 132)
         XCTAssertEqual(follow(-500, 0.4, screen.offsetBy(dx: -1200, dy: 0)), -488)
+    }
+
+    func testPawReachesThenReturns() {
+        for right in [false, true] {
+            var pet = PetPointerMotion()
+            pet.update(point: .zero, now: 0, leftAge: right ? .infinity : 0, rightAge: right ? 0 : .infinity)
+            XCTAssertEqual(pet.paw, right ? .right : .left)
+            let frames = (0..<8).compactMap { pet.atlasIndex(now: 0.02 + Double($0) * 0.05) }
+            XCTAssertEqual(frames, [8, 9, 10, 11, 11, 10, 9, 8])
+            pet.update(point: .zero, now: 0.41)
+            XCTAssertEqual(pet.action, .sit)
+        }
+    }
+
+    func testCurlAndGentleWake() {
+        var pet = PetPointerMotion()
+        pet.update(point: .zero, now: 0)
+        pet.update(point: .zero, now: 27)
+        XCTAssertEqual(pet.action, .yawn)
+        pet.update(point: .zero, now: 28.6)
+        XCTAssertEqual(pet.atlasIndex(now: 29.1), 14)
+        XCTAssertEqual(pet.atlasIndex(now: 29.8), 13)
+        pet.update(point: .zero, now: 30)
+        XCTAssertEqual(pet.atlasIndex(now: 30), 12)
+        let point = CGPoint(x: 4, y: 0)
+        pet.update(point: point, now: 31)
+        for (offset, index) in [(0.1, 13), (0.4, 14), (1.0, 15), (1.5, 0), (1.8, 7)] {
+            pet.update(point: point, now: 31 + offset)
+            XCTAssertEqual(pet.atlasIndex(now: 31 + offset), index)
+        }
+        pet.update(point: point, now: 33.1)
+        XCTAssertEqual(pet.action, .sit)
     }
 }
