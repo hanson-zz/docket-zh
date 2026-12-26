@@ -51,7 +51,7 @@ final class LiquidMotionTests: XCTestCase {
             let instance = WidgetCatalog.make(kind, overrides: ["layout": .string(LiquidMotion.layout)])
             XCTAssertNotNil(instance)
             if let instance {
-                XCTAssertEqual(WidgetCatalog.variantTitle(matching: instance.config, kind: kind), "液态", "\(kind)")
+                XCTAssertEqual(WidgetCatalog.variantTitle(matching: instance.config, kind: kind), kind == .system ? "液态玻璃" : "液态", "\(kind)")
             }
         }
     }
