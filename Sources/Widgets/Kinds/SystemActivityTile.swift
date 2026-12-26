@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// CPU / memory / disk, as numbers, segments (竖条), bars or liquid.
+/// CPU / memory / disk, as numbers, dials, bars or liquid.
 ///
 /// The card itself belongs to the shelf: a click opens the detail panel, which
 /// draws every configured metric at a size that can hold a number. Which
@@ -63,7 +63,25 @@ struct SystemActivityTile: View {
 
     // MARK: Wide layouts
 
+    @ViewBuilder
     private var numbers: some View {
+        if metrics.count <= 2 && !showsChart {
+            VStack(spacing: 2) {
+                ForEach(metrics, id: \.self) { metric in
+                    HStack(spacing: 5) {
+                        Circle().fill(tint(metric)).frame(width: 7, height: 7)
+                        Text(metric.label).font(.system(size: 13))
+                        Spacer(minLength: 2)
+                        reading(metric, size: 16)
+                    }
+                }
+            }.lineLimit(1).minimumScaleFactor(0.75)
+        } else {
+            columns
+        }
+    }
+
+    private var columns: some View {
         HStack(spacing: 0) {
             ForEach(metrics, id: \.self) { metric in
                 VStack(spacing: 3) {
@@ -97,58 +115,32 @@ struct SystemActivityTile: View {
         .lineLimit(1)
     }
 
-    /// 竖条（存的值仍是 rings）：每个读数一根一格一格亮起来的竖条，旁边是
-    /// 大数字和名字。圆只留给圆环仪表，摆在一排一眼就分得开。
+    private func dial(_ metric: Metric) -> some View {
+        ZStack {
+            ActivityDial(level: value(metric), tint: tint(metric), small: true)
+            reading(metric, size: 13).minimumScaleFactor(0.7).padding(.horizontal, 5)
+        }
+        .frame(width: 46, height: 46)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(metric.label)
+        .help(metric.label)
+    }
+
     private var segmentsRow: some View {
         HStack(spacing: 0) {
             ForEach(metrics, id: \.self) { metric in
-                HStack(spacing: 6) {
-                    segmentMeter(metric, width: 7)
-                        .frame(height: 40)
-                    VStack(alignment: .leading, spacing: 1) {
-                        reading(metric, size: 18)
-                        Text(metric.label)
-                            .font(WidgetStyle.note)
-                            .foregroundStyle(WidgetStyle.secondary)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(metric.label)
-                .accessibilityValue(tr("百分之 \(Int((value(metric) * 100).rounded()))"))
+                dial(metric).frame(maxWidth: .infinity)
             }
         }
-    }
-
-    /// 八格竖条，从下往上亮，亮的用读数的颜色，没亮的是淡淡的底。
-    private func segmentMeter(_ metric: Metric, width: CGFloat) -> some View {
-        let count = ShapeMeters.segments
-        let lit = ShapeMeters.litSegments(value(metric), segments: count)
-        return GeometryReader { geo in
-            let gap: CGFloat = 1.5
-            let cell = max(1, (geo.size.height - gap * CGFloat(count - 1)) / CGFloat(count))
-            VStack(spacing: gap) {
-                ForEach((0..<count).reversed(), id: \.self) { index in
-                    RoundedRectangle(cornerRadius: min(2, cell / 2), style: .continuous)
-                        .fill(index < lit ? tint(metric) : Color.primary.opacity(0.13))
-                        .frame(width: width, height: cell)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .frame(width: width)
-        .animation(reduceMotion || context.isPreview ? nil : .easeOut(duration: 0.25), value: lit)
     }
 
     private var bars: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: metrics.count > 3 ? 0 : 2) {
             ForEach(metrics, id: \.self) { metric in
                 HStack(spacing: 8) {
-                    // 条形样式三四行叠在 58pt 里、名字列 44pt 宽，13pt 放不下（英文 Memory 也会被截），保留 11pt。
+                    // 五项时保留紧凑排列，避免超过码头高度。
                     Text(metric.label)
-                        .font(WidgetStyle.caption(11))
+                        .font(WidgetStyle.caption(metrics.count <= 3 ? 13 : 11))
                         .foregroundStyle(WidgetStyle.secondary)
                         .frame(width: 44, alignment: .leading)
                     GeometryReader { geo in
@@ -159,12 +151,12 @@ struct SystemActivityTile: View {
                         }
                     }
                     .frame(height: 6)
-                    reading(metric, size: 11)
+                    reading(metric, size: metrics.count <= 3 ? 13 : 11)
                         .frame(width: 34, alignment: .trailing)
                 }
             }
         }
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.75)
     }
 
     // MARK: 液态
@@ -176,11 +168,10 @@ struct SystemActivityTile: View {
         let chosen = theme?.isChosen == true ? theme?.main(dark: scheme == .dark) : nil
         // 超阈值提醒正在响时也变红。
         let alerting = tint(metric) != metric.color
-        let cupTint = LiquidMotion.isHot(load) || alerting ? Color.red : (chosen ?? metric.color)
+        let cupTint = ((metric == .cpu || metric == .memory || metric == .disk) && LiquidMotion.isHot(load)) || alerting ? Color.red : (chosen ?? metric.color)
         return ZStack {
-            LiquidWater(level: load, tint: cupTint, shape: .circle,
-                        visible: !context.isPreview && ShelfVisibility.shared.cardsOnScreen,
-                        speed: LiquidMotion.busySpeed(load))
+            ActivityOrb(level: load, tint: cupTint,
+                        visible: !context.isPreview && ShelfVisibility.shared.cardsOnScreen)
             reading(metric, size: size)
                 .minimumScaleFactor(0.6)
                 .shadow(color: .black.opacity(0.35), radius: 1, y: 0.5)
@@ -189,7 +180,7 @@ struct SystemActivityTile: View {
         .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(metric.label)
-        .accessibilityValue(tr("百分之 \(Int((load * 100).rounded()))"))
+        .accessibilityValue(metric == .network ? SystemReadout.shortRate(NetworkMetrics.shared.download) : tr("百分之 \(Int((load * 100).rounded()))"))
     }
 
     private func liquid(diameter: CGFloat, size: CGFloat) -> some View {
@@ -250,29 +241,12 @@ struct SystemActivityTile: View {
         .padding(.vertical, 4)
     }
 
-    /// 侧边栏里的竖条：左边一根竖条，右边百分比和名字。
     private var verticalSegments: some View {
         VStack(spacing: 0) {
             ForEach(metrics, id: \.self) { metric in
-                HStack(spacing: 5) {
-                    segmentMeter(metric, width: 6)
-                        .frame(height: 38)
-                    VStack(alignment: .leading, spacing: 0) {
-                        reading(metric, size: 14)
-                        Text(metric.short)
-                            .font(WidgetStyle.label(9))
-                            .foregroundStyle(WidgetStyle.secondary)
-                    }
-                }
-                .frame(height: 54)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(metric.label)
-                .accessibilityValue(tr("百分之 \(Int((value(metric) * 100).rounded()))"))
+                dial(metric).frame(height: 54)
             }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding(.vertical, 4)
+        }.padding(.vertical, 4)
     }
 
     private var verticalBars: some View {
@@ -382,8 +356,11 @@ struct SystemActivityTile: View {
     /// 百分比，网络写速率（“2.4M”）。
     @ViewBuilder
     private func reading(_ metric: Metric, size: CGFloat) -> some View {
-        if metric == .network {
-            let text = context.isPreview ? "2.4M" : SystemReadout.shortRate(NetworkMetrics.shared.download)
+        if !context.isPreview && ((metric == .battery && BatteryMetrics.shared.device(.mac)?.present != true)
+                                  || (metric == .disk && SystemMetrics.shared.diskTotal == 0)) {
+            Text(verbatim: "–").font(.system(size: size))
+        } else if metric == .network {
+            let text = context.isPreview ? "8.2M" : SystemReadout.shortRate(NetworkMetrics.shared.download)
             Text(verbatim: text)
                 .font(.system(size: size, weight: .semibold))
                 .monospacedDigit()
@@ -424,15 +401,7 @@ struct SystemActivityTile: View {
         /// The column has 56pt of usable width, so the long label is out.
         var short: String { label }
 
-        var color: Color {
-            switch self {
-            case .cpu: Color(hex: MetricColor.cpu)
-            case .memory: Color(hex: MetricColor.memory)
-            case .network: Color(hex: MetricColor.netDownload)
-            case .disk: Color(hex: MetricColor.storage)
-            case .battery: Color(hex: MetricColor.batteryPresent)
-            }
-        }
+        var color: Color { ActivityInk.color(rawValue) }
 
         /// 超阈值提醒对应的读数，电池没有。
         var alertKind: SystemMetricKind? { SystemMetricKind(rawValue: rawValue) }
@@ -440,11 +409,11 @@ struct SystemActivityTile: View {
         /// The library has no sampler behind it, so preview tiles show these.
         var sample: Double {
             switch self {
-            case .cpu: 0.24
-            case .memory: 0.63
+            case .cpu: 0.32
+            case .memory: 0.64
             case .network: 0.42
-            case .disk: 0.41
-            case .battery: 0.78
+            case .disk: 0.58
+            case .battery: 0.80
             }
         }
 

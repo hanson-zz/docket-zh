@@ -105,16 +105,14 @@ struct WaterDetail: View {
             MeshBackdrop(color: accent)
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                Picker("", selection: $tab) {
-                    Text("今天").tag(Tab.today)
-                    Text("统计").tag(Tab.history)
-                    Text("目标").tag(Tab.target)
-                    Text("设置").tag(Tab.goal)
-                }
-                .pickerStyle(.segmented)
-                .tint(panelTint.control)
-                .labelsHidden()
-                .controlSize(.small)
+                DetailSegmented(pages: [Tab.today, .history, .target, .goal], title: { item in
+                    switch item {
+                    case .today: tr("今天")
+                    case .history: tr("统计")
+                    case .target: tr("目标")
+                    case .goal: tr("设置")
+                    }
+                }, selected: tab) { tab = $0 }
 
                 switch tab {
                 case .today: todayPage(today, all: all, now: now, streak: streak)

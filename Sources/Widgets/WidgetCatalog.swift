@@ -239,11 +239,11 @@ public enum WidgetCatalog {
               // “数字”，用“显示图表”开关（`chart`，旧卡片本来就存着它）。
               defaults: c(["layout": .string("numbers"), "chart": .bool(false),
                            "metrics": .list([.string("cpu"), .string("memory")])]),
-              variants: [(tr("数字"), ["layout": .string("numbers")]),
-                         // 原来的“圆环”，改成一格一格的竖条；存的值仍是 rings。
-                         (tr("竖条"), ["layout": .string(ShapeMeters.systemSegmentsLayout)]),
-                         (tr("条形"), ["layout": .string("bars")]),
-                         (tr("液态"), ["layout": .string(LiquidMotion.layout)])],
+              variants: [(tr("极简数字"), ["layout": .string("numbers")]),
+                         // 精密仪表继续读取原有 rings 配置。
+                         (tr("精密仪表"), ["layout": .string(ShapeMeters.systemSegmentsLayout)]),
+                         (tr("性能看板"), ["layout": .string("bars")]),
+                         (tr("液态玻璃"), ["layout": .string(LiquidMotion.layout)])],
               supportsCompact: true, selfContained: true),
 
         // No `popupChart`: it was read by nothing, and the detail panel it
@@ -1104,7 +1104,7 @@ public enum WidgetCatalog {
             let metrics = max(1, cfg.strings("metrics", default: ["cpu", "memory"]).count)
             let layout = cfg.string("layout", default: "numbers")
             if layout == "bars" { return CGSize(width: 168, height: 62) }
-            // 竖条（存的值 rings）和液态一样宽：竖条加大数字，每个读数 66。
+            // 仪表沿用原来的宽度，已有布局不变。
             let rings = layout == ShapeMeters.systemSegmentsLayout || layout == LiquidMotion.layout
             // The per-metric widths are content widths; the tile also has to
             // pay for WidgetSurface's horizontal inset, or a two-metric tile

@@ -133,22 +133,9 @@ struct MagneticStation: View {
                     Text(hint).font(.system(size: 13)).foregroundStyle(.panelSecondary)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 2) {
-                    ForEach(MagneticTileStyle.allCases, id: \.rawValue) { item in
-                        Button { choice = item.rawValue } label: {
-                            Text(item.title).font(.system(size: 13, weight: .medium))
-                                .frame(maxWidth: .infinity, minHeight: 24)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .background {
-                            if item == style { RoundedRectangle(cornerRadius: 7).fill(.background).shadow(radius: 1) }
-                        }
-                        .accessibilityAddTraits(item == style ? .isSelected : [])
-                    }
+                DetailSegmented(pages: MagneticTileStyle.allCases, title: { $0.title }, selected: style) {
+                    choice = $0.rawValue
                 }
-                .padding(2)
-                .readableGlass(in: RoundedRectangle(cornerRadius: 9))
                 .help(tr("码头卡片样式"))
                 if mac.present { ChargeLimitSection(now: Date(), compact: true) }
             }

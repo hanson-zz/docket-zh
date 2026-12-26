@@ -27,10 +27,10 @@ final class ShapeMetersTests: XCTestCase {
     /// 竖条存的值仍是 rings：已经放好的“圆环”卡片直接换成竖条，名字改了。
     func testSystemRingsLayoutIsNowCalledSegments() {
         guard let entry = WidgetCatalog.entry(.system) else { return XCTFail("missing") }
-        XCTAssertEqual(entry.variants.map(\.title), ["数字", "竖条", "条形", "液态"])
+        XCTAssertEqual(entry.variants.map(\.title), ["极简数字", "精密仪表", "性能看板", "液态玻璃"])
         let placed = WidgetInstance(kind: .system,
                                     config: WidgetConfig(["layout": .string("rings")]).merging(defaults: entry.defaults))
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .system), "竖条")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .system), "精密仪表")
         XCTAssertEqual(placed.config.string("layout"), ShapeMeters.systemSegmentsLayout)
         // 两个读数仍是 160 宽，卡片在架子上的位置不动。
         XCTAssertEqual(WidgetCatalog.naturalSize(placed).width, 160)
@@ -135,7 +135,7 @@ final class ShapeMetersTests: XCTestCase {
         let old = WidgetConfig(["layout": .string("numbers"), "chart": .bool(true),
                                 "metrics": .list([.string("cpu"), .string("memory")])])
         let placed = WidgetInstance(kind: .system, config: old.merging(defaults: entry.defaults))
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .system), "数字")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: placed.config, kind: .system), "极简数字")
         XCTAssertTrue(ShapeMeters.chartOption(placed.config))
         XCTAssertEqual(WidgetCatalog.naturalSize(placed).width, 168)
     }

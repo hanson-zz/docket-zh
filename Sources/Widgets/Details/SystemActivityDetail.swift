@@ -69,7 +69,8 @@ struct SystemActivityDetail: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 switch mode {
-                case .browse: browse
+                case .browse:
+                    if expanded { browse } else { overview }
                 case .manage: manage
                 }
             }
@@ -82,7 +83,10 @@ struct SystemActivityDetail: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: mode == .browse ? tr("系统活动") : tr("提醒与管理"))
+                HStack(spacing: 5) {
+                    Image(systemName: "waveform.path.ecg").foregroundStyle(ink("cpu"))
+                    Text(verbatim: mode == .browse ? tr("系统活动") : tr("提醒与管理"))
+                }
                     .font(.system(size: 19, weight: .bold))
                     .foregroundStyle(.panelPrimary)
                 Text(verbatim: subtitle)
@@ -96,16 +100,21 @@ struct SystemActivityDetail: View {
             if !context.isPreview {
                 switch mode {
                 case .browse:
-                    Button { switchTo(.manage) } label: {
-                        Text(verbatim: tr("提醒"))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.panelPrimary)
-                            .padding(.horizontal, 13)
-                            .frame(height: 28)
-                            .background(Capsule().fill(.panelFill))
-                            .overlay(Capsule().strokeBorder(.panelStroke, lineWidth: 0.6))
-                            .contentShape(.capsule)
+                    Button {
+                        pendingQuit = nil
+                        quitFailed = nil
+                        expanded.toggle()
+                    } label: {
+                        Image(systemName: expanded ? "chevron.backward" : "chart.xyaxis.line")
+                            .frame(width: 26, height: 28)
                     }
+                    .buttonStyle(.plain)
+                    .help(expanded ? tr("返回概览") : tr("历史与进程"))
+                    .accessibilityLabel(expanded ? tr("返回概览") : tr("历史与进程"))
+                    Button { switchTo(.manage) } label: {
+                        Image(systemName: "gearshape").frame(width: 26, height: 28)
+                    }
+                    .accessibilityLabel(tr("提醒与管理"))
                     .buttonStyle(.plain)
                     .help(tr("超阈值提醒和卡片上显示的读数"))
                 case .manage:
@@ -143,6 +152,156 @@ struct SystemActivityDetail: View {
 
     // MARK: 浏览
 
+    @State private var expanded = false
+    @State private var hovered: String?
+    private var style: SystemOverview { SystemOverview(current.config) }
+    private var battery: Double? {
+        if context.isPreview { return 0.8 }
+        guard let mac = BatteryMetrics.shared.device(.mac), mac.present else { return nil }
+        return mac.level
+    }
+    private var keys: [String] {
+        style.keys(SystemCardMetrics.shown(current.config), battery: battery != nil)
+    }
+    private func value(_ key: String) -> Double? {
+        if context.isPreview {
+            return ["cpu": 0.32, "memory": 0.64, "disk": 0.58, "battery": 0.80, "network": 0.6][key]
+        }
+        switch key {
+        case "cpu": return metrics.cpu
+        case "memory": return metrics.memory
+        case "disk": return metrics.diskTotal > 0 ? metrics.disk : nil
+        case "battery": return battery
+        default: return SystemCardMetrics.networkFraction(NetworkMetrics.shared.download)
+        }
+    }
+
+    private func label(_ key: String) -> String {
+        if key == "network" { return context.isPreview ? "8.2M" : SystemReadout.shortRate(NetworkMetrics.shared.download) }
+        guard let level = value(key) else { return "–" }
+        return "\(SystemReadout.percent(level))%"
+    }
+
+    private func ink(_ key: String) -> Color {
+        if let metric = SystemMetricKind(rawValue: key), isFiring(metric) { return red }
+        return ActivityInk.color(key)
+    }
+
+    private var overview: some View {
+        VStack(spacing: 12) {
+            switch style {
+            case .numbers:
+                HStack(spacing: 16) {
+                    ForEach(Array(keys.prefix(2)), id: \.self) { key in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(verbatim: Self.metricTitle(key)).font(.system(size: 14))
+                            Text(verbatim: label(key)).font(.system(size: 30, weight: .bold)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                            if let kind = SystemMetricKind(rawValue: key) {
+                                let reading = readout(kind)
+                                spark(key == "disk" ? reading.series.map { -$0 } : reading.series, minimumSpan: reading.minimumSpan)
+                                    .stroke(ink(key), lineWidth: 1.6).frame(height: 30)
+                            } else {
+                                meter(key).frame(height: 30)
+                            }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                ForEach(Array(SystemCardMetrics.shown(current.config).dropFirst(2)), id: \.self) { metricBar($0) }
+                networkRow
+                ranked
+            case .rings:
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(Array(keys.prefix(4)), id: \.self) { instrument($0, liquid: false) }
+                }
+                ForEach(Array(keys.dropFirst(4)), id: \.self) { metricBar($0) }
+                trends
+            case .bars:
+                ForEach(keys, id: \.self) { metricBar($0) }
+                Divider()
+                ranked
+            case .liquid:
+                HStack(spacing: 8) {
+                    ForEach(Array(keys.prefix(2)), id: \.self) { instrument($0, liquid: true) }
+                }
+                ForEach(Array(keys.dropFirst(2)), id: \.self) { metricBar($0) }
+                trends
+            }
+        }
+        .foregroundStyle(.panelPrimary)
+    }
+
+    private var trends: some View {
+        let now = Date.now
+        let history = context.isPreview ? Self.sampleHistory(now: now) : metrics.dayHistory
+        return VStack(spacing: 5) {
+            if !keys.prefix(2).elementsEqual(["cpu", "memory"]) || isFiring(.cpu) || isFiring(.memory) {
+                HStack {
+                    Text(verbatim: "CPU").foregroundStyle(ActivityInk.color("cpu").panelReadable)
+                    Text(verbatim: tr("内存")).foregroundStyle(ActivityInk.color("memory").panelReadable)
+                }.font(.system(size: 13, weight: .medium))
+            }
+            ActivityTrends(samples: history.window(now: now), end: SystemActivityHistory.minute(of: now),
+                           compact: style == .liquid)
+        }
+    }
+
+    private var networkRow: some View {
+        let down = SystemReadout.rate(context.isPreview ? 8_200_000 : NetworkMetrics.shared.download)
+        let up = SystemReadout.rate(context.isPreview ? 1_400_000 : NetworkMetrics.shared.upload)
+        return HStack(spacing: 5) {
+            Text(verbatim: tr("网络"))
+            Spacer()
+            Image(systemName: "arrow.down").foregroundStyle(ink("cpu"))
+            Text(verbatim: down.value + " " + down.unit)
+            Image(systemName: "arrow.up").foregroundStyle(ink("memory"))
+            Text(verbatim: up.value + " " + up.unit)
+        }.font(.system(size: 13, weight: .medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    private func instrument(_ key: String, liquid: Bool) -> some View {
+        ZStack {
+            if liquid {
+                ActivityOrb(level: value(key) ?? 0, tint: ink(key), visible: !context.isPreview)
+            } else {
+                ActivityDial(level: value(key) ?? 0, tint: ink(key))
+            }
+            VStack(spacing: 2) {
+                Text(verbatim: label(key)).font(.system(size: liquid ? 25 : 19, weight: .bold)).monospacedDigit()
+                Text(verbatim: Self.metricTitle(key)).font(.system(size: 13, weight: .medium))
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: liquid ? 99 : 68)
+        }
+        .frame(width: liquid ? 128 : 104, height: liquid ? 128 : 104)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func meter(_ key: String) -> some View {
+        GeometryReader { geo in
+            Capsule().fill(.panelTrack)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(ink(key)).frame(width: geo.size.width * min(1, max(0, value(key) ?? 0)))
+                }
+        }.frame(height: 9)
+    }
+
+    private func metricBar(_ key: String) -> some View {
+        HStack(spacing: 10) {
+            Text(verbatim: Self.metricTitle(key)).frame(width: 70, alignment: .leading)
+            meter(key)
+            Text(verbatim: label(key)).monospacedDigit().frame(width: 60, alignment: .trailing)
+        }
+        .font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var ranked: some View {
+        processes
+            .onAppear { if !context.isPreview { ProcessMonitor.shared.begin() } }
+            .onDisappear { if !context.isPreview { ProcessMonitor.shared.end() } }
+    }
+
     private var browse: some View {
         let page = DetailPanelSections.page(stored: storedPage, available: BrowsePage.allCases) ?? .day
         // 四格读数压到约 78pt、竖向间距 12→10、进程行 44→34：「占用最高」页
@@ -156,11 +315,10 @@ struct SystemActivityDetail: View {
             }
             switch page {
             case .day: dayChart
-            case .processes: processes
+            case .processes: ranked
             }
         }
-        .onAppear { if !context.isPreview { ProcessMonitor.shared.begin() } }
-        .onDisappear { if !context.isPreview { ProcessMonitor.shared.end() } }
+
     }
 
     // MARK: 四格读数
@@ -383,30 +541,17 @@ struct SystemActivityDetail: View {
     // MARK: 占用最高
 
     private var processes: some View {
-        let rows = context.isPreview ? Self.sampleRows : monitor.rows
+        let all = context.isPreview ? Self.sampleRows : monitor.rows
+        let rows = Array(all.prefix(!expanded && style == .numbers ? 3 : 5))
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(verbatim: tr("占用最高"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.panelSecondary)
                 Spacer(minLength: 0)
-                Menu {
-                    ForEach(ProcessSort.allCases, id: \.self) { sort in
-                        Button(sort.title) { ProcessMonitor.shared.sort = sort }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(verbatim: monitor.sort.title)
-                            .font(.system(size: 13, weight: .semibold))
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .foregroundStyle(.panelPrimary)
-                }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .fixedSize()
+                DetailSegmented(pages: ProcessSort.allCases, title: { $0 == .cpu ? "CPU" : tr("内存") },
+                                selected: monitor.sort) { monitor.sort = $0 }
+                    .frame(width: 134)
                 .disabled(context.isPreview)
             }
             .padding(.bottom, 4)
@@ -445,6 +590,10 @@ struct SystemActivityDetail: View {
     private func processRow(_ row: ProcessUsageRow) -> some View {
         let name = context.isPreview ? row.name : monitor.name(for: row)
         let canQuit = !context.isPreview && monitor.canQuit(row)
+        let cpu = monitor.sort == .cpu
+        let fraction = cpu ? row.cpuPercent / 100 : Double(row.memory) / Double(ProcessInfo.processInfo.physicalMemory)
+        let high = fraction >= (cpu ? 0.8 : 0.25)
+        let detailed = !expanded && style == .bars
         return HStack(spacing: 10) {
             processIcon(row, size: 24)
             Text(verbatim: name)
@@ -453,6 +602,15 @@ struct SystemActivityDetail: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 6)
+            if detailed {
+                GeometryReader { geo in
+                    Capsule().fill(.panelTrack)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(high ? Color.orange : ink(cpu ? "cpu" : "memory"))
+                                .frame(width: geo.size.width * min(1, max(0, fraction)))
+                        }
+                }.frame(width: 72, height: 6)
+            }
             Text(verbatim: monitor.sort == .cpu ? ProcessRanking.cpuText(row.cpuPercent)
                                                 : ProcessRanking.memoryText(row.memory))
                 .font(.system(size: 14, weight: .semibold))
@@ -472,6 +630,7 @@ struct SystemActivityDetail: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
+                .opacity(detailed && hovered != row.id ? 0 : 1)
                 .help(tr("退出 \(name)"))
             } else {
                 // 系统进程和码头自己不给退出，留出同样的宽度让数字对齐。
@@ -480,7 +639,12 @@ struct SystemActivityDetail: View {
             }
         }
         .frame(height: 34)
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        .background(RoundedRectangle(cornerRadius: 8).fill(high && detailed ? Color.orange.opacity(0.16) : Color.clear))
+        .onHover { inside in
+            if inside { hovered = row.id } else if hovered == row.id { hovered = nil }
+        }
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
@@ -862,9 +1026,9 @@ struct SystemActivityDetail: View {
     private static func sampleHistory(now: Date) -> SystemActivityHistory {
         var history = SystemActivityHistory()
         let end = SystemActivityHistory.minute(of: now)
-        for step in 0..<96 {
-            let minute = end - (95 - step) * 15
-            let t = Double(step)
+        for step in 0..<1440 {
+            let minute = end - (1439 - step)
+            let t = Double(step) / 15
             let offset: Double = (t - 56) / 2.2
             let spike: Double = 0.7 * exp(-(offset * offset))
             let base: Double = 0.22 + 0.06 * sin(t / 2.3)

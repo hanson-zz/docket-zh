@@ -434,7 +434,10 @@ private struct AIModeSegments: View {
                         .padding(.horizontal, 10)
                         .frame(height: 24)
                         .background {
-                            if selected { Capsule().fill(.panelRaised).panelLift() }
+                            if selected {
+                                RoundedRectangle(cornerRadius: 7).fill(.panelRaised).panelLift()
+                                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.panelStroke, lineWidth: 0.8))
+                            }
                         }
                         .contentShape(Capsule())
                         .opacity(option.available || selected ? 1 : 0.55)
@@ -448,7 +451,8 @@ private struct AIModeSegments: View {
             }
         }
         .padding(2)
-        .background(Capsule().fill(.panelFill))
+        .background(RoundedRectangle(cornerRadius: 9).fill(.panelFill))
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.panelStroke, lineWidth: 0.8))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tr("打开方式"))
     }

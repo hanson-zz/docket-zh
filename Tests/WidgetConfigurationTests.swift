@@ -19,8 +19,8 @@ final class WidgetConfigurationTests: XCTestCase {
                                                                     "chart": .bool(true)])
         else { return XCTFail("system widget missing from catalog") }
 
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: plain.config, kind: .system), "数字")
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: graphed.config, kind: .system), "数字")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: plain.config, kind: .system), "极简数字")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: graphed.config, kind: .system), "极简数字")
         XCTAssertFalse(ShapeMeters.chartOption(plain.config))
         XCTAssertTrue(ShapeMeters.chartOption(graphed.config))
         XCTAssertTrue(WidgetCatalog.applies("chart", to: graphed.config, kind: .system))
@@ -29,11 +29,11 @@ final class WidgetConfigurationTests: XCTestCase {
 
     func testEverySystemVariantReportsItsOwnTitle() {
         let expected: [([String: WidgetConfig.Value], String)] = [
-            (["layout": .string("numbers"), "chart": .bool(false)], "数字"),
-            (["layout": .string("numbers"), "chart": .bool(true)], "数字"),
-            (["layout": .string("rings")], "竖条"),
-            (["layout": .string("bars")], "条形"),
-            (["layout": .string("liquid")], "液态"),
+            (["layout": .string("numbers"), "chart": .bool(false)], "极简数字"),
+            (["layout": .string("numbers"), "chart": .bool(true)], "极简数字"),
+            (["layout": .string("rings")], "精密仪表"),
+            (["layout": .string("bars")], "性能看板"),
+            (["layout": .string("liquid")], "液态玻璃"),
         ]
         for (overrides, title) in expected {
             guard let instance = WidgetCatalog.make(.system, overrides: overrides) else {
@@ -69,7 +69,7 @@ final class WidgetConfigurationTests: XCTestCase {
                                                                      "chart": .bool(true)]) else {
             return XCTFail("system widget missing from catalog")
         }
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: instance.config, kind: .system), "竖条")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: instance.config, kind: .system), "精密仪表")
     }
 
     /// Unrelated user options must not disturb the style row.
@@ -125,9 +125,9 @@ final class WidgetConfigurationTests: XCTestCase {
     func testALegacyConfigWithoutAChartKeySelectsNumbers() {
         guard let entry = WidgetCatalog.entry(.system) else { return XCTFail("missing") }
         let old = WidgetConfig(["layout": .string("numbers")])
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: old, kind: .system), "数字")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: old, kind: .system), "极简数字")
         let merged = old.merging(defaults: entry.defaults)
-        XCTAssertEqual(WidgetCatalog.variantTitle(matching: merged, kind: .system), "数字")
+        XCTAssertEqual(WidgetCatalog.variantTitle(matching: merged, kind: .system), "极简数字")
         XCTAssertFalse(ShapeMeters.chartOption(merged))
     }
 

@@ -869,6 +869,7 @@ enum WidgetDetail {
     /// （`Anniversary.panelWidth`），其余按种类。
     @MainActor
     static func width(_ instance: WidgetInstance) -> CGFloat {
+        if instance.kind == .system { return SystemOverview(instance.config).width }
         if instance.kind == .timeInsights {
             return TimeInsightsLayout.panelWidth(screenWidth: NSScreen.main?.visibleFrame.width)
         }
