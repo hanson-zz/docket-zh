@@ -257,7 +257,7 @@ final class IslandController {
             MainActor.assumeIsolated { self?.readBrightness() }
         }
         timer.tolerance = 0.05
-        RunLoop.main.add(timer, forMode: .common)
+        VisualTimers.shared.add(timer)
         brightnessTimer = timer
     }
 

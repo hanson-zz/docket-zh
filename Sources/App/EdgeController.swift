@@ -51,8 +51,7 @@ final class EdgeController {
     @ObservationIgnored private lazy var contacts = EdgeContacts()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
-    @ObservationIgnored private var sleeping = false
-    @ObservationIgnored private var inactive = false
+    @ObservationIgnored private var pause = VisualPause()
     @ObservationIgnored private var gestures: [UInt: EdgeGesture] = [:]
     @ObservationIgnored private var pointerTap: CFMachPort?
     @ObservationIgnored private var source: CFRunLoopSource?
@@ -67,29 +66,26 @@ final class EdgeController {
 
     func apply() {
         let workspace = NSWorkspace.shared.notificationCenter
-        for observer in observers { workspace.removeObserver(observer) }
-        observers.removeAll()
-        sleeping = false
-        inactive = false
         guard settings.enabled else {
-            if !observers.isEmpty || connected || pointerTap != nil || reloadTask != nil { stop() }
+            guard !observers.isEmpty || connected || pointerTap != nil || reloadTask != nil else { return }
+            for observer in observers { workspace.removeObserver(observer) }
+            observers.removeAll()
+            pause = VisualPause()
+            stop()
             return
         }
+        guard observers.isEmpty else { return }
+        pause = VisualTimers.shared.pause
         supported = contacts != nil
         guard supported else { return }
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
-                     NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+        for (name, reason, active) in VisualTimers.events {
             let token = workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    switch name {
-                    case NSWorkspace.willSleepNotification: self.sleeping = true
-                    case NSWorkspace.didWakeNotification: self.sleeping = false
-                    case NSWorkspace.sessionDidResignActiveNotification: self.inactive = true
-                    default: self.inactive = false
-                    }
-                    self.stop()
-                    self.scheduleReload()
+                    let wasPaused = self.pause.paused
+                    self.pause.set(reason, active: active)
+                    guard self.pause.paused != wasPaused else { return }
+                    if self.pause.paused { self.stop() } else { self.scheduleReload() }
                 }
             }
             observers.append(token)
@@ -98,22 +94,23 @@ final class EdgeController {
     }
 
     func scheduleReload() {
-        guard settings.enabled, !sleeping, !inactive else { return }
+        guard settings.enabled, !pause.paused else { return }
         reloadTask?.cancel()
         reloadTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
+            self?.reloadTask = nil
             self?.restart()
         }
     }
 
     func checkPermission() {
-        guard settings.enabled, supported, !sleeping, !inactive else { return }
+        guard settings.enabled, supported, !pause.paused else { return }
         if needsPermission || !AXIsProcessTrusted() { restart() }
     }
 
     private func restart() {
-        guard settings.enabled, !sleeping, !inactive, let contacts else { return }
+        guard settings.enabled, !pause.paused, let contacts else { return }
         backlight = EdgeBacklight()
         guard AXIsProcessTrusted(), installPointerTap() else {
             stop()
@@ -179,6 +176,8 @@ final class EdgeController {
 
     func receive(device: UInt, point: CGPoint?, count: Int, time: Double) {
         guard settings.enabled, connected, contacts?.contains(device) == true else { return }
+        // 被拒绝的手势只能在全部抬起后重置。设置预览仍逐帧显示触点。
+        if preview == nil, gestures[device]?.canSkipSample(count: count) == true { return }
         if CleanMode.shared.isActive {
             // 清洁时私有触点回调仍可到达，不能把擦拭当作音量或亮度手势。
             if count == 0 { gestures[device] = nil }

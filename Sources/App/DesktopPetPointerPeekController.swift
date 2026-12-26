@@ -46,7 +46,7 @@ final class DesktopPetPointerPeekController {
             MainActor.assumeIsolated { DesktopPetPointerPeekController.shared.tick() }
         }
         timer.tolerance = 0.3
-        RunLoop.main.add(timer, forMode: .common)
+        VisualTimers.shared.add(timer)
         self.timer = timer
         lastPointer = NSEvent.mouseLocation
     }

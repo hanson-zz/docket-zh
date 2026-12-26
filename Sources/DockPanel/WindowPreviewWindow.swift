@@ -99,7 +99,7 @@ final class WindowPreviewWindow {
         let timer = Timer(timeInterval: 0.1, repeats: true) { _ in
             MainActor.assumeIsolated { WindowPreviewWindow.shared.step() }
         }
-        RunLoop.main.add(timer, forMode: .common)
+        VisualTimers.shared.add(timer)
         self.timer = timer
     }
 

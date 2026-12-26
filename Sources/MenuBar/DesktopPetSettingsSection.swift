@@ -81,6 +81,7 @@ struct DesktopPetSettingsSection: View {
                     Text("指针伴侣").tag(2)
                 }
                 .pickerStyle(.segmented)
+                CompanionDemo(follows: settings.pointerCompanion, peeks: settings.pointerPeek)
                 if settings.pointerCompanion {
                     Text("小熊猫会跟着指针走跑，点击时挥爪，快速来回移动时翻滚，静止 30 秒后睡觉。拖文件时抱住文件夹，打字或靠近码头时回到停靠处。打字动作需开启打字陪伴和灵动表情。")
                         .font(.system(size: 13)).foregroundStyle(.secondary)
@@ -246,5 +247,83 @@ struct DesktopPetSettingsSection: View {
     private func turnOnRescue() {
         explained = true
         settings.trashRescue = true
+    }
+}
+
+/// 只在设置行里演示，复用真实动作帧。切换模式、重复点击或离开时取消上一次播放。
+private struct CompanionDemo: View {
+    let follows: Bool
+    let peeks: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var replay = 0
+    @State private var step = 0
+    @State private var motion = PetPointerMotion()
+
+    private var mascot: FocusMascot {
+        FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked)
+    }
+
+    private var image: CGImage? {
+        let name: String
+        if peeks {
+            return DesktopPetPointerPeek.imageCandidates(mascot).compactMap { DesktopPetArt.cgImage($0) }.first
+        } else if mascot == .panda {
+            name = (step > 5 && step < 23 ? DesktopPetStrip.frontWave : .frontSit).imageName(step / 4)
+        } else {
+            name = DesktopPetSkin.imageName(mascot, step > 5 && step < 23 ? .cheer : .sit)
+        }
+        return DesktopPetArt.cgImage(name)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if follows && mascot != .panda {
+                Text("指针伴侣仅支持小熊猫，请先切换角色。")
+                    .foregroundStyle(.secondary)
+            } else {
+                Button("立即体验") { replay += 1 }
+                Spacer()
+                if follows {
+                    PointerDemoFrame(motion: motion, time: Double(step) / 20)
+                        .frame(width: 56, height: 56)
+                        .offset(x: CGFloat(min(step, 20) - 20) * 3)
+                } else if let image {
+                    Image(decorative: image, scale: 2)
+                        .resizable().scaledToFit()
+                        .frame(width: 56, height: 48)
+                        .offset(y: peeks ? max(0, 48 - CGFloat(step) * 4) : 0)
+                        .clipped()
+                }
+            }
+        }
+        .font(.system(size: 13))
+        .frame(minHeight: 56)
+        .task(id: "\(follows)-\(peeks)-\(replay)-\(reduced)-\(mascot.rawValue)") {
+            let still = reduced || ProcessInfo.processInfo.isLowPowerModeEnabled
+            var sample = PetPointerMotion()
+            for index in (still ? 36 : 0)...36 {
+                guard !Task.isCancelled else { return }
+                step = index
+                if follows {
+                    sample.update(point: CGPoint(x: min(index, 20) * 10, y: 0),
+                                  now: Double(index) / 20, leftAge: index == 24 ? 0 : .infinity)
+                    motion = sample
+                }
+                if index < 36 { try? await Task.sleep(for: .milliseconds(50)) }
+            }
+        }
+    }
+}
+
+private struct PointerDemoFrame: NSViewRepresentable {
+    let motion: PetPointerMotion
+    let time: TimeInterval
+
+    func makeNSView(context: Context) -> PetPointerCanvas {
+        PetPointerCanvas(frame: CGRect(x: 0, y: 0, width: 56, height: 56))
+    }
+
+    func updateNSView(_ view: PetPointerCanvas, context: Context) {
+        _ = view.display(motion, now: time)
     }
 }

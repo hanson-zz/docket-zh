@@ -56,6 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 在第一个界面定时器出现前接收休眠状态，避免熄屏期间新建轮询。
+        _ = VisualTimers.shared
         let state = AppState()
         self.state = state
 

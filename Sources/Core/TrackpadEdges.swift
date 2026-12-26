@@ -101,6 +101,10 @@ struct EdgeGesture {
         if start != nil || blocked { reject() } else { self = Self() }
     }
 
+    func canSkipSample(count: Int) -> Bool {
+        blocked && count > 0
+    }
+
     mutating func sample(_ point: CGPoint?, count: Int, time: Double, settings: TrackpadEdges,
                          fn: Bool = false, fine: Bool = false, pressed: Bool = false) -> Action? {
         // 清洁、丢帧或设备时间异常后，等所有手指抬起再接受下一次落指。

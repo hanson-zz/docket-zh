@@ -79729,6 +79729,28 @@
           }
         }
       }
+    },
+    "立即体验" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Now"
+          }
+        }
+      }
+    },
+    "指针伴侣仅支持小熊猫，请先切换角色。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to the red panda to use Pointer Companion."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

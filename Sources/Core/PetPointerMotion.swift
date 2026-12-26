@@ -119,7 +119,17 @@ struct PetPointerMotion {
     /// 用真实采样间隔平滑追赶，停止时逐渐收敛。跨屏、边缘换侧和遮挡时直接让开。
     mutating func follow(point: CGPoint, bounds: CGRect, side: CGFloat) -> CGRect {
         let dt = frameInterval
-        let target = Self.frame(point: point, bounds: bounds, side: side)
+        var target = Self.frame(point: point, bounds: bounds, side: side)
+        // 刚在屏幕边缘换侧时，留出 8 点回程距离，避免指针轻微抖动就来回跳。
+        if let goal, displayBounds == bounds, goal.width == side {
+            let gap: CGFloat = 12
+            let leftX = point.x - gap - side
+            let upperY = point.y + gap
+            if goal.maxX < point.x, target.minX > point.x, bounds.maxX - target.maxX < 8,
+               leftX >= bounds.minX { target.origin.x = leftX }
+            if goal.minY > point.y, target.maxY < point.y, target.minY - bounds.minY < 8,
+               upperY + side <= bounds.maxY { target.origin.y = upperY }
+        }
         defer {
             goal = target
             displayBounds = bounds

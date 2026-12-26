@@ -24,6 +24,7 @@ final class DockPanelController: NSObject, NSWindowDelegate {
     private var menuIsOpen = false
     private var menuObservers: [any NSObjectProtocol] = []
     private var pollTimer: Timer?
+    private var polling = ShelfPolling()
 
     /// How close to the screen edge the pointer must get to bring the shelf back.
     private let revealZoneDepth: CGFloat = 3
@@ -635,21 +636,22 @@ final class DockPanelController: NSObject, NSWindowDelegate {
 
     // MARK: Auto-hide
 
-    /// Polls the pointer rather than installing a global event monitor.
-    ///
-    /// While hidden the shelf is off-screen, so its own tracking area can never
-    /// fire - something has to watch the screen edge. `NSEvent.mouseLocation`
-    /// is a plain static read needing no permission, and 30Hz of that is far
-    /// cheaper than a global event tap (which users would have to approve).
+    /// 保留现有轮询方式，不新增全局事件监听或权限。
     private func startPolling() {
         guard pollTimer == nil else { return }
-        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.poll() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        pollTimer = timer
+        polling = ShelfPolling()
+        schedulePoll()
         revealed = false
         gesture.start { [weak self] in self?.follow($0) }
+    }
+
+    private func schedulePoll() {
+        pollTimer?.invalidate()
+        let timer = Timer(timeInterval: polling.slow ? 0.1 : 1.0 / 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+        VisualTimers.shared.add(timer)
+        pollTimer = timer
     }
 
     private func stopPolling() {
@@ -686,8 +688,12 @@ final class DockPanelController: NSObject, NSWindowDelegate {
     private let swipeSettle: TimeInterval = 0.5
 
     private func poll() {
-        guard panel != nil else { return }
+        guard panel != nil, pollTimer != nil else { return }
         let mouse = NSEvent.mouseLocation
+        let wasSlow = polling.slow
+        polling.update(point: mouse, now: ProcessInfo.processInfo.systemUptime,
+                       interacting: revealed || swiping || menuIsOpen || NSEvent.pressedMouseButtons != 0)
+        if wasSlow != polling.slow { schedulePoll() }
 
         // 扩展栏自动隐藏时（只有这时才轮询指针），分组窗口和文件夹小窗在指针
         // 离开它们和扩展栏 0.5 秒后收起；按着鼠标拖东西、快速查看、菜单、

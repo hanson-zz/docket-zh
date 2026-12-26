@@ -285,7 +285,7 @@ final class DesktopPetController: NSObject {
             }
         }
         timer.tolerance = 0.5
-        RunLoop.main.add(timer, forMode: .common)
+        VisualTimers.shared.add(timer)
         geometryTimer = timer
         observeSleep()
         newsPrimed = false
@@ -589,7 +589,7 @@ final class DesktopPetController: NSObject {
                 MainActor.assumeIsolated { DesktopPetController.shared.advance() }
             }
             timer.tolerance = 0.2 / rate
-            RunLoop.main.add(timer, forMode: .common)
+            VisualTimers.shared.add(timer)
             restingTimer = timer
         }
     }
@@ -2490,8 +2490,9 @@ struct DesktopPetQuickBarView: View {
 
 /// 跟随用的透明画布，不注册拖放目标。动作帧沿用桌宠的透明素材。
 @MainActor
-private final class PetPointerCanvas: NSView {
+final class PetPointerCanvas: NSView {
     private let pet = CALayer()
+    private var previousSide: CGFloat = 0
     // 同一行各姿势的占位略有差异，按实际透明间隔裁切并对齐脚底。
     private static let frames: [CGImage?] = {
         guard let sheet = DesktopPetArt.cgImage("pointer-panda-atlas"),
@@ -2540,6 +2541,9 @@ private final class PetPointerCanvas: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     func display(_ motion: PetPointerMotion, now: TimeInterval) -> Bool {
+        // 坐定或蜷睡时仍采样点击，但同尺寸同姿势不必重复提交图层。
+        if previousAction == motion.action, motion.action == .sit || motion.action == .sleep,
+           previousSide == bounds.width { return true }
         let frame = motion.atlasIndex(now: now).flatMap { index -> CGImage? in
             guard Self.frames.indices.contains(index) else { return nil }
             return Self.frames[index]
@@ -2570,6 +2574,7 @@ private final class PetPointerCanvas: NSView {
             tap.duration = 0.18
             pet.add(tap, forKey: "tap")
         }
+        previousSide = side
         previousAction = motion.action
         previousStart = motion.since
         pet.contents = image
