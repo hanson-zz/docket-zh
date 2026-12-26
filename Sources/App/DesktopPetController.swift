@@ -2398,8 +2398,9 @@ enum DesktopPetArt {
     static func cgImage(_ name: String) -> CGImage? {
         if let image = cgCache[name] { return image }
         guard let image = image(name)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        cgCache[name] = image
-        return image
+        let frame = DesktopPetCoat.profile(for: name)?.render(image) ?? image
+        cgCache[name] = frame
+        return frame
     }
 
     static func size(_ pose: DesktopPetPose) -> CGSize {
