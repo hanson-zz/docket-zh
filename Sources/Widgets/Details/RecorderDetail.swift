@@ -15,6 +15,7 @@ import SwiftUI
 /// 和列表都免费；转文字、裁剪和编辑是 Pro（`ProLicenseGate.canUseRecorderTools`）。
 /// 没解锁时这几个钮带 Pro 标，点了弹付费墙，不盖锁、不改配置，已有的文字照旧存着。
 struct RecorderDetail: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     @Environment(\.panelTint) private var panelTint
     var instance: WidgetInstance
     var context: WidgetContext
@@ -347,7 +348,7 @@ struct RecorderDetail: View {
     private func playback(_ item: VoiceRecorder.Recording) -> some View {
         let active = recorder.playingURL == item.url
         let live = active && recorder.isPlaying && scrub == nil
-        return TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !live)) { _ in
+        return TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !drawingVisible || !live)) { _ in
             let _ = redraw
             let duration = item.duration ?? recorder.analyses[item.url]?.duration ?? 0
             let now = active ? recorder.currentTime : 0

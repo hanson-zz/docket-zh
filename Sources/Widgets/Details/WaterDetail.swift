@@ -12,7 +12,7 @@ import SwiftUI
 /// 删除）。
 ///
 /// 统计（连续、本月、7 天平均、柱状、月历和近七天报告）、目标（推荐量、
-/// 明细、个人情况、手动目标）、液态版设置保留提醒和复位，其他样式还可选择角色。
+/// 明细、个人情况、手动目标）、液态版设置保留提醒和复位，角色统一在小组件配置中选择。
 struct WaterDetail: View {
     /// 颜色面板里选的强调色，没选过是 nil，用原来的颜色（见 `PanelTint`）。
     @Environment(\.panelTint) private var panelTint
@@ -25,6 +25,7 @@ struct WaterDetail: View {
 
     private enum Tab: Hashable { case today, history, target, goal }
 
+    @Environment(\.detailDrawingVisible) private var windowShown
     @State private var tab: Tab = .today
     @State private var drink: DrinkPick = .builtIn(.water)
     /// The drink being added or edited, nil while the editor is closed.
@@ -202,7 +203,7 @@ struct WaterDetail: View {
             }
             .monospacedDigit()
             .lineLimit(1)
-            LiquidWaterGlass(day: today, showPanda: showGlassPanda, still: reduceMotion || context.isPreview)
+            LiquidWaterGlass(day: today, showPanda: showGlassPanda, still: reduceMotion || context.isPreview || !windowShown || ProcessInfo.processInfo.isLowPowerModeEnabled)
             drinkSummary
             HStack(spacing: 6) {
                 ForEach(WaterCupPage.cupButtons(cup: WaterIntake.cupSize(instance.config)), id: \.size) { button in
@@ -256,13 +257,14 @@ struct WaterDetail: View {
         return HStack(alignment: .center, spacing: 12) {
             // 自己的动画时钟，只在面板开着时走：卡片的水面不动，面板的轻轻动。
             // 减少动态效果时水面静止，只每秒看一次表情（喝一杯举杯的三秒）。
-            TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 24, paused: context.isPreview)) { tick in
+            let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
+            TimelineView(.animation(minimumInterval: still ? 1 : 1.0 / 24, paused: context.isPreview || !windowShown)) { tick in
                 let mood: WaterMood = context.isPreview ? .idle : WaterMood.at(tick.date, config: instance.config)
                 let parched = !context.isPreview && WaterParched.isParched(instance.config, now: tick.date)
                 WaterCupGauge(character: character, mood: mood, level: level, celebrating: done,
                               parched: WaterCupPage.showsSkeleton(parched: parched, mood: mood),
-                              height: cupHeight, reduceMotion: reduceMotion,
-                              phase: context.isPreview || reduceMotion ? nil : tick.date.timeIntervalSinceReferenceDate,
+                              height: cupHeight, reduceMotion: still,
+                              phase: context.isPreview || still ? nil : tick.date.timeIntervalSinceReferenceDate,
                               characterScale: 0.66, overlap: 0.14, detailed: true)
                     .overlay(alignment: .topLeading) {
                         // 百分比压在杯子里：深色下杯身是深色，字白；浅色下杯身是浅玻璃，字用主文字色。
@@ -1086,8 +1088,6 @@ struct WaterDetail: View {
     private func goalSettings() -> some View {
         let reminder = WaterReminder(config: instance.config)
         return VStack(alignment: .leading, spacing: 10) {
-            if !liquid { characterPicker }
-
             reminderSettings(reminder)
 
             Button {
@@ -1247,88 +1247,6 @@ struct WaterDetail: View {
     /// Today at `minutes` after midnight, for a time-only picker.
     private static func date(minutes: Int) -> Date {
         WaterIntake.calendar.startOfDay(for: .now).addingTimeInterval(TimeInterval(minutes * 60))
-    }
-
-    /// Six faces in a row; the chosen one sits on the accent. A Pro one that
-    /// is locked opens the paywall; a shiba or cat still to be earned only
-    /// says how many more days it takes.
-    private var characterPicker: some View {
-        let pro = ProAccess.isUnlocked || context.isPreview
-        let chosen = WaterCharacter.shown(instance.config, unlocked: pro)
-        let access = Dictionary(uniqueKeysWithValues: WaterCharacter.allCases.map {
-            ($0, WaterCharacter.access($0, config: instance.config, pro: pro))
-        })
-        let waiting: [(WaterCharacter, Int)] = WaterCharacter.allCases.compactMap { character in
-            guard let left = access[character]?.daysLeft else { return nil }
-            return (character, left)
-        }
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("角色")
-                .font(WidgetStyle.label(13))
-                .foregroundStyle(.panelPrimary)
-            HStack(spacing: 4) {
-                ForEach(WaterCharacter.allCases) { character in
-                    let selected = character == chosen
-                    let state = access[character] ?? .free
-                    let proLocked = state == .pro(unlocked: false)
-                    let earnLocked = state.daysLeft
-                    let locked = proLocked || earnLocked != nil
-                    Button {
-                        guard !context.isPreview else { return }
-                        if proLocked { PaywallWindow.shared.show(); return }
-                        if earnLocked != nil { return }
-                        withAnimation(.snappy(duration: 0.25)) {
-                            WaterLog.set("character", .string(character.rawValue), in: instance)
-                        }
-                    } label: {
-                        VStack(spacing: 2) {
-                            WaterPanda(character: character, mood: .idle, level: 1, height: 26)
-                                .frame(height: 28)
-                                .opacity(locked ? 0.55 : 1)
-                                .overlay(alignment: .topTrailing) {
-                                    if locked {
-                                        // Orange is Pro's; a lock that only
-                                        // needs more days is plain white.
-                                        Image(systemName: "lock.fill")
-                                            .font(.system(size: 8, weight: .bold))
-                                            .foregroundStyle(proLocked ? Color.white : Color.panelPrimary)
-                                            .padding(2.5)
-                                            .background(Circle().fill(proLocked ? Color(hex: ShelfColor.redPanda.hex)
-                                                                                : Color.panelSelected))
-                                    }
-                                }
-                            Text(character.title)
-                                .font(.system(size: 13, weight: .semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                        .foregroundStyle(selected ? Color.panelPrimary : Color.panelSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(selected ? Color.panelSelected : Color.panelFill))
-                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder((selected ? Color.panelQuaternary : Color.clear), lineWidth: 1))
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(context.isPreview)
-                    .help(earnLocked.map { tr("\(character.title)：\(WaterCharacter.unlockHint(daysLeft: $0))") }
-                          ?? (proLocked ? "\(character.title)：\(ProFeatures.help)" : character.title))
-                    .accessibilityLabel(earnLocked.map { tr("角色：\(character.title)，\(WaterCharacter.unlockHint(daysLeft: $0))") }
-                                        ?? (proLocked ? tr("角色：\(character.title)，Pro 专属") : tr("角色：\(character.title)")))
-                }
-            }
-            if !waiting.isEmpty {
-                Text(waiting.map { tr("\($0.0.title)：\(WaterCharacter.unlockHint(daysLeft: $0.1))") }
-                    .joined(separator: tr("；")))
-                    .font(.system(size: 13))
-                    .foregroundStyle(.panelSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(10)
-        .glassPane(cornerRadius: 10)
     }
 
     // MARK: Saving the details

@@ -208,7 +208,7 @@ struct SystemActivityDetail: View {
                     }
                 }
                 ForEach(Array(SystemCardMetrics.shown(current.config).dropFirst(2)), id: \.self) { metricBar($0) }
-                networkRow
+                if !SystemCardMetrics.shown(current.config).contains("network") { networkRow }
                 ranked
             case .rings:
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -297,9 +297,7 @@ struct SystemActivityDetail: View {
     }
 
     private var ranked: some View {
-        processes
-            .onAppear { if !context.isPreview { ProcessMonitor.shared.begin() } }
-            .onDisappear { if !context.isPreview { ProcessMonitor.shared.end() } }
+        processes.samplingVisibleProcesses(!context.isPreview)
     }
 
     private var browse: some View {
@@ -592,7 +590,7 @@ struct SystemActivityDetail: View {
         let canQuit = !context.isPreview && monitor.canQuit(row)
         let cpu = monitor.sort == .cpu
         let fraction = cpu ? row.cpuPercent / 100 : Double(row.memory) / Double(ProcessInfo.processInfo.physicalMemory)
-        let high = fraction >= (cpu ? 0.8 : 0.25)
+        let high = SystemOverview.highLoad(fraction, cpu: cpu)
         let detailed = !expanded && style == .bars
         return HStack(spacing: 10) {
             processIcon(row, size: 24)
@@ -630,7 +628,7 @@ struct SystemActivityDetail: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .opacity(detailed && hovered != row.id ? 0 : 1)
+                .opacity(detailed && hovered != row.id ? 0.65 : 1)
                 .help(tr("退出 \(name)"))
             } else {
                 // 系统进程和码头自己不给退出，留出同样的宽度让数字对齐。

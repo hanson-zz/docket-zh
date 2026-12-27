@@ -8,6 +8,18 @@ enum SystemOverview: String {
         self = Self(rawValue: config.string("layout", default: "numbers")) ?? .numbers
     }
 
+    /// 每列最多三个 13 点读数，四、五项按原顺序分成两列。
+    static func barColumns(_ count: Int) -> Int { count > 3 ? 2 : 1 }
+
+    static func barWidth(_ count: Int) -> Double {
+        barColumns(count) == 2 ? 310 : 168
+    }
+
+    /// 进程 CPU 以单核为基准，可超过 100%。内存按物理内存比例计算。
+    static func highLoad(_ fraction: Double, cpu: Bool) -> Bool {
+        fraction >= (cpu ? 0.8 : 0.25)
+    }
+
     var width: CGFloat {
         switch self {
         case .numbers: 320

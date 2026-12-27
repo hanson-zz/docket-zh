@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 /// 图标按下完以后的文件类型取（“电影.mp4.crdownload”画视频图标），
 /// 不读文件内容。
 struct DownloadProgressIcon: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var download: ActiveDownload
     var size: CGFloat
 
@@ -24,7 +25,7 @@ struct DownloadProgressIcon: View {
             if let fraction = download.fraction {
                 filled(icon, fraction: fraction)
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { tick in
+                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !drawingVisible || reduceMotion)) { tick in
                     sweep(icon, now: tick.date)
                 }
             }

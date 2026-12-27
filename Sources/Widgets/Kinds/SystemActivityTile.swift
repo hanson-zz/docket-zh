@@ -46,7 +46,7 @@ struct SystemActivityTile: View {
         switch layout {
         case ShapeMeters.systemSegmentsLayout: segmentsRow
         case "bars": bars
-        case LiquidMotion.layout: liquid(diameter: 42, size: 12)
+        case LiquidMotion.layout: liquid(diameter: 46, size: 13)
         default: numbers
         }
     }
@@ -123,6 +123,7 @@ struct SystemActivityTile: View {
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(metric.label)
+        .accessibilityValue(accessibleValue(metric))
         .help(metric.label)
     }
 
@@ -135,28 +136,29 @@ struct SystemActivityTile: View {
     }
 
     private var bars: some View {
-        VStack(spacing: metrics.count > 3 ? 0 : 2) {
-            ForEach(metrics, id: \.self) { metric in
-                HStack(spacing: 8) {
-                    // 五项时保留紧凑排列，避免超过码头高度。
-                    Text(metric.label)
-                        .font(WidgetStyle.caption(metrics.count <= 3 ? 13 : 11))
-                        .foregroundStyle(WidgetStyle.secondary)
-                        .frame(width: 44, alignment: .leading)
-                    GeometryReader { geo in
-                        let width = geo.size.width * min(max(value(metric), 0), 1)
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(tint(metric).opacity(0.18))
-                            Capsule().fill(tint(metric)).frame(width: width)
+        let items = metrics
+        let columns = SystemOverview.barColumns(items.count)
+        let rows = (items.count + columns - 1) / columns
+        return HStack(spacing: 12) {
+            ForEach(0..<columns, id: \.self) { index in
+                VStack(spacing: 2) {
+                    ForEach(Array(items.dropFirst(index * rows).prefix(rows)), id: \.self) { metric in
+                        HStack(spacing: 5) {
+                            Text(metric.label)
+                                .font(WidgetStyle.caption(13))
+                                .foregroundStyle(WidgetStyle.secondary)
+                                .frame(width: 51, alignment: .leading)
+                            bar(metric).frame(height: 6)
+                            reading(metric, size: 13)
+                                .frame(width: 44, alignment: .trailing)
                         }
+                        .accessibilityElement(children: .combine)
                     }
-                    .frame(height: 6)
-                    reading(metric, size: metrics.count <= 3 ? 13 : 11)
-                        .frame(width: 34, alignment: .trailing)
                 }
+                .frame(maxWidth: .infinity)
             }
         }
-        .lineLimit(1).minimumScaleFactor(0.75)
+        .lineLimit(1).minimumScaleFactor(0.85)
     }
 
     // MARK: 液态
@@ -180,7 +182,8 @@ struct SystemActivityTile: View {
         .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(metric.label)
-        .accessibilityValue(metric == .network ? SystemReadout.shortRate(NetworkMetrics.shared.download) : tr("百分之 \(Int((load * 100).rounded()))"))
+        .accessibilityValue(accessibleValue(metric))
+        .help(metric.label)
     }
 
     private func liquid(diameter: CGFloat, size: CGFloat) -> some View {
@@ -196,9 +199,9 @@ struct SystemActivityTile: View {
         VStack(spacing: 0) {
             ForEach(metrics, id: \.self) { metric in
                 VStack(spacing: 2) {
-                    liquidCup(metric, diameter: 36, size: 11)
+                    liquidCup(metric, diameter: 36, size: 13)
                     Text(metric.short)
-                        .font(WidgetStyle.label(9))
+                        .font(WidgetStyle.label(13))
                         .foregroundStyle(WidgetStyle.secondary)
                 }
                 .frame(height: 54)
@@ -228,7 +231,7 @@ struct SystemActivityTile: View {
                     VStack(spacing: 0) {
                         reading(metric, size: 18)
                         Text(metric.short)
-                            .font(WidgetStyle.label(9))
+                            .font(WidgetStyle.label(13))
                             .foregroundStyle(tint(metric))
                     }
                     .padding(.top, 2)
@@ -252,15 +255,12 @@ struct SystemActivityTile: View {
     private var verticalBars: some View {
         VStack(spacing: 0) {
             ForEach(metrics, id: \.self) { metric in
-                VStack(spacing: 5) {
-                    HStack(spacing: 4) {
-                        Text(metric.short)
-                            .font(WidgetStyle.label(10))
-                            .foregroundStyle(WidgetStyle.secondary)
-                        Spacer(minLength: 0)
-                        reading(metric, size: 12)
-                    }
-                    bar(metric).frame(height: 6)
+                VStack(spacing: 2) {
+                    Text(metric.short)
+                        .font(WidgetStyle.label(13))
+                        .foregroundStyle(WidgetStyle.secondary)
+                    reading(metric, size: 13)
+                    bar(metric).frame(height: 5)
                 }
                 .frame(height: 54)
             }
@@ -316,8 +316,7 @@ struct SystemActivityTile: View {
     // MARK: Data
 
     private var metrics: [Metric] {
-        let parsed = instance.config
-            .strings("metrics", default: ["cpu", "memory"])
+        let parsed = SystemCardMetrics.shown(instance.config)
             .compactMap(Metric.init(rawValue:))
         return parsed.isEmpty ? [.cpu, .memory] : parsed
     }
@@ -353,11 +352,25 @@ struct SystemActivityTile: View {
         return metric.color
     }
 
+    private func unavailable(_ metric: Metric) -> Bool {
+        !context.isPreview && ((metric == .battery && BatteryMetrics.shared.device(.mac)?.present != true)
+            || (metric == .disk && SystemMetrics.shared.diskTotal == 0))
+    }
+
+    private func accessibleValue(_ metric: Metric) -> String {
+        if unavailable(metric) { return "–" }
+        if metric == .network {
+            if context.isPreview { return "8.2 MB/s" }
+            let rate = SystemReadout.rate(NetworkMetrics.shared.download)
+            return rate.value + " " + rate.unit
+        }
+        return tr("百分之 \(SystemReadout.percent(value(metric)))")
+    }
+
     /// 百分比，网络写速率（“2.4M”）。
     @ViewBuilder
     private func reading(_ metric: Metric, size: CGFloat) -> some View {
-        if !context.isPreview && ((metric == .battery && BatteryMetrics.shared.device(.mac)?.present != true)
-                                  || (metric == .disk && SystemMetrics.shared.diskTotal == 0)) {
+        if unavailable(metric) {
             Text(verbatim: "–").font(.system(size: size))
         } else if metric == .network {
             let text = context.isPreview ? "8.2M" : SystemReadout.shortRate(NetworkMetrics.shared.download)

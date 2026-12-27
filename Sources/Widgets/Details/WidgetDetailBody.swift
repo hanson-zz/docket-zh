@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// 同一面板共用一次窗口可见性判断。只控制绘制，服务与数据刷新独立运行。
+    @Entry var detailDrawingVisible = true
+}
+
 /// Routes a widget to its own detail content.
 ///
 /// One switch rather than a protocol with two dozen conformances: the bodies
@@ -11,7 +16,15 @@ struct WidgetDetailBody: View {
     @AppStorage(ProAccess.licenseKey) private var licenseUnlocked = false
     @AppStorage(Supporter.key) private var supporter = false
 
+    @State private var drawingVisible = false
+
     var body: some View {
+        content
+            .environment(\.detailDrawingVisible, drawingVisible && !context.isPreview)
+            .trackingWindowShown($drawingVisible)
+    }
+
+    @ViewBuilder private var content: some View {
         switch instance.kind {
         case .music:
             MusicDetail(instance: instance, context: context)

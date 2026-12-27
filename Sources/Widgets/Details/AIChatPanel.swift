@@ -149,21 +149,24 @@ struct AINotchStripView: View {
 
 /// 三个跳动的小点。减少动态效果时不跳。
 struct AIBouncingDots: View {
+    @State private var windowShown = false
     var dot: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
+        let still = reduceMotion || !windowShown || ProcessInfo.processInfo.isLowPowerModeEnabled
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: dot * 0.7) {
                 ForEach(0 ..< 3, id: \.self) { index in
                     Circle()
                         .fill(Color(hex: AIGlyph.dotHex))
                         .frame(width: dot, height: dot)
-                        .offset(y: reduceMotion ? 0 : -abs(sin(t * 5 - Double(index) * 0.7)) * dot * 0.9)
+                        .offset(y: still ? 0 : -abs(sin(t * 5 - Double(index) * 0.7)) * dot * 0.9)
                 }
             }
         }
+        .trackingWindowShown($windowShown)
         .accessibilityLabel("正在回答")
     }
 }

@@ -40,3 +40,30 @@ extension View {
         modifier(MediaWindowShown(shown: shown))
     }
 }
+
+/// 进程排行由仪表、详情和桌面卡片共享。每个可见视图只持有一份采样引用。
+private struct VisibleProcessSampling: ViewModifier {
+    let enabled: Bool
+    @State private var shown = false
+    @State private var sampling = false
+
+    func body(content: Content) -> some View {
+        content
+            .trackingWindowShown($shown)
+            .onAppear { update(enabled && shown) }
+            .onChange(of: enabled && shown) { _, active in update(active) }
+            .onDisappear { update(false) }
+    }
+
+    private func update(_ active: Bool) {
+        guard sampling != active else { return }
+        sampling = active
+        if active { ProcessMonitor.shared.begin() } else { ProcessMonitor.shared.end() }
+    }
+}
+
+extension View {
+    func samplingVisibleProcesses(_ enabled: Bool) -> some View {
+        modifier(VisibleProcessSampling(enabled: enabled))
+    }
+}

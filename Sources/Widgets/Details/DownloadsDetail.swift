@@ -249,6 +249,7 @@ struct DownloadsDetail: View {
 
 /// 正在下载那张卡上的细进度条；不知道进度时一段光来回走。
 private struct ProgressTrack: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var fraction: Double?
     var accent: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -262,7 +263,7 @@ private struct ProgressTrack: View {
                         .frame(width: max(5, proxy.size.width * min(max(fraction, 0), 1)))
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: fraction)
                 } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 20, paused: reduceMotion)) { tick in
+                    TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !drawingVisible || reduceMotion)) { tick in
                         let phase = reduceMotion ? 0.35
                             : tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
                         Capsule().fill(accent.opacity(0.85))

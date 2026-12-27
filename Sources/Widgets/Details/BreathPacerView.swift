@@ -8,6 +8,7 @@ import AppKit
 /// 点“开始”后才动；没开始时是一个安静的小圆，不占动画。
 /// 节奏选择存在本机偏好里，所有环境音卡片共用。
 struct BreathPacerView: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     /// 颜色面板里选的强调色，没选过是 nil，用原来的颜色（见 `PanelTint`）。
     @Environment(\.panelTint) private var panelTint
     var isPreview: Bool
@@ -76,7 +77,7 @@ struct BreathPacerView: View {
             if !collapsible || open {
                 HStack(spacing: 14) {
                     TimelineView(.animation(minimumInterval: 1 / BreathPacer.framesPerSecond(
-                        running: running, reduceMotion: reduceMotion), paused: !running)) { tick in
+                        running: running, reduceMotion: reduceMotion), paused: !drawingVisible || !running)) { tick in
                         orb(now: tick.date)
                     }
                     .frame(width: 84, height: 84)

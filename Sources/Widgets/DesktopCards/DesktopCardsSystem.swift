@@ -479,12 +479,40 @@ private struct DeskSystemCard: View {
         DesktopSystemCards.systemMetrics(widget.config.strings("metrics", default: ["cpu", "memory"]), size: size)
     }
 
+    private var style: SystemOverview { SystemOverview(widget.config) }
+
     var body: some View {
         Group {
-            switch size {
-            case .small: small
-            case .medium: medium
-            case .large: large
+            if style == .numbers {
+                switch size {
+                case .small: small
+                case .medium: medium
+                case .large: large
+                }
+            } else {
+                VStack(spacing: 8) {
+                    if style == .bars {
+                        ForEach(shown, id: \.self) { key in
+                            let read = reading(key)
+                            HStack(spacing: 5) {
+                                Text(verbatim: label(key)).frame(width: size == .small ? 48 : 70, alignment: .leading)
+                                DeskBar(progress: value(key), tint: tint(key))
+                                Text(verbatim: read.value + read.unit).monospacedDigit()
+                            }
+                            .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                            .accessibilityElement(children: .combine)
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            ForEach(shown, id: \.self) { key in
+                                desktopMeter(key).frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    if size == .large { processList }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(DesktopCardsSystem.inset(size))
@@ -521,6 +549,8 @@ private struct DeskSystemCard: View {
 
     /// 网络写速率：小号、中号用短写法（「2.4M」），大号写全（「2.4 MB/s」）。
     private func reading(_ metric: String) -> (value: String, unit: String) {
+        if metric == "battery" && BatteryMetrics.shared.device(.mac)?.present != true { return ("–", "") }
+        if metric == "disk" && SystemMetrics.shared.diskTotal == 0 { return ("–", "") }
         if metric == "network" {
             guard size == .large else { return (SystemReadout.shortRate(NetworkMetrics.shared.download), "") }
             let rate = SystemReadout.rate(NetworkMetrics.shared.download)
@@ -541,14 +571,27 @@ private struct DeskSystemCard: View {
         if let kind = SystemMetricKind(rawValue: metric), SystemAlerts.shared.firing.contains(kind) {
             return Color(hex: SystemActivityStyle.alertRed).panelGraphic
         }
-        let hex = switch metric {
-        case "cpu": MetricColor.cpu
-        case "memory": MetricColor.memory
-        case "network": MetricColor.netDownload
-        case "disk": MetricColor.storage
-        default: MetricColor.batteryPresent
-        }
-        return Color(hex: hex).panelGraphic
+        return ActivityInk.color(metric).panelGraphic
+    }
+
+    private func desktopMeter(_ key: String) -> some View {
+        let read = reading(key)
+        let diameter: CGFloat = size == .small ? (shown.count == 1 ? 92 : 60) : (shown.count > 3 ? 68 : 90)
+        return VStack(spacing: 4) {
+            ZStack {
+                if style == .rings {
+                    ActivityDial(level: value(key), tint: tint(key), small: diameter < 80)
+                } else {
+                    ActivityOrb(level: value(key), tint: tint(key), visible: true)
+                }
+                Text(verbatim: read.value + read.unit)
+                    .font(.system(size: diameter < 80 ? 13 : 17, weight: .bold))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(width: diameter - 12)
+            }.frame(width: diameter, height: diameter)
+            Text(verbatim: label(key)).font(.system(size: 13, weight: .medium))
+                .lineLimit(1).minimumScaleFactor(0.8)
+        }.accessibilityElement(children: .combine)
     }
 
     /// 有走势的画走势（CPU、内存、网络），没有的画用量条（磁盘、电池）。
@@ -623,7 +666,6 @@ private struct DeskSystemCard: View {
     }
 
     private var large: some View {
-        let processRows = DesktopSystemCards.rows(.processes(metrics: shown.count), size: .large)
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(shown, id: \.self) { metric in
                 let read = reading(metric)
@@ -638,6 +680,13 @@ private struct DeskSystemCard: View {
                 .deskBlock(radius: 12)
                 .accessibilityElement(children: .combine)
             }
+            processList
+        }
+    }
+
+    private var processList: some View {
+        let processRows = DesktopSystemCards.rows(.processes(metrics: shown.count), size: .large)
+        return VStack(alignment: .leading, spacing: 8) {
             Spacer(minLength: 0)
             HStack {
                 Text(verbatim: tr("最占 CPU")).deskLabel()
@@ -693,8 +742,7 @@ private struct DeskProcessRows: View {
                 .frame(height: 24)
             }
         }
-        .onAppear { monitor.begin() }
-        .onDisappear { monitor.end() }
+        .samplingVisibleProcesses(limit > 0)
     }
 }
 

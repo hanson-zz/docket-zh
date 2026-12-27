@@ -283,6 +283,7 @@ private struct Cord: Shape {
 }
 
 private struct ChargerBody: View {
+    @Environment(\.detailDrawingVisible) private var windowShown
     let layout: MagneticSceneLayout
     let style: MagneticTileStyle
     let panda: MagneticPandaPhase?
@@ -349,7 +350,7 @@ private struct ChargerBody: View {
             }
         }
         .frame(width: rect.width, height: rect.height)
-        .animation(reduce ? nil : .easeInOut(duration: 0.2), value: panda)
+        .animation(reduce || !windowShown ? nil : .easeInOut(duration: 0.2), value: panda)
         .shadow(color: .black.opacity(0.19), radius: 3, y: 4)
         .position(x: rect.midX, y: rect.midY)
         .allowsHitTesting(false)
@@ -361,6 +362,6 @@ private struct ChargerBody: View {
             .font(.system(size: 23, weight: .bold))
             .foregroundStyle(light ?? .gray)
             .shadow(color: light ?? .clear, radius: 4)
-            .symbolEffect(.pulse, options: .repeating, isActive: !reduce && panda == .charging)
+            .symbolEffect(.pulse, options: .repeating, isActive: windowShown && !reduce && !ProcessInfo.processInfo.isLowPowerModeEnabled && panda == .charging)
     }
 }

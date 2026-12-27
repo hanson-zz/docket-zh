@@ -1103,7 +1103,7 @@ public enum WidgetCatalog {
             // own contents.
             let metrics = max(1, cfg.strings("metrics", default: ["cpu", "memory"]).count)
             let layout = cfg.string("layout", default: "numbers")
-            if layout == "bars" { return CGSize(width: 168, height: 62) }
+            if layout == "bars" { return CGSize(width: SystemOverview.barWidth(metrics), height: 62) }
             // 仪表沿用原来的宽度，已有布局不变。
             let rings = layout == ShapeMeters.systemSegmentsLayout || layout == LiquidMotion.layout
             // The per-metric widths are content widths; the tile also has to

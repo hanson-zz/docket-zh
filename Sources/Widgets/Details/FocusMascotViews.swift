@@ -47,6 +47,7 @@ struct FocusMascotImage: View {
 /// 专注面板进度环右边（小熊猫竹竿那一侧）吉祥物的道具图，读一次就留着；小熊猫和缺图时什么都不画、
 /// 不占位。专注进行中轻轻上下浮，减弱动态效果时不动。
 struct FocusMascotPropImage: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var mascot: FocusMascot
     var running: Bool
 
@@ -69,7 +70,7 @@ struct FocusMascotPropImage: View {
         if let name = FocusMascotProp.resolve(mascot, exists: { Self.image(named: $0) != nil }),
            let image = Self.image(named: name), image.size.height > 0 {
             let height = CGFloat(FocusMascotProp.height)
-            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !running || reduceMotion)) { tick in
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !drawingVisible || !running || reduceMotion)) { tick in
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)

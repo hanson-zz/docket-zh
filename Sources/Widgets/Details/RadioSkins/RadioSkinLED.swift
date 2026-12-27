@@ -206,6 +206,7 @@ struct RadioSkinLEDFace: View {
 
 /// 黑色 LED 窗：左边大号点阵频道号，右边频谱。
 private struct LEDScreen: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var model: RadioSkinModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -217,7 +218,7 @@ private struct LEDScreen: View {
     private var scanning: Bool { model.buffering && !model.isPreview && !reduceMotion }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1, paused: !(live || scanning))) { tick in
+        TimelineView(.animation(minimumInterval: 0.1, paused: !drawingVisible || !(live || scanning))) { tick in
             let t = tick.date.timeIntervalSinceReferenceDate
             let mode = barMode
             let digits = model.channelText

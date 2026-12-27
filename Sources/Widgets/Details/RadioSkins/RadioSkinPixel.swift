@@ -253,6 +253,7 @@ struct RadioSkinPixelFace: View {
 
 /// 掌机外壳加红色液晶屏。
 private struct PixelHandheld: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var model: RadioSkinModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -282,7 +283,7 @@ private struct PixelHandheld: View {
             let pitch = PixelLook.pitch
             let cols = max(1, Int(proxy.size.width / pitch))
             let rows = max(1, Int(proxy.size.height / pitch))
-            TimelineView(.animation(minimumInterval: 0.2, paused: !(blinking || flashing))) { tick in
+            TimelineView(.animation(minimumInterval: 0.2, paused: !drawingVisible || !(blinking || flashing))) { tick in
                 let t = tick.date.timeIntervalSinceReferenceDate
                 let eyesOpen = model.canPlay && !paused && !(blinking && t.truncatingRemainder(dividingBy: 4.2) < 0.22)
                 let pointerOn = !flashing || Int((t * 2.5).rounded(.down)) % 2 == 0

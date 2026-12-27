@@ -124,6 +124,7 @@ struct RadioSkinSmokeFace: View {
 
 /// 面板底：纯色底加两团光斑，播放中慢慢漂移。
 struct RadioSkinSmokeBackdrop: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var model: RadioSkinModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -131,7 +132,7 @@ struct RadioSkinSmokeBackdrop: View {
         let live = Smoke.animates(model, reduceMotion: reduceMotion)
         ZStack(alignment: .topLeading) {
             Rectangle().fill(model.colors.background.opacity(0.84))
-            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !live)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !drawingVisible || !live)) { context in
                 let t = live ? context.date.timeIntervalSinceReferenceDate : 0
                 ZStack(alignment: .topLeading) {
                     blob(Smoke.champagne, opacity: 0.30)
@@ -246,6 +247,7 @@ private struct RadioSkinSmokeHero: View {
 
 /// 电平小柱：装饰，播放中起伏，暂停时停在设计稿的高度并变淡。
 private struct RadioSkinSmokeLevels: View {
+    @Environment(\.detailDrawingVisible) private var drawingVisible
     var model: RadioSkinModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -253,7 +255,7 @@ private struct RadioSkinSmokeLevels: View {
         let live = Smoke.animates(model, reduceMotion: reduceMotion)
         // 只有正在出声时是满色；暂停、连接中变淡。预览总在“播放”，按满色画。
         let lit = model.playing && !model.buffering
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !live)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !drawingVisible || !live)) { context in
             let t = live ? context.date.timeIntervalSinceReferenceDate : 0
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(Smoke.levels.indices, id: \.self) { i in

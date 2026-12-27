@@ -46,14 +46,16 @@ struct ActivityDial: View {
 
 /// 与喝水共用水面绘制与节能逻辑，玻璃反光不参与每帧计算。
 struct ActivityOrb: View {
+    @State private var windowShown = false
     let level: Double
     let tint: Color
     let visible: Bool
 
     var body: some View {
-        LiquidWater(level: level, tint: tint, shape: .circle, visible: visible,
+        LiquidWater(level: level, tint: tint, shape: .circle, visible: visible && windowShown,
                     still: ProcessInfo.processInfo.isLowPowerModeEnabled,
                     speed: LiquidMotion.busySpeed(level), shine: true, bubbles: 4)
+            .trackingWindowShown($windowShown)
             .background(Circle().fill(.panelFill))
             .overlay {
                 Circle().fill(.radialGradient(colors: [.clear, .white.opacity(0.06), .white.opacity(0.38)],

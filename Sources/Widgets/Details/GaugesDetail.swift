@@ -16,7 +16,6 @@ struct GaugesDetail: View {
 
     @State private var editing = false
     /// 这一次浏览态有没有让进程监视开读，关的时候只撤自己开的那一份。
-    @State private var watching = false
     @Environment(\.panelTint) private var panelTint
 
     static let accentHex = "#7FD1FF"
@@ -91,19 +90,9 @@ struct GaugesDetail: View {
         VStack(spacing: 8) {
             ForEach(rings, id: \.self) { ring in row(ring) }
         }
+        .samplingVisibleProcesses(!context.isPreview && watchesProcesses)
         .onAppear {
-            guard !context.isPreview else { return }
-            if watchesProcesses, !watching {
-                monitor.begin()
-                watching = true
-            }
-            if rings.contains("storage") { storageReader.refresh() }
-        }
-        .onDisappear {
-            if watching {
-                monitor.end()
-                watching = false
-            }
+            if !context.isPreview && rings.contains("storage") { storageReader.refresh() }
         }
     }
 
