@@ -29,7 +29,7 @@ public enum DesktopPetArticulationLogic {
     public static func pose(pointer: CGPoint?, center: CGPoint, scale: Double, headTracking: Bool,
                             typingStrength: Double, now: Date, reduceMotion: Bool,
                             lowPower: Bool, pressedMouseButtons: Int = 0,
-                            mousePaws: DesktopPetMousePaws? = nil) -> DesktopPetArticulation? {
+                            mousePaws: DesktopPetMousePaws? = nil, typingBeat: Double? = nil) -> DesktopPetArticulation? {
         guard !reduceMotion, !lowPower else { return nil }
 
         var yaw = 0.0
@@ -53,8 +53,9 @@ public enum DesktopPetArticulationLogic {
         var right = 0.0
         if typing > 0 {
             let phase = now.timeIntervalSinceReferenceDate * 2 * Double.pi * typingFrequency
-            left = max(0, sin(phase)) * typing
-            right = max(0, -sin(phase)) * typing
+            let beat = typingBeat ?? sin(phase)
+            left = max(0, beat) * typing
+            right = max(0, -beat) * typing
         }
 
         // NSEvent.pressedMouseButtons: bit 0 = 左键、bit 1 = 右键。
@@ -108,5 +109,36 @@ public struct DesktopPetMousePaws: Equatable, Sendable {
         }
         left = advance(left, toward: targetLeft)
         right = advance(right, toward: targetRight)
+    }
+}
+
+/// 眼神立即响应，头部按实际帧间隔跟随。只平滑角度，不延迟双爪和点击。
+struct DesktopPetHeadMotion {
+    private var previous: Date?
+    private var yaw = 0.0
+    private var pitch = 0.0
+
+    mutating func follow(_ target: DesktopPetArticulation?, now: Date,
+                         enabled: Bool) -> DesktopPetArticulation? {
+        guard enabled else {
+            self = Self()
+            return target
+        }
+        let dt = previous.map { now.timeIntervalSince($0) } ?? 0
+        if dt < 0 || dt > 0.3 {
+            yaw = 0
+            pitch = 0
+        }
+        previous = now
+        let weight = 1 - exp(-14 * min(0.1, max(0, dt)))
+        yaw += ((target?.headYaw ?? 0) - yaw) * weight
+        pitch += ((target?.headPitch ?? 0) - pitch) * weight
+        if abs(yaw) < 0.005 && abs(pitch) < 0.005 && target == nil {
+            yaw = 0
+            pitch = 0
+            return nil
+        }
+        return DesktopPetArticulation(headYaw: yaw, headPitch: pitch,
+                                      leftPaw: target?.leftPaw ?? 0, rightPaw: target?.rightPaw ?? 0)
     }
 }

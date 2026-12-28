@@ -8,6 +8,35 @@ import Foundation
 public struct DesktopPetCompanionState: Sendable {
     /// 只有打字节奏开关开启时才会有值，保留不超过短暂动画时间。
     private var lastTypingAt: Date?
+    private var beatAt: Date?
+    private var rightBeat = false
+
+    /// 按实际采样时刻起拍，避免慢帧把短按的最高点跳过去。仅保留最近一拍。
+    public func typingBeat(at now: Date, previewElapsed: TimeInterval? = nil) -> Double {
+        let elapsed: Double
+        let right: Bool
+        if let previewElapsed {
+            let cycle = previewElapsed.truncatingRemainder(dividingBy: 0.4)
+            right = cycle >= 0.2
+            elapsed = right ? cycle - 0.2 : cycle
+        } else {
+            guard let beatAt else { return 0 }
+            right = rightBeat
+            elapsed = now.timeIntervalSince(beatAt)
+        }
+        guard elapsed >= 0, elapsed < 0.2 else { return 0 }
+        let lift = min(1, (elapsed + 0.025) / 0.075, (0.2 - elapsed) / 0.1)
+        return right ? -lift : lift
+    }
+
+    /// 电脑收起前仍保持坐姿，只有起身或敲击时才提高刷新率。
+    public func animatingTyping(at now: Date) -> Bool {
+        guard typingStrength(at: now) > 0 else { return false }
+        if typingBeat(at: now) != 0 { return true }
+        guard let visibleResponseStart else { return false }
+        return (0..<Self.responseDuration).contains(now.timeIntervalSince(visibleResponseStart))
+    }
+
     private var pausedAt: Date?
 
     /// 暂停时清空节奏。恢复后即使系统仍报告近期按键，也不重放暂停前的活动。
@@ -61,6 +90,7 @@ public struct DesktopPetCompanionState: Sendable {
         }
         if !typingEnabled || reduceMotion {
             pausedAt = now
+            beatAt = nil
             lastTypingAt = nil
             typingRunStart = nil
             laptopOpen = false
@@ -72,7 +102,15 @@ public struct DesktopPetCompanionState: Sendable {
             if !laptopOpen, lastTypingAt.map({ keyAt.timeIntervalSince($0) > Self.runGap }) ?? true {
                 typingRunStart = keyAt
             }
-            lastTypingAt = keyAt
+            // 同一事件的空闲时间有微小误差。密集输入合并到可分辨的节奏，不排队补播。
+            if lastTypingAt.map({ keyAt.timeIntervalSince($0) > 0.012 }) ?? true {
+                let gap = beatAt.map { now.timeIntervalSince($0) } ?? .infinity
+                if gap >= 0.14 {
+                    rightBeat = gap < Self.runGap && !rightBeat
+                    beatAt = now
+                }
+                lastTypingAt = keyAt
+            }
             if let typingRunStart, keyAt.timeIntervalSince(typingRunStart) >= Self.laptopAfter {
                 laptopOpen = true
             }
@@ -116,6 +154,10 @@ public struct DesktopPetCompanionState: Sendable {
               acknowledgedRun != typingRunStart else { return }
         acknowledgedRun = typingRunStart
         visibleResponseStart = now
+        if beatAt.map({ now.timeIntervalSince($0) >= 0.2 }) ?? true {
+            beatAt = now
+            rightBeat = false
+        }
     }
 
     public static func responseLift(elapsed: TimeInterval) -> Double {
@@ -130,14 +172,14 @@ public struct DesktopPetCompanionState: Sendable {
         let strength = max(typingStrength(at: now), min(1, max(0, previewStrength)))
         guard strength > 0 else { return pose }
         var result = pose
-        // 约 1.5Hz 的点头：幅度约 2°、上抬约 3pt，看得出来又不至于整只抖动。
-        let beat = sin(now.timeIntervalSinceReferenceDate * 9.5)
+        // 抱电脑时前爪被屏幕挡住，靠同一拍的倾斜和起伏延续反馈。
+        let beat = typingBeat(at: now, previewElapsed: previewElapsed)
         result.wobble += 2 * strength * beat
         result.lift += 3 * strength * abs(beat)
         if let elapsed = previewElapsed ?? visibleResponseStart.map({ now.timeIntervalSince($0) }) {
             result.lift += Self.responseLift(elapsed: elapsed)
         }
-        result.scaleY *= 1 - 0.012 * strength * (1 + beat) / 2
+        result.scaleY *= 1 - 0.016 * strength * abs(beat)
         return result
     }
 }

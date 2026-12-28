@@ -128,6 +128,7 @@ final class DesktopPetController: NSObject {
     private var face = DesktopPetFaceState()
     /// 桌面伙伴 2.0：只在内存中保留短暂输入节奏，无单独监听器。
     private var companionMotion = DesktopPetCompanionState()
+    private var headMotion = DesktopPetHeadMotion()
     private var mousePaws = DesktopPetMousePaws()
     /// 设置页的 3 秒动画预览：无需真实键盘事件，便于区分输入检测与绘制问题。
     private var typingPreviewUntil: Date?
@@ -347,6 +348,7 @@ final class DesktopPetController: NSObject {
                 pet.screensAsleep = true
                 pet.resetPointer()
                 pet.companionMotion.reset()
+                pet.headMotion = DesktopPetHeadMotion()
                 pet.mousePaws = DesktopPetMousePaws()
                 pet.typingPreviewUntil = nil
                 pet.stopClocks()
@@ -359,6 +361,8 @@ final class DesktopPetController: NSObject {
                 let pet = DesktopPetController.shared
                 pet.screensAsleep = false
                 pet.lastStep = Date()
+                // 唤醒屏幕的那次按键不算新一轮打字。
+                pet.companionMotion.pause(at: pet.lastStep)
                 pet.feedAway(.unblocked(.displayOff))
                 pet.refreshPlacement()
             }
@@ -576,7 +580,7 @@ final class DesktopPetController: NSObject {
             let baseRate = DesktopPetBrain.tickRate(state, style: style, lowPower: lowPower)
             let typingActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.typingCompanion
-                && (companionMotion.typingStrength(at: now) > 0 || typingPreviewStrength(at: now) > 0)
+                && (companionMotion.animatingTyping(at: now) || typingPreviewStrength(at: now) > 0)
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.mouseButtonCompanion && mousePaws.needsSmooth
             let ordinaryRate = typingActive || mouseActive ? max(baseRate, 20) : baseRate
@@ -1137,29 +1141,32 @@ final class DesktopPetController: NSObject {
             && pose.image.hasPrefix(DesktopPetFace.prefix) && pose.image != Self.laptopImage
         mousePaws.update(buttons: mouseAllowed ? NSEvent.pressedMouseButtons : 0,
                          now: now, enabled: mouseAllowed)
+        // 首次可见时再起拍，让爪子与身体使用同一帧的节奏。
+        typingPoseVisible = !dragging && settings.livelyFace && settings.typingCompanion
+            && typingPauseReason == nil && face.activeEmote(now: now) == nil
+            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
+        if typingPoseVisible && previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
         let articulation: DesktopPetArticulation?
         if !dragging, settings.livelyFace,
            settings.headParallax || settings.typingCompanion || settings.mouseButtonCompanion,
            DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image),
            pose.image.hasPrefix("pet-sprite-lively-"), pose.image != Self.laptopImage,
            face.activeEmote(now: now) == nil {
-            articulation = DesktopPetArticulationLogic.pose(
+            let target = DesktopPetArticulationLogic.pose(
                 pointer: NSEvent.mouseLocation, center: drawnCenter, scale: settings.size.scale,
                 headTracking: settings.headParallax && face.gaze != .center,
                 typingStrength: settings.typingCompanion && !IsSecureEventInputEnabled()
                     ? max(companionMotion.typingStrength(at: now), typingPreviewStrength(at: now)) : 0,
                 now: now, reduceMotion: Self.motion == .reduced,
                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-                mousePaws: mousePaws)
+                mousePaws: mousePaws, typingBeat: companionMotion.typingBeat(at: now, previewElapsed: previewElapsed))
+            articulation = headMotion.follow(target, now: now, enabled: settings.headParallax
+                && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
         } else {
+            headMotion = DesktopPetHeadMotion()
             articulation = nil
         }
-        // Respond once per typing run, on the first frame in a visible seated pose.
-        typingPoseVisible = !dragging && settings.livelyFace && settings.typingCompanion
-            && typingPauseReason == nil && face.activeEmote(now: now) == nil
-            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
         if typingPoseVisible {
-            if previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
             pose = companionMotion.decorate(pose, now: now, motion: Self.motion,
                                             previewStrength: previewStrength, previewElapsed: previewElapsed)
         }

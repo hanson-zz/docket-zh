@@ -280,4 +280,63 @@ final class DesktopPetCompanionTests: XCTestCase {
         _ = sample(&state, offset: 0.4, keyIdle: 0.25, typing: true)
         XCTAssertFalse(state.needsSmooth(at: t0.addingTimeInterval(0.4)))
     }
+
+    func testTypingBeatDeduplicatesAndAlternates() {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0.08, typing: true)
+        XCTAssertGreaterThan(state.typingBeat(at: t0), 0)
+        XCTAssertGreaterThan(state.typingBeat(at: t0.addingTimeInterval(0.07)), 0.99)
+        _ = sample(&state, offset: 0.25, keyIdle: 0.33, typing: true)
+        XCTAssertEqual(state.typingBeat(at: t0.addingTimeInterval(0.25)), 0)
+        _ = sample(&state, offset: 0.3, keyIdle: 0, typing: true)
+        let second = t0.addingTimeInterval(0.36)
+        let pose = DesktopPetArticulationLogic.pose(pointer: nil, center: .zero, scale: 1,
+            headTracking: false, typingStrength: 1, now: second, reduceMotion: false,
+            lowPower: false, pressedMouseButtons: 1, typingBeat: state.typingBeat(at: second))
+        XCTAssertEqual(pose?.leftPaw, 0.9)
+        XCTAssertEqual(pose?.rightPaw, 1)
+    }
+
+    func testTypingDoesNotReplayAfterWakeOrDuringPause() {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        state.pause(at: t0.addingTimeInterval(0.04))
+        _ = sample(&state, offset: 0.1, keyIdle: 0.09, typing: true)
+        XCTAssertEqual(state.typingBeat(at: t0.addingTimeInterval(0.1)), 0)
+        _ = sample(&state, offset: 0.2, keyIdle: 0.02, typing: true)
+        XCTAssertGreaterThan(state.typingBeat(at: t0.addingTimeInterval(0.24)), 0)
+        _ = sample(&state, offset: 0.25, keyIdle: 0, typing: true, reduce: true)
+        XCTAssertFalse(state.animatingTyping(at: t0.addingTimeInterval(0.26)))
+    }
+
+    func testTypingClockRestsBeforeLaptopCloses() {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        state.respondToVisibleTyping(at: t0)
+        XCTAssertTrue(state.animatingTyping(at: t0.addingTimeInterval(0.5)))
+        _ = sample(&state, offset: 0.9, keyIdle: 0, typing: true)
+        XCTAssertTrue(state.animatingTyping(at: t0.addingTimeInterval(1)))
+        let rest = t0.addingTimeInterval(1.2)
+        XCTAssertTrue(state.laptop(at: rest))
+        XCTAssertFalse(state.animatingTyping(at: rest))
+    }
+
+    func testHeadFollowsElapsedTimeWithoutDelayingPaws() {
+        var slow = DesktopPetHeadMotion()
+        var fast = DesktopPetHeadMotion()
+        let target = DesktopPetArticulation(headYaw: 1, headPitch: -1, leftPaw: 1, rightPaw: 0)
+        for i in 0...2 {
+            let frame = fast.follow(target, now: t0.addingTimeInterval(Double(i) / 20), enabled: true)
+            XCTAssertEqual(frame?.leftPaw, 1)
+            if i == 0 { XCTAssertEqual(frame, slow.follow(target, now: t0, enabled: true)) }
+            if i == 2 {
+                let other = slow.follow(target, now: t0.addingTimeInterval(0.1), enabled: true)
+                XCTAssertEqual(frame?.headYaw ?? 0, other?.headYaw ?? -1, accuracy: 0.0001)
+                XCTAssertGreaterThan(frame?.headYaw ?? 0, 0.7)
+                XCTAssertLessThan(frame?.headYaw ?? 1, 1)
+            }
+        }
+        XCTAssertNil(fast.follow(nil, now: t0.addingTimeInterval(0.15), enabled: false))
+        XCTAssertNil(slow.follow(nil, now: t0.addingTimeInterval(5), enabled: true))
+    }
 }
