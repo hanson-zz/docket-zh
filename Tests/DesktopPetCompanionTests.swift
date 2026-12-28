@@ -339,4 +339,24 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertNil(fast.follow(nil, now: t0.addingTimeInterval(0.15), enabled: false))
         XCTAssertNil(slow.follow(nil, now: t0.addingTimeInterval(5), enabled: true))
     }
+
+    func testTypingRaisesRestingPandaAndPreservesTasks() throws {
+        let later = t0.addingTimeInterval(12)
+        let rests: [DesktopPetActivity] = [.curl(until: later), .sleep(since: t0), .peek(until: later),
+            .yawn(since: t0), .stretch(since: t0), .walk(to: 600), .edgePause(until: later)]
+        for style in [DesktopPetStyle.stroll, .sit, .curl] {
+            for activity in rests {
+                let original = DesktopPetState(x: 265, activity: activity, since: t0)
+                let seated = try XCTUnwrap(DesktopPetBrain.seatForTyping(original, style: style, now: t0))
+                XCTAssertEqual(seated.x, original.x)
+                guard case .idle = seated.activity else { return XCTFail("打字时应坐起") }
+            }
+            let busy = DesktopPetState(x: 300, activity: .fileDelivery(to: 400), since: t0)
+            XCTAssertNil(DesktopPetBrain.seatForTyping(busy, style: style, now: t0))
+        }
+        let focused = DesktopPetState(x: 300, activity: .sit, since: t0)
+        XCTAssertEqual(DesktopPetBrain.seatForTyping(focused, style: .sit, now: t0), focused)
+        XCTAssertNil(DesktopPetBrain.seatForTyping(focused, style: .hang, now: t0))
+        XCTAssertNil(DesktopPetBrain.seatForTyping(focused, style: .side, now: t0))
+    }
 }

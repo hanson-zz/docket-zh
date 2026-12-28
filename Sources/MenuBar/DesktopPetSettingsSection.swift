@@ -113,7 +113,7 @@ struct DesktopPetSettingsSection: View {
                     Toggle(isOn: $settings.typingCompanion) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("打字陪伴")
-                            Text("跟着打字节奏点头、前爪轻敲。需要开启灵动表情，小熊猫正面坐在程序坞或桌面上时生效。只读取系统提供的“距上次按键时间”，不读取、记录或上传按键内容；低电量或减弱动态效果时不动。默认关闭。")
+                            Text("跟着打字节奏点头、前爪轻敲。需要开启灵动表情，小熊猫在程序坞、屏幕底边或随意摆放时会自动坐起。只读取系统提供的“距上次按键时间”，不读取、记录或上传按键内容；低电量或减弱动态效果时不动。默认关闭。")
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +126,7 @@ struct DesktopPetSettingsSection: View {
                             }
                             .disabled(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
                                       || ProcessInfo.processInfo.isLowPowerModeEnabled)
-                            .help("独立播放动作，不依赖系统键盘检测；需要小熊猫位于程序坞上或随意摆放的位置。")
+                            .help("独立播放动作，不依赖系统键盘检测。")
                             Spacer(minLength: 8)
                         }
                         TimelineView(.periodic(from: .now, by: 0.5)) { context in

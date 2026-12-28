@@ -183,3 +183,27 @@ public struct DesktopPetCompanionState: Sendable {
         return result
     }
 }
+
+extension DesktopPetStyle {
+    /// 底边草丛只在打字期间临时坐起，不修改停靠位置或用户设置。
+    var supportsTyping: Bool { self == .stroll || self == .sit || self == .curl }
+}
+
+extension DesktopPetBrain {
+    /// 预览和真实输入共用相同的可打断动作。保留专注坐姿与所有任务动作。
+    static func seatForTyping(_ state: DesktopPetState, style: DesktopPetStyle,
+                              now: Date) -> DesktopPetState? {
+        guard style.supportsTyping else { return nil }
+        var next = state
+        switch state.activity {
+        case .sit: return state
+        case .idle(let until):
+            if until >= now.addingTimeInterval(1) { return state }
+        case .walk, .edgePause, .sleep, .curl, .peek, .stretch, .yawn:
+            next.since = now
+        default: return nil
+        }
+        next.activity = .idle(until: now.addingTimeInterval(2))
+        return next
+    }
+}

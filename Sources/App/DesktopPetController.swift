@@ -166,21 +166,15 @@ final class DesktopPetController: NSObject {
     /// 测试按钮强制展示 3 秒打字动作；不会录制或模拟系统按键，也不更改持久化设置。
     func previewTyping() {
         guard settings.enabled, settings.livelyFace, settings.typingCompanion,
-              let track, shown, !dragging, var current = state,
-              track.style == .stroll || track.style == .sit,
+              let track, shown, !dragging, let current = state,
+              typingPauseReason == nil,
               Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
               !IsSecureEventInputEnabled(),
               FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
         else { return }
         let now = Date()
-        switch current.activity {
-        case .idle, .sit, .edgePause, .walk, .sleep, .curl, .peek, .stretch, .yawn:
-            // 仅测试时短暂停在正面坐姿，不打断叼文件、救回等用户操作。
-            current.activity = .idle(until: now.addingTimeInterval(4))
-            current.since = now
-            state = current
-        default: return
-        }
+        guard let seated = DesktopPetBrain.seatForTyping(current, style: track.style, now: now) else { return }
+        state = seated
         typingPreviewUntil = now.addingTimeInterval(3)
         render(now: now)
         updateClock(now: now)
@@ -207,8 +201,8 @@ final class DesktopPetController: NSObject {
         if let typingPauseReason { return typingPauseReason }
         guard shown, !screensAsleep, let track else { return tr("打字陪伴：等待桌宠显示") }
         guard FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda,
-              track.style == .stroll || track.style == .sit else {
-            return tr("打字陪伴：请选择小熊猫并使用程序坞或随意摆放")
+              track.style.supportsTyping else {
+            return tr("打字陪伴：请选择小熊猫并使用程序坞、屏幕底边或随意摆放")
         }
         if typingPreviewStrength(at: now) > 0, typingPoseVisible { return tr("打字陪伴：正在预览") }
         let idle = Self.keyIdleSeconds()
@@ -578,7 +572,7 @@ final class DesktopPetController: NSObject {
             // 打字只需要 20fps 的轻量计时器，不连续开启 60fps displayLink；
             // 低电量、减弱动态效果时维持原来的节能刷新率。
             let baseRate = DesktopPetBrain.tickRate(state, style: style, lowPower: lowPower)
-            let typingActive = !lowPower && Self.motion == .full && livelyShown
+            let typingActive = !lowPower && Self.motion == .full && (livelyShown || typingPoseVisible)
                 && settings.typingCompanion
                 && (companionMotion.animatingTyping(at: now) || typingPreviewStrength(at: now) > 0)
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
@@ -894,22 +888,6 @@ final class DesktopPetController: NSObject {
         }
         if pointer != nil || dragging || pressPoint != nil { lastTouch = now }
         if petHovering || barHovering || dragging || pressPoint != nil { lastPet = now }
-        // 用户正在输入时，小熊猫从散步/趴睡轻柔地回到正面坐姿陪伴打字；
-        // 不打断拖动、救回、文件叼送、欢呼等已有优先级更高的动作。
-        if safeTyping, settings.livelyFace, Self.motion == .full,
-           !ProcessInfo.processInfo.isLowPowerModeEnabled, !dragging,
-           (track.style == .stroll || track.style == .sit),
-           companionMotion.needsSmooth(at: now),
-           FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda {
-            switch current.activity {
-            case .walk:
-                current.activity = .idle(until: now.addingTimeInterval(3))
-                current.since = now
-            case .idle(let until) where until < now.addingTimeInterval(1):
-                current.activity = .idle(until: now.addingTimeInterval(2))
-            default: break
-            }
-        }
         current = sense(current, track: track, now: now)
 
         let wasDelivering: Bool = if case .fileDelivery = current.activity { true } else { false }
@@ -929,6 +907,13 @@ final class DesktopPetController: NSObject {
             }
         }
         current = greetIfNeeded(current, style: track.style, now: now)
+        // 在日常动作和问候选定后处理，避免刚坐好就被趴下或伸懒腰覆盖。
+        if safeTyping, pressPoint == nil, transit == nil,
+           companionMotion.needsSmooth(at: now) || typingPreviewStrength(at: now) > 0,
+           FocusMascot.of(timer, unlocked: ProAccess.isUnlocked) == .panda,
+           let seated = DesktopPetBrain.seatForTyping(current, style: track.style, now: now) {
+            current = seated
+        }
         if wasDelivering {
             if case .fileDelivery = current.activity {} else if let fetching {
                 arriveDownloads(&current, batch: fetching, now: now)
@@ -1098,24 +1083,30 @@ final class DesktopPetController: NSObject {
     private func render(now: Date) {
         guard let track, let state, let panel, let view = spriteView else { return }
         if renderPointer(now: now, home: panel) { return }
-        let brain = DesktopPetBrain.pose(state, now: now, scale: settings.size.scale, style: track.style,
+        let previewStrength = typingPreviewStrength(at: now)
+        let typingSeat = settings.typingCompanion && settings.livelyFace && !dragging
+            && (companionMotion.needsSmooth(at: now) || previewStrength > 0)
+            && typingPauseReason == nil
+            && FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
+            && DesktopPetBrain.seatForTyping(state, style: track.style, now: now) != nil
+        let faceStyle: DesktopPetStyle = typingSeat && track.style == .curl ? .sit : track.style
+        let brain = DesktopPetBrain.pose(state, now: now, scale: settings.size.scale, style: faceStyle,
                                          edge: track.edge)
         var pose = brain
         // 呼吸、发呆时的张望歪头小跳（拖着时不叠）。
-        if !dragging {
-            pose = DesktopPetLively.decorate(pose, state: state, now: now, style: track.style, motion: Self.motion)
+        if !dragging && !typingSeat {
+            pose = DesktopPetLively.decorate(pose, state: state, now: now, style: faceStyle, motion: Self.motion)
         }
         // 选了别的吉祥物（已解锁 Pro）：换成那只的图，缺图时照旧画小熊猫。
         let mascot = FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked)
         // 灵动小熊猫：正面坐着时换成看向、眨眼、表情那几张，缺图时照旧。
         faceBase = dragging ? "" : brain.image
-        if !dragging, DesktopPetFace.applies(enabled: settings.livelyFace, mascot: mascot, style: track.style,
+        if !dragging, DesktopPetFace.applies(enabled: settings.livelyFace, mascot: mascot, style: faceStyle,
                                              image: brain.image) {
             pose = DesktopPetFace.overlay(pose, base: brain.image, state: state, face: face, now: now,
                                           drowsy: DesktopPetFace.drowsy(userIdle: lastIdle, night: lastNight),
                                           motion: Self.motion, exists: { DesktopPetArt.exists($0) })
         }
-        let previewStrength = typingPreviewStrength(at: now)
         let previewElapsed = previewStrength > 0 ? typingPreviewUntil.map { 3 - $0.timeIntervalSince(now) } : nil
         let showsLaptop = previewElapsed.map { $0 >= DesktopPetCompanionState.laptopAfter }
             ?? companionMotion.laptop(at: now)
@@ -1137,19 +1128,19 @@ final class DesktopPetController: NSObject {
         let mouseAllowed = !dragging && settings.livelyFace && settings.mouseButtonCompanion
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled
             && !screensAsleep && face.activeEmote(now: now) == nil
-            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
+            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
             && pose.image.hasPrefix(DesktopPetFace.prefix) && pose.image != Self.laptopImage
         mousePaws.update(buttons: mouseAllowed ? NSEvent.pressedMouseButtons : 0,
                          now: now, enabled: mouseAllowed)
         // 首次可见时再起拍，让爪子与身体使用同一帧的节奏。
         typingPoseVisible = !dragging && settings.livelyFace && settings.typingCompanion
             && typingPauseReason == nil && face.activeEmote(now: now) == nil
-            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image)
+            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
         if typingPoseVisible && previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
         let articulation: DesktopPetArticulation?
         if !dragging, settings.livelyFace,
            settings.headParallax || settings.typingCompanion || settings.mouseButtonCompanion,
-           DesktopPetFace.applies(enabled: true, mascot: mascot, style: track.style, image: brain.image),
+           DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image),
            pose.image.hasPrefix("pet-sprite-lively-"), pose.image != Self.laptopImage,
            face.activeEmote(now: now) == nil {
             let target = DesktopPetArticulationLogic.pose(

@@ -155,13 +155,24 @@
         }
       }
     },
-    "打字陪伴：请选择小熊猫并使用程序坞或随意摆放" : {
+    "独立播放动作，不依赖系统键盘检测。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Typing companion needs the red panda on the Dock or freely placed"
+            "value" : "Preview the animation without detecting keyboard activity."
+          }
+        }
+      }
+    },
+    "打字陪伴：请选择小熊猫并使用程序坞、屏幕底边或随意摆放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the red panda on the Dock, at the bottom edge, or freely placed"
           }
         }
       }
@@ -6032,13 +6043,13 @@
         }
       }
     },
-    "跟着打字节奏点头、前爪轻敲。需要开启灵动表情，小熊猫正面坐在程序坞或桌面上时生效。只读取系统提供的“距上次按键时间”，不读取、记录或上传按键内容；低电量或减弱动态效果时不动。默认关闭。" : {
+    "跟着打字节奏点头、前爪轻敲。需要开启灵动表情，小熊猫在程序坞、屏幕底边或随意摆放时会自动坐起。只读取系统提供的“距上次按键时间”，不读取、记录或上传按键内容；低电量或减弱动态效果时不动。默认关闭。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nods and taps its front paws along with your typing. Requires Lively expressions, and works while the red panda sits facing you on the Dock or the desktop. Only reads the system's \"time since last key press\". Keystrokes are never read, recorded, or uploaded. Stays still in Low Power Mode or with Reduce Motion. Off by default."
+            "value" : "Nods and taps its front paws along with your typing. Requires Lively expressions. The red panda sits up on the Dock, at the bottom edge, or when freely placed. Only reads the system's \"time since last key press\". Keystrokes are never read, recorded, or uploaded. Stays still in Low Power Mode or with Reduce Motion. Off by default."
           }
         }
       }
