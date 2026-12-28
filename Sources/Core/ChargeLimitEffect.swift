@@ -8,6 +8,7 @@ public enum ChargeHelperState: Equatable, Sendable {
     case notInstalled
     case starting
     case unsupported
+    case retrying, checking
     case needsUpdate
     case running
 
@@ -17,8 +18,12 @@ public enum ChargeHelperState: Equatable, Sendable {
         let fresh = status.map { $0.isFresh(now: now) } ?? false
         guard installed || fresh else { return .notInstalled }
         guard let status, fresh else { return .starting }
-        if !status.supported { return .unsupported }
         if status.version != ChargeHelperFiles.helperVersion { return .needsUpdate }
+        if !status.supported {
+            return status.probe == .missing ? .unsupported : .retrying
+        }
+        guard status.readback != nil else { return .retrying }
+        guard status.verified == true else { return .checking }
         return .running
     }
 }
@@ -39,7 +44,7 @@ public enum ChargeLimitEffect: Equatable, Sendable {
 
     public enum PendingReason: Equatable, Sendable {
         case starting
-        case locked
+        case locked, retrying, checking
     }
 
     /// 胶囊的颜色：生效是绿，其余要提醒的是橙。
@@ -59,6 +64,8 @@ public enum ChargeLimitEffect: Equatable, Sendable {
         case .notInstalled: return .needsHelper(update: false)
         case .needsUpdate: return .needsHelper(update: true)
         case .starting: return .pending(.starting)
+        case .retrying: return .pending(.retrying)
+        case .checking: return .pending(.checking)
         case .unsupported: return .unsupported(enabled: true)
         case .running: return .effective
         }
@@ -80,6 +87,7 @@ public enum ChargeLimitEffect: Equatable, Sendable {
         switch self {
         case .off: nil
         case .effective: (tr("生效中"), .good)
+        case .pending(.checking): (tr("待确认"), .warning)
         case .pending: (tr("未生效"), .warning)
         case .unsupported(let enabled): (enabled ? tr("未生效") : tr("不支持"), .warning)
         case .needsHelper(let update): (update ? tr("需更新助手") : tr("需安装助手"), .warning)
@@ -90,6 +98,8 @@ public enum ChargeLimitEffect: Equatable, Sendable {
     public var notice: String? {
         switch self {
         case .off, .effective: nil
+        case .pending(.retrying): tr("暂时无法读取充电控制接口，助手会自动重试。")
+        case .pending(.checking): tr("正在核对实际充电状态，暂未确认。")
         case .pending(.starting): tr("助手正在启动，设置的上限尚未生效。")
         case .pending(.locked): tr("码头 Pro 未解锁，设置的上限尚未生效，电池照常充满。")
         case .unsupported(let enabled):

@@ -79839,6 +79839,50 @@
           }
         }
       }
+    },
+    "暂时无法读取充电控制接口，助手会自动重试。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charging controls are temporarily unavailable. The helper will retry automatically."
+          }
+        }
+      }
+    },
+    "正在核对实际充电状态，暂未确认。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the battery to confirm the charging state."
+          }
+        }
+      }
+    },
+    "充电接口格式未知，未写入。请复制诊断。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown charging control format. Nothing was written. Copy diagnostics for review."
+          }
+        }
+      }
+    },
+    "待确认" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unconfirmed"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

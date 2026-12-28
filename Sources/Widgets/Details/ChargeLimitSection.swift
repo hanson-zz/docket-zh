@@ -217,7 +217,7 @@ struct ChargeLimitSection: View {
                     button(tr("安装助手"), locked: !unlocked) { install(unlocked) }
                 case .needsUpdate:
                     button(tr("更新助手"), locked: !unlocked) { install(unlocked) }
-                case .starting, .unsupported, .running:
+                case .starting, .unsupported, .running, .retrying, .checking:
                     EmptyView()
                 }
                 if state != .notInstalled {
@@ -237,6 +237,11 @@ struct ChargeLimitSection: View {
         switch state {
         case .notInstalled:
             return tr("上限可以先调好。真正暂停充电要先安装一个后台助手（输入一次管理员密码），装好后马上按 \(config.limit)% 执行。")
+        case .retrying:
+            if service.status?.probe == .unknownLayout { return tr("充电接口格式未知，未写入。请复制诊断。") }
+            return tr("暂时无法读取充电控制接口，助手会自动重试。")
+        case .checking:
+            return tr("正在核对实际充电状态，暂未确认。")
         case .starting:
             return tr("助手正在启动，上限暂未生效。超过 10 秒还停在这里，试试卸载后重新安装。")
         case .unsupported:

@@ -12,10 +12,10 @@ func allowCharging() {
 }
 
 /// 内置电池的电量（0 到 100）和是否插着电源。
-func batteryState() -> (percent: Int?, pluggedIn: Bool) {
+func batteryState() -> (percent: Int?, pluggedIn: Bool, charging: Bool?) {
     guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
           let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else {
-        return (nil, false)
+        return (nil, false, nil)
     }
     for source in list {
         guard let desc = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
@@ -24,9 +24,9 @@ func batteryState() -> (percent: Int?, pluggedIn: Bool) {
         let max = desc[kIOPSMaxCapacityKey] as? Int
         let percent = current.flatMap { c in max.map { m in m > 0 ? Int((Double(c) / Double(m) * 100).rounded()) : c } }
         let plugged = (desc[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
-        return (percent, plugged)
+        return (percent, plugged, desc[kIOPSIsChargingKey] as? Bool)
     }
-    return (nil, false)
+    return (nil, false, nil)
 }
 
 func readConfig() -> ChargeLimitConfig {
@@ -58,18 +58,6 @@ for sig in [SIGTERM, SIGINT, SIGHUP] {
     }
 }
 
-guard let smc = SMC() else {
-    writeStatus(ChargeHelperStatus(version: ChargeHelperFiles.helperVersion, supported: false, key: nil,
-                                   inhibited: false, percent: batteryState().percent,
-                                   pluggedIn: batteryState().pluggedIn, updated: Date()))
-    // 打不开 SMC 时别让 launchd 每秒重启，睡一会儿再退出。
-    sleep(300)
-    exit(1)
-}
-
-let charge = ChargeSwitch(smc: smc)
-var inhibited = charge?.isInhibited ?? false
-
 // 只用通知唤醒，参数仍从原设置文件读取。定时采样作为通知丢失时的兜底。
 let wake = DispatchSemaphore(value: 0)
 var token: Int32 = 0
@@ -83,29 +71,46 @@ while true {
     let state = batteryState()
     let pause = session.update(until: config.pauseUntil, now: Date(),
                                plugged: state.pluggedIn, percent: state.percent)
-    let automatic = ChargeLimitPolicy.shouldInhibit(percent: state.percent, config: config,
-                                                     currentlyInhibited: inhibited && !wasManual)
+    // 每轮重新打开连接并探测，启动失败或睡醒后无需重装。沿用原有时钟。
+    var errors: [String] = []
+    let smc = SMC(diagnose: { errors.append($0) })
+    let charge = smc.flatMap { ChargeSwitch(smc: $0) }
+    let before = charge?.isInhibited
+    let automatic = state.pluggedIn && ChargeLimitPolicy.shouldInhibit(
+        percent: state.percent, config: config, currentlyInhibited: before == true && !wasManual)
     let want = automatic || pause != nil
-    var verified = false
-    if let charge {
-        // 芯片不可读时只允许恢复，不能在无法核实状态时发出暂停请求。
-        if let before = charge.isInhibited {
-            if before != want { _ = charge.set(inhibited: want) }
-        } else if !want {
-            _ = charge.set(inhibited: false)
-        }
-        if let actual = charge.isInhibited {
-            inhibited = actual
-            verified = actual == want
+    var writeOK = true
+    var changed = false
+    if let charge, before != want {
+        // 没读到可信状态时禁止暂停，仍允许解除限制。
+        if before != nil || !want {
+            changed = true
+            writeOK = charge.set(inhibited: want)
+        } else {
+            writeOK = false
         }
     }
+    let actual = charge?.isInhibited
+    let after = batteryState()
+    let verified = ChargeProbe.verified(want: want, readback: actual, writeOK: writeOK,
+                                        plugged: after.pluggedIn, charging: after.charging)
     wasManual = pause != nil && !automatic
     var report = ChargeHelperStatus(version: ChargeHelperFiles.helperVersion, supported: charge != nil,
-                                    key: charge?.key, inhibited: inhibited, percent: state.percent,
-                                    pluggedIn: state.pluggedIn, updated: Date())
+                                    key: charge?.key, inhibited: actual == true, percent: after.percent,
+                                    pluggedIn: after.pluggedIn, updated: Date())
+    report.probe = smc.map { ChargeProbe.evaluate(sizes: $0.sizes, missingKeys: $0.missingKeys) } ?? .unavailable
+    report.details = errors + (smc?.details ?? [])
+    if charge != nil && actual == nil { report.details?.append("无法确认控制键读数或双键不一致") }
+    if !writeOK { report.details?.append(changed ? "写入失败" : "未取得可信读数，未执行暂停") }
+    report.appliedConfig = config
+    report.requestedInhibit = want
+    report.readback = actual
+    report.charging = after.charging
     report.verified = verified
-    report.confirmedPauseUntil = verified && inhibited ? pause : nil
+    report.confirmedPauseUntil = verified && want ? pause : nil
     writeStatus(report)
-    _ = wake.wait(timeout: .now() + ChargeHelperFiles.interval)
+    // 电池状态更新可能晚于芯片回读。只在写入后短暂提前复核一次。
+    let interval = changed && writeOK && actual == want && !verified ? 3 : ChargeHelperFiles.interval
+    _ = wake.wait(timeout: .now() + interval)
     Thread.sleep(forTimeInterval: 0.25)
 }

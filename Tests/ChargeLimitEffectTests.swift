@@ -8,9 +8,13 @@ final class ChargeLimitEffectTests: XCTestCase {
 
     private func status(supported: Bool = true, version: Int = ChargeHelperFiles.helperVersion,
                         age: TimeInterval = 5) -> ChargeHelperStatus {
-        ChargeHelperStatus(version: version, supported: supported, key: supported ? "CHTE" : nil,
+        var result = ChargeHelperStatus(version: version, supported: supported, key: supported ? "CHTE" : nil,
                            inhibited: false, percent: 80, pluggedIn: true,
                            updated: now.addingTimeInterval(-age))
+        result.probe = supported ? .ready : .missing
+        result.verified = supported
+        result.readback = supported ? false : nil
+        return result
     }
 
     func testHelperStateFromFilesAndStatus() {
@@ -77,5 +81,53 @@ final class ChargeLimitEffectTests: XCTestCase {
 
     func testCompatibilityNoteMentionsTheHelper() {
         XCTAssertTrue(ChargeLimitEffect.compatibilityNote.contains("充电助手"))
+    }
+
+    func testProbeCanRecoverAfterTemporaryFailure() {
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: [:], missingKeys: []), .unavailable)
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: [:], missingKeys: ["CH0C", "CH0B"]), .unavailable)
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: [:], missingKeys: ["CHTE", "CH0B", "CH0C"]), .missing)
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: ["CHTE": 2], missingKeys: ["CH0C", "CH0B"]), .unknownLayout)
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: ["CHTE": 4], missingKeys: []), .ready)
+        XCTAssertEqual(ChargeProbe.evaluate(sizes: ["CH0B": 1, "CH0C": 1], missingKeys: []), .ready)
+    }
+
+    func testOldUnsupportedAssistantNeedsUpgradeAndReadErrorsRetry() {
+        let old = status(supported: false, version: 2)
+        XCTAssertEqual(ChargeHelperState.resolve(installed: true, status: old, now: now), .needsUpdate)
+        var current = status(supported: false)
+        current.probe = .unavailable
+        XCTAssertEqual(ChargeHelperState.resolve(installed: true, status: current, now: now), .retrying)
+        current = status()
+        current.verified = false
+        XCTAssertEqual(ChargeHelperState.resolve(installed: true, status: current, now: now), .checking)
+        for state: ChargeHelperState in [.retrying, .checking] {
+            XCTAssertFalse(ChargeLimitEffect.resolve(config: on, unlocked: true, helper: state).isEffective)
+        }
+    }
+
+    func testOnlyKnownReadbackValuesAreAccepted() {
+        XCTAssertEqual(ChargeProbe.inhibited(key: "CHTE", bytes: [1, 0, 0, 0]), true)
+        XCTAssertEqual(ChargeProbe.inhibited(key: "CHTE", bytes: [0, 0, 0, 0]), false)
+        XCTAssertNil(ChargeProbe.inhibited(key: "CHTE", bytes: [0, 0, 0, 1]))
+        XCTAssertNil(ChargeProbe.inhibited(key: "CH0B", bytes: [2], other: [0]))
+        XCTAssertEqual(ChargeProbe.inhibited(key: "CH0B", bytes: [2], other: [2]), true)
+    }
+
+    func testPauseAndResumeRequireActualChargingFeedback() {
+        for want in [true, false] {
+            for readback: Bool? in [true, false, nil] {
+                for charging: Bool? in [true, false, nil] {
+                    let ok = ChargeProbe.verified(want: want, readback: readback, writeOK: true,
+                                                  plugged: true, charging: charging)
+                    XCTAssertEqual(ok, want ? readback == true && charging == false
+                                            : readback == false && charging == true)
+                }
+            }
+            XCTAssertFalse(ChargeProbe.verified(want: want, readback: want, writeOK: false,
+                                                plugged: true, charging: !want))
+            XCTAssertFalse(ChargeProbe.verified(want: want, readback: want, writeOK: true,
+                                                plugged: false, charging: !want))
+        }
     }
 }

@@ -65,7 +65,9 @@ final class ChargeLimitService {
     typealias State = ChargeHelperState
 
     func state(now: Date = .now) -> State {
-        ChargeHelperState.resolve(installed: installed, status: status, now: now)
+        let result = ChargeHelperState.resolve(installed: installed, status: status, now: now)
+        if result == .running, status?.appliedConfig != effectiveConfig { return .checking }
+        return result
     }
 
     /// 充电上限实际生效没有：开关只是意图，面板的状态胶囊看这个
@@ -177,8 +179,17 @@ final class ChargeLimitService {
     func copyDiagnostics(now: Date = .now) {
         let fm = FileManager.default
         func line(_ path: String) -> String { "\(fm.fileExists(atPath: path) ? tr("有") : tr("没有"))  \(path)" }
+        func hardware(_ name: String) -> String {
+            var length = 0
+            guard sysctlbyname(name, nil, &length, nil, 0) == 0, (1...1024).contains(length) else { return "?" }
+            var bytes = [UInt8](repeating: 0, count: length)
+            let result = bytes.withUnsafeMutableBytes { sysctlbyname(name, $0.baseAddress, &length, nil, 0) }
+            return result == 0 ? String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self) : "?"
+        }
         var lines = [
             tr("码头充电上限诊断 \(now.formatted(.iso8601))"),
+            "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
+            "CPU \(hardware("machdep.cpu.brand_string")) · \(hardware("hw.model"))",
             tr("状态：\(state(now: now))"),
             tr("生效情况：\(effect(unlocked: unlocked, now: now))"),
             line(ChargeHelperFiles.installedPath),

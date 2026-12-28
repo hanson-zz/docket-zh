@@ -25,11 +25,25 @@ final class SMC {
         case keyInfo = 9
     }
 
-    init?() {
+    private(set) var details: [String] = []
+    private(set) var missingKeys: Set<String> = []
+    private(set) var sizes: [String: UInt32] = [:]
+
+    init?(diagnose: (String) -> Void = { _ in }) {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
-        guard service != 0 else { return nil }
+        guard service != 0 else { diagnose("AppleSMC 服务未找到"); return nil }
         defer { IOObjectRelease(service) }
-        guard IOServiceOpen(service, mach_task_self_, 0, &connection) == kIOReturnSuccess else { return nil }
+        let result = IOServiceOpen(service, mach_task_self_, 0, &connection)
+        guard result == kIOReturnSuccess else {
+            diagnose("IOServiceOpen 0x" + String(UInt32(bitPattern: result), radix: 16))
+            return nil
+        }
+        for key in ["CHTE", "CH0B", "CH0C"] {
+            if let length = size(of: key) {
+                sizes[key] = length
+                details.append(key + " bytes=" + String(length))
+            }
+        }
     }
 
     deinit {
@@ -56,7 +70,14 @@ final class SMC {
                                           outPtr.baseAddress, &outSize)
             }
         }
-        guard status == kIOReturnSuccess, output[Offset.result] == 0 else { return nil }
+        guard status == kIOReturnSuccess, outSize == Offset.total, output[Offset.result] == 0 else {
+            let code = output[Offset.result]
+            if status == kIOReturnSuccess, outSize == Offset.total, command == .keyInfo, code == 0x84 {
+                missingKeys.insert(key)
+            }
+            details.append("\(key) \(command) IOKit=0x\(String(UInt32(bitPattern: status), radix: 16)) SMC=0x\(String(code, radix: 16)) bytes=\(outSize)")
+            return nil
+        }
         return output
     }
 
@@ -64,6 +85,7 @@ final class SMC {
     func size(of key: String) -> UInt32? {
         guard let out = call(key, .keyInfo) else { return nil }
         let size = get(out, at: Offset.dataSize)
+        if size == 0 || size > 32 { details.append("\(key) 异常长度 \(size)") }
         return size > 0 && size <= 32 ? size : nil
     }
 
@@ -99,9 +121,9 @@ struct ChargeSwitch {
 
     init?(smc: SMC) {
         self.smc = smc
-        if smc.size(of: "CHTE") == 4 {
+        if smc.sizes["CHTE"] == 4 {
             key = "CHTE"
-        } else if smc.size(of: "CH0B") == 1, smc.size(of: "CH0C") == 1 {
+        } else if smc.sizes["CH0B"] == 1, smc.sizes["CH0C"] == 1 {
             key = "CH0B"
         } else {
             return nil
@@ -116,16 +138,18 @@ struct ChargeSwitch {
         let value: [UInt8] = [inhibited ? 0x02 : 0x00]
         let b = smc.write("CH0B", value)
         let c = smc.write("CH0C", value)
+        if inhibited && !(b && c) {
+            // 双键暂停只成功一半时撤销，避免把硬件留在矛盾状态。
+            _ = smc.write("CH0B", [0])
+            _ = smc.write("CH0C", [0])
+        }
         return b && c
     }
 
     /// 芯片里现在是不是暂停着（助手重启后接着上次的状态判断）。
     var isInhibited: Bool? {
         guard let bytes = smc.read(key) else { return nil }
-        let primary = bytes.contains { $0 != 0 }
-        if key == "CH0B" {
-            guard let other = smc.read("CH0C"), other.contains(where: { $0 != 0 }) == primary else { return nil }
-        }
-        return primary
+        return ChargeProbe.inhibited(key: key, bytes: bytes,
+                                     other: key == "CH0B" ? smc.read("CH0C") : nil)
     }
 }

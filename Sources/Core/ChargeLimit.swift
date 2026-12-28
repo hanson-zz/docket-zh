@@ -86,6 +86,12 @@ public struct ChargeHelperStatus: Codable, Equatable, Sendable {
     public var updated: Date
     public var confirmedPauseUntil: Date?
     public var verified: Bool?
+    public var probe: ChargeProbe?
+    public var details: [String]?
+    public var requestedInhibit: Bool?
+    public var readback: Bool?
+    public var charging: Bool?
+    public var appliedConfig: ChargeLimitConfig?
 
     public init(version: Int, supported: Bool, key: String?, inhibited: Bool,
                 percent: Int?, pluggedIn: Bool, updated: Date) {
@@ -104,7 +110,7 @@ public struct ChargeHelperStatus: Codable, Equatable, Sendable {
 
 /// 两边约定的路径和安装脚本。
 public enum ChargeHelperFiles {
-    public static let helperVersion = 2
+    public static let helperVersion = 3
     public static let changeNotice = "com.docket-zh.chargehelper.settings"
     public static let label = "com.docket-zh.chargehelper"
     /// 应用包 Contents/MacOS 里的助手文件名。
@@ -193,5 +199,37 @@ public enum ChargeHelperFiles {
     /// 放进 AppleScript 字符串前把反斜杠和双引号转义。
     public static func appleScriptQuoted(_ text: String) -> String {
         text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+    }
+}
+
+
+/// 仅在三个键都明确返回不存在时报告没有兼容接口。
+public enum ChargeProbe: String, Codable, Sendable {
+    case ready, unavailable, missing, unknownLayout
+
+    public static func evaluate(sizes: [String: UInt32], missingKeys: Set<String>) -> Self {
+        if sizes["CHTE"] == 4 || (sizes["CH0B"] == 1 && sizes["CH0C"] == 1) { return .ready }
+        if ["CHTE", "CH0B", "CH0C"].allSatisfy({ missingKeys.contains($0) }) { return .missing }
+        if sizes.count + missingKeys.count == 3 { return .unknownLayout }
+        return .unavailable
+    }
+
+    /// 只确认已知编码，旧接口两个键必须一致。
+    public static func inhibited(key: String, bytes: [UInt8], other: [UInt8]? = nil) -> Bool? {
+        switch key {
+        case "CHTE":
+            if bytes == [1, 0, 0, 0] { return true }
+            if bytes == [0, 0, 0, 0] { return false }
+        case "CH0B":
+            if bytes == [2] && other == [2] { return true }
+            if bytes == [0] && other == [0] { return false }
+        default: break
+        }
+        return nil
+    }
+
+    public static func verified(want: Bool, readback: Bool?, writeOK: Bool,
+                                plugged: Bool, charging: Bool?) -> Bool {
+        writeOK && plugged && readback == want && charging == !want
     }
 }

@@ -57,6 +57,8 @@ struct MagneticStation: View {
         switch service.state() {
         case .notInstalled: return tr("点下方安装充电助手")
         case .needsUpdate: return tr("点下方更新充电助手")
+        case .retrying: return tr("暂时无法读取充电控制接口，助手会自动重试。")
+        case .checking: return tr("正在核对实际充电状态，暂未确认。")
         case .starting: return tr("正在核对电池状态…")
         default: break
         }
@@ -151,7 +153,7 @@ struct MagneticStation: View {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 service.refresh()
                 if let s = service.status, s.verified == true, service.state() == .running,
-                   target ? confirmed : (s.confirmedPauseUntil == nil && !s.inhibited && mac.onPower) {
+                   target ? confirmed : (s.confirmedPauseUntil == nil && !s.inhibited && mac.onPower && mac.charging) {
                     requested = nil
                     NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
                     MagneticAudio.shared.play(target ? .disconnect : .connect)
