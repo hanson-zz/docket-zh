@@ -203,7 +203,7 @@ final class DesktopPetPointerPeekController {
     private func currentImage() -> (String, NSImage, FocusMascot)? {
         let mascot = FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked)
         for name in DesktopPetPointerPeek.imageCandidates(mascot) {
-            if let image = Bundle.main.image(forResource: name) { return (name, image, mascot) }
+            if let image = PandaStateArt.image(name) { return (name, image, mascot) }
         }
         return nil
     }

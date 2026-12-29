@@ -2445,8 +2445,9 @@ enum DesktopPetArt {
         if let rep = image.representations.first, rep.pixelsWide > 0, name.hasPrefix("pet-sprite-") {
             image.size = CGSize(width: CGFloat(rep.pixelsWide) / 2, height: CGFloat(rep.pixelsHigh) / 2)
         }
-        cache[name] = image
-        return image
+        let styled = PandaCoat.image(image, named: name)
+        cache[name] = styled
+        return styled
     }
 
     /// 包里有没有这张图。缺图不记日志（灵动小熊猫的正视、闭眼以后才补）。
@@ -2465,9 +2466,8 @@ enum DesktopPetArt {
     static func cgImage(_ name: String) -> CGImage? {
         if let image = cgCache[name] { return image }
         guard let image = image(name)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        let frame = DesktopPetCoat.profile(for: name)?.render(image) ?? image
-        cgCache[name] = frame
-        return frame
+        cgCache[name] = image
+        return image
     }
 
     static func size(_ pose: DesktopPetPose) -> CGSize {

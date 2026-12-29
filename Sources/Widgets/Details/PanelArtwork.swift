@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 这些是独立 PNG，按文件路径加载，并保留原图颜色和透明度。
+/// 这些是独立 PNG，按文件路径加载，仅对小熊猫素材调整毛色。
 @MainActor
 enum PanelArtwork: String, CaseIterable {
     case board = "magnetic-board"
@@ -23,7 +23,7 @@ enum PanelArtwork: String, CaseIterable {
     func load(in resources: URL) -> NSImage? {
         let url = resources.appendingPathComponent(rawValue + ".png")
         guard let source = NSImage(contentsOf: url), source.isValid else { return nil }
-        return source
+        return PandaCoat.image(source, named: rawValue)
     }
 
     func rendered(_ source: NSImage) -> Image {

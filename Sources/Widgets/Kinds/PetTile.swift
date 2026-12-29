@@ -523,8 +523,9 @@ enum PetArt {
             missing.insert(name)
             return nil
         }
-        cache[name] = image
-        return image
+        let styled = PandaCoat.image(image, named: name)
+        cache[name] = styled
+        return styled
     }
 }
 

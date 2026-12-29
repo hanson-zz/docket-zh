@@ -454,8 +454,9 @@ enum ToothArtImages {
     static func image(_ name: String) -> NSImage? {
         if let hit = cache[name] { return hit }
         guard let image = Bundle.main.image(forResource: name) else { return nil }
-        cache[name] = image
-        return image
+        let styled = PandaCoat.image(image, named: name)
+        cache[name] = styled
+        return styled
     }
 }
 

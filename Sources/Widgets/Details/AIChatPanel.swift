@@ -69,7 +69,7 @@ struct AINotchStripView: View {
     private static let shape = UnevenRoundedRectangle(bottomLeadingRadius: 14, bottomTrailingRadius: 14,
                                                       style: .continuous)
     /// 探头的小熊猫：刘海小岛收起时左边那颗小脑袋，没有图时用站着的小熊猫。
-    private static let peek = Bundle.main.image(forResource: NotchHangingPanda.peekImageName)
+    private static let peek = PandaStateArt.image(NotchHangingPanda.peekImageName)
     /// 小熊猫图的高度和顶边位置：图里的头在 31%～80% 高，放在这里头顶刚好接着字那一行，
     /// 下巴被胶囊下沿裁掉一点，像从下沿探出来。
     private static let peekHeight: CGFloat = 32

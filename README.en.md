@@ -42,6 +42,8 @@ Dockling is an unofficial fork of [Docket](https://github.com/nparashar150/docks
 
 ## In development (next version)
 
+- The desktop pet, notch, hydration, charging and focus views share a warm orange-brown, cream and chocolate palette based on the pointer companion. Not yet verified on a physical Mac.
+
 - **Pet file interactions**. Drop files on the desktop panda to save references on a File Shelf card. It reaches up, hugs the file and waves on success. Right-click for optional sounds or a one-time prompt to trash a single item dropped within 30 seconds. The nibble appears only after confirmation and success. Not yet verified on a physical Mac.
 
 - Quick Controls adds System Settings shortcuts, resource usage and timed closed-lid sessions for Pro. Each session requires administrator approval. Keep the Mac ventilated. Not yet verified on a physical Mac.

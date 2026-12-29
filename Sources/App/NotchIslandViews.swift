@@ -459,7 +459,7 @@ struct NotchIslandPanda: View {
         if let rep = image.representations.first, rep.pixelsWide > 0 {
             image.size = CGSize(width: CGFloat(rep.pixelsWide) / 2, height: CGFloat(rep.pixelsHigh) / 2)
         }
-        return image
+        return PandaCoat.image(image, named: "pet-sprite-lie-1")
     }()
 
     var body: some View {
@@ -1036,11 +1036,11 @@ enum NotchIslandHanging {
     static let poses: [NotchHangingPanda.Pose: NSImage] = {
         var result: [NotchHangingPanda.Pose: NSImage] = [:]
         for pose in NotchHangingPanda.Pose.allCases {
-            if let image = Bundle.main.image(forResource: pose.imageName) { result[pose] = image }
+            if let image = PandaStateArt.image(pose.imageName) { result[pose] = image }
         }
         return result
     }()
-    static let peek = Bundle.main.image(forResource: NotchHangingPanda.peekImageName)
+    static let peek = PandaStateArt.image(NotchHangingPanda.peekImageName)
 
     static var available: Bool { poses.count == NotchHangingPanda.Pose.allCases.count }
 
@@ -1054,8 +1054,9 @@ enum NotchIslandHanging {
             missing.insert(name)
             return nil
         }
-        cache[name] = image
-        return image
+        let styled = PandaCoat.image(image, named: name)
+        cache[name] = styled
+        return styled
     }
 
     static func exists(_ name: String) -> Bool { image(named: name) != nil }

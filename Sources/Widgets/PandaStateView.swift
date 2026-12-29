@@ -1,6 +1,18 @@
 import AppKit
 import SwiftUI
 
+extension PandaCoat {
+    /// 保留最高分辨率和原来的逻辑尺寸，不改写系统共享的图片。
+    @MainActor static func image(_ source: NSImage, named name: String) -> NSImage {
+        guard let coat = PandaCoat(name: name) else { return source }
+        let best = source.representations.compactMap { $0 as? NSBitmapImageRep }
+            .max { $0.pixelsWide < $1.pixelsWide }
+        guard let bitmap = best?.cgImage ?? source.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        else { return source }
+        return NSImage(cgImage: coat.render(bitmap), size: source.size)
+    }
+}
+
 /// 小熊猫六状态的图：按名字读一次就留着（`Bundle.main.image` 会一起读 @2x）。
 @MainActor
 enum PandaStateArt {
@@ -13,8 +25,9 @@ enum PandaStateArt {
             missing.insert(name)
             return nil
         }
-        cache[name] = image
-        return image
+        let styled = PandaCoat.image(image, named: name)
+        cache[name] = styled
+        return styled
     }
 
     static func exists(_ name: String) -> Bool { image(name) != nil }
