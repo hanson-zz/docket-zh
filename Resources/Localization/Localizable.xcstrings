@@ -78168,79 +78168,134 @@
         }
       }
     },
-    "选择要收起的菜单栏图标" : {
+    "选择要隐藏的图标" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose Menu Bar Icons to Collapse"
+            "value" : "Choose Icons to Hide"
           }
         }
       }
     },
-    "添加菜单栏分隔线…" : {
+    "开启图标隐藏（试验）…" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Menu Bar Divider…"
+            "value" : "Enable Icon Hiding (Experimental)…"
           }
         }
       }
     },
-    "恢复全部菜单栏图标" : {
+    "恢复全部图标并移除分隔线" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore All Menu Bar Icons"
+            "value" : "Restore All Icons and Remove Divider"
           }
         }
       }
     },
-    "收起分隔线左侧的图标" : {
+    "隐藏图标" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collapse Icons Left of the Divider"
+            "value" : "Hide Icons"
           }
         }
       }
     },
-    "展开菜单栏图标" : {
+    "显示图标" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Menu Bar Icons"
+            "value" : "Show Icons"
           }
         }
       }
     },
-    "菜单栏管理（试验）" : {
+    "菜单栏管理" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menu Bar Manager (Experimental)"
+            "value" : "Menu Bar Management"
           }
         }
       }
     },
-    "按住 ⌘ 把要收起的图标拖到分隔线左边，再从码头菜单收起。" : {
+    "图标托盘与分组…" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold Command and drag icons to the left of the divider, then collapse them from the Dockling menu."
+            "value" : "Icon Tray and Groups…"
+          }
+        }
+      }
+    },
+    "图标隐藏（试验）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon Hiding (Experimental)"
+          }
+        }
+      }
+    },
+    "添加分隔线" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Divider"
+          }
+        }
+      }
+    },
+    "左侧隐藏" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide on Left"
+          }
+        }
+      }
+    },
+    "右侧保留" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep on Right"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 把图标拖到线左侧，再从「菜单栏管理」选择「隐藏图标」。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ and drag icons to the left of the divider, then choose Hide Icons in Menu Bar Management."
           }
         }
       }
@@ -78256,13 +78311,13 @@
         }
       }
     },
-    "用 ⌃⌥M 展开或收起" : {
+    "用 ⌃⌥M 显示或隐藏" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toggle with ⌃⌥M"
+            "value" : "Use ⌃⌥M to Show or Hide Icons"
           }
         }
       }
@@ -78322,24 +78377,24 @@
         }
       }
     },
-    "已收起，可随时展开。" : {
+    "图标已隐藏，可随时显示。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Icons are collapsed. Expand them at any time."
+            "value" : "Icons are hidden. You can show them at any time."
           }
         }
       }
     },
-    "分隔线已就位，可以收起。" : {
+    "分隔线已就位，可以隐藏左侧图标。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The divider is ready. You can collapse the icons."
+            "value" : "The divider is ready. You can hide icons to its left."
           }
         }
       }
@@ -78432,13 +78487,13 @@
         }
       }
     },
-    "按住 ⌘，把分隔线拖到码头图标左侧，再把要收起的图标拖到线左侧。回到此菜单选择收起。" : {
+    "添加分隔线后，按住 ⌘ 把它拖到码头图标左侧，再把不常用的图标拖到线左侧。最后回到「菜单栏管理」选择「隐藏图标」。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold ⌘ and drag the divider to the left of Dockling. Move icons to its left, then return to this menu to collapse them."
+            "value" : "After adding the divider, hold ⌘ and drag it to the left of Dockling. Hold ⌘ to drag infrequently used icons to its left. Then choose Hide Icons in Menu Bar Management."
           }
         }
       }

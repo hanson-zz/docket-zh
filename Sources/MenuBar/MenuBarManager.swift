@@ -18,7 +18,7 @@ final class MenuBarManager: NSObject {
             systemSymbolName: "line.vertical",
             accessibilityDescription: tr("菜单栏分隔线")
         )
-        item.button?.toolTip = tr("按住 ⌘ 把要收起的图标拖到分隔线左边，再从码头菜单收起。")
+        item.button?.toolTip = tr("按住 ⌘ 把图标拖到线左侧，再从「菜单栏管理」选择「隐藏图标」。")
         divider = item
         // 窄屏上新增分隔线可能挤走入口，等系统排完版后再确认一次。
         Task { @MainActor [weak self, weak item, weak panda] in

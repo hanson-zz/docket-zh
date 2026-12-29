@@ -159,21 +159,22 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     private func menuBarManagementMenu() -> NSMenuItem {
-        let entry = NSMenuItem(title: tr("菜单栏管理（试验）"), action: nil, keyEquivalent: "")
+        let entry = NSMenuItem(title: tr("菜单栏管理"), action: nil, keyEquivalent: "")
         let submenu = NSMenu()
-        submenu.addItem(item(tr("打开图标托盘…"), #selector(openMenuTray)))
+        submenu.addItem(item(tr("图标托盘与分组…"), #selector(openMenuTray)))
         submenu.addItem(unread.menuItem())
         submenu.addItem(.separator())
         if menuBarManager.isEnabled {
+            submenu.addItem(.sectionHeader(title: tr("图标隐藏（试验）")))
             let collapsed = menuBarManager.isCollapsed
-            submenu.addItem(item(collapsed ? tr("展开菜单栏图标") : tr("收起分隔线左侧的图标"),
+            submenu.addItem(item(collapsed ? tr("显示图标") : tr("隐藏图标"),
                                  #selector(toggleManagedMenuBar)))
-            let shortcut = item(tr("用 ⌃⌥M 展开或收起"), #selector(toggleDividerShortcut))
+            let shortcut = item(tr("用 ⌃⌥M 显示或隐藏"), #selector(toggleDividerShortcut))
             shortcut.state = HotKeyService.shared.dividerRegistered ? .on : .off
             submenu.addItem(shortcut)
-            submenu.addItem(item(tr("恢复全部菜单栏图标"), #selector(restoreManagedMenuBar)))
+            submenu.addItem(item(tr("恢复全部图标并移除分隔线"), #selector(restoreManagedMenuBar)))
         } else {
-            submenu.addItem(item(tr("添加菜单栏分隔线…"), #selector(enableManagedMenuBar)))
+            submenu.addItem(item(tr("开启图标隐藏（试验）…"), #selector(enableManagedMenuBar)))
         }
         submenu.addItem(.separator())
         submenu.addItem(item(tr("权限与诊断…"), #selector(showDividerDiagnosis)))
@@ -200,9 +201,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     private var dividerStatus: String {
         if NSScreen.screens.count != 1 { return tr("多屏时保持展开，请使用单个显示器。") }
         if !menuBarManager.isEnabled { return tr("尚未添加分隔线。") }
-        if menuBarManager.isCollapsed { return tr("已收起，可随时展开。") }
+        if menuBarManager.isCollapsed { return tr("图标已隐藏，可随时显示。") }
         switch menuBarManager.state(keeping: statusItem) {
-        case .ready: return tr("分隔线已就位，可以收起。")
+        case .ready: return tr("分隔线已就位，可以隐藏左侧图标。")
         case .multipleDisplays: return tr("多屏时保持展开，请使用单个显示器。")
         case .misplaced: return tr("按住 ⌘ 把分隔线拖到码头图标左侧。")
         case .unavailable: return tr("请让分隔线和码头图标都显示在刘海右侧的菜单栏内。")
@@ -241,11 +242,21 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             showMenuBarGuide(tr("菜单栏图标保持展开"), detail: dividerStatus)
             return
         }
+        // 用户看完示意图再添加分隔线。取消时不触碰菜单栏布局。
+        let alert = NSAlert()
+        alert.messageText = tr("选择要隐藏的图标")
+        alert.informativeText = tr("添加分隔线后，按住 ⌘ 把它拖到码头图标左侧，再把不常用的图标拖到线左侧。最后回到「菜单栏管理」选择「隐藏图标」。")
+        let diagram = NSHostingView(rootView: MenuBarDividerGuide(icon: statusItem.button?.image))
+        diagram.frame.size = diagram.fittingSize
+        alert.accessoryView = diagram
+        alert.addButton(withTitle: tr("添加分隔线"))
+        alert.addButton(withTitle: tr("取消"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard NSScreen.screens.count == 1, statusItem.isVisible else {
+            showMenuBarGuide(tr("菜单栏图标保持展开"), detail: dividerStatus)
+            return
+        }
         menuBarManager.enable(keeping: statusItem)
-        showMenuBarGuide(
-            tr("选择要收起的菜单栏图标"),
-            detail: tr("按住 ⌘，把分隔线拖到码头图标左侧，再把要收起的图标拖到线左侧。回到此菜单选择收起。")
-        )
     }
 
     @objc private func toggleManagedMenuBar() {
@@ -497,4 +508,40 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 private final class PlacementChoice: NSObject {
     let mode: ShelfPlacementMode
     init(_ mode: ShelfPlacementMode) { self.mode = mode }
+}
+
+/// 只用本地符号示意左右分区，无需读取其他应用的菜单栏。
+private struct MenuBarDividerGuide: View {
+    let icon: NSImage?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(spacing: 6) {
+                HStack(spacing: 12) {
+                    Image(systemName: "cloud")
+                    Image(systemName: "headphones")
+                    Image(systemName: "calendar")
+                }.accessibilityHidden(true)
+                Text(tr("左侧隐藏"))
+            }
+            .frame(maxWidth: .infinity)
+            Rectangle().fill(Color.primary.opacity(0.55)).frame(width: 2, height: 46)
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                HStack(spacing: 12) {
+                    if let icon {
+                        Image(nsImage: icon).resizable().scaledToFit().frame(width: 20, height: 18)
+                    }
+                    Image(systemName: "wifi")
+                    Image(systemName: "battery.75percent")
+                }.accessibilityHidden(true)
+                Text(tr("右侧保留"))
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .font(.system(size: 13, weight: .medium))
+        .padding(12)
+        .frame(width: 300)
+        .readableGlass(in: RoundedRectangle(cornerRadius: 12))
+    }
 }
