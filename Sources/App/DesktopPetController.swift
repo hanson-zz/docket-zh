@@ -65,6 +65,10 @@ final class DesktopPetController: NSObject {
     // 拖动
     private var pressPoint: CGPoint?
     private var dragging = false
+    private var fileInteraction = DesktopPetFileInteraction()
+    private var confirmingTrash = false
+    private static let fileAudioKey = "DesktopPetFileAudio"
+    private var fileAudio: Bool { UserDefaults.standard.bool(forKey: Self.fileAudioKey) }
     private var dragFeet = CGPoint.zero
     private var grabOffset = CGPoint.zero
     private var lastDragX: CGFloat = 0
@@ -288,6 +292,7 @@ final class DesktopPetController: NSObject {
     }
 
     private func stop() {
+        fileInteraction = DesktopPetFileInteraction()
         resetPointer()
         follower = nil
         geometryTimer?.invalidate()
@@ -532,6 +537,7 @@ final class DesktopPetController: NSObject {
     }
 
     private func hide() {
+        fileInteraction = DesktopPetFileInteraction()
         resetPointer()
         stopClocks()
         panel?.orderOut(nil)
@@ -577,7 +583,9 @@ final class DesktopPetController: NSObject {
                 && (companionMotion.animatingTyping(at: now) || typingPreviewStrength(at: now) > 0)
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.mouseButtonCompanion && mousePaws.needsSmooth
-            let ordinaryRate = typingActive || mouseActive ? max(baseRate, 20) : baseRate
+            let frame = fileInteraction.frame(at: now)
+            let fileActive = frame != nil && frame != .reach
+            let ordinaryRate = typingActive || mouseActive || fileActive ? max(baseRate, 20) : baseRate
             let rate = pointerActive ? pointerMotion.rate
                 : (followsPanda && !lowPower && Self.motion == .full ? max(ordinaryRate, 10) : ordinaryRate)
             guard restingTimer == nil || restingRate != rate else { return }
@@ -1037,7 +1045,7 @@ final class DesktopPetController: NSObject {
         }
         if dragWatch == nil { dragWatch = FileDragWatch() }
         let file = dragWatch?.isActive() == true && NSPasteboard(name: .drag).types?.contains(.fileURL) == true
-        guard available, !screensAsleep, !awayLog.isAway, typingPauseReason == nil,
+        guard available, fileInteraction.frame(at: now) == nil, !screensAsleep, !awayLog.isAway, typingPauseReason == nil,
               !typing, !nearDock, !dragging, pressPoint == nil, transit == nil,
               barPanel?.isVisible != true, bubble.content == nil || bubble.content?.isZzz == true,
               errand == nil, fetching == nil, review == nil, downloadReview == nil,
@@ -1162,6 +1170,11 @@ final class DesktopPetController: NSObject {
                                             previewStrength: previewStrength, previewElapsed: previewElapsed)
         }
         let scale = CGFloat(settings.size.scale)
+        // 文件动作自带前爪，避免叠加打字姿势。
+        let filePose = mascot == .panda && !dragging
+            ? fileInteraction.pose(at: now, animated: Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
+            : nil
+        if let filePose, DesktopPetArt.exists(filePose.image) { pose = filePose }
         let base = DesktopPetArt.size(pose)
         let size = CGSize(width: base.width * scale, height: base.height * scale)
         let tall = size.height * CGFloat(pose.scaleY)
@@ -1220,7 +1233,7 @@ final class DesktopPetController: NSObject {
         let localPivot = CGPoint(x: pivot.x - originX, y: pivot.y - originY)
         view.draw(image: pose.image, size: size, anchor: pose.anchor, position: localPivot,
                   rotation: pose.wobble, scaleX: pose.scaleX * (flip ? -1 : 1), scaleY: pose.scaleY,
-                  articulation: articulation)
+                  articulation: filePose == nil ? articulation : nil)
         // 草丛：草根贴在没沉、没跳时脚底那条线上，横向以小熊猫为中。拖着时没有。
         if let grass = pose.grass, !dragging, !track.edge.vertical {
             let root = CGPoint(x: feet.x - originX, y: feet.y - CGFloat(pose.lift) * scale - originY)
@@ -1483,6 +1496,18 @@ final class DesktopPetController: NSObject {
                 }
             })
         }
+        menu.addItem(.separator())
+        let trash = menuItem(tr("下次拖入时询问移到废纸篓（30 秒内）")) { [weak self] in
+            self?.fileInteraction.toggleTrash(at: Date())
+        }
+        trash.state = fileInteraction.armed(at: Date()) ? .on : .off
+        menu.addItem(trash)
+        let audio = menuItem(tr("文件互动音效")) { [weak self] in
+            guard let self else { return }
+            UserDefaults.standard.set(!self.fileAudio, forKey: Self.fileAudioKey)
+        }
+        audio.state = fileAudio ? .on : .off
+        menu.addItem(audio)
         menu.addItem(.separator())
         menu.addItem(menuItem(tr("桌面宠物设置…")) {
             DesktopPetController.shared.openSettings?()
@@ -1866,16 +1891,16 @@ final class DesktopPetController: NSObject {
 
     // MARK: 拖文件到身上
 
-    /// 文件拖到小熊猫身上（还没松手）：码头上有文件暂存卡片就抬头等着接，返回 true；
-    /// 没有就说一句「先在扩展栏添加文件暂存」，不接。
+    /// 只有用户选择了单次询问时，才允许不经过暂存卡片。
     fileprivate func filesEntered() -> Bool {
-        guard settings.enabled, shown, !dragging, let current = state else { return false }
+        guard settings.enabled, shown, !dragging, !confirmingTrash, let current = state else { return false }
         let now = Date()
-        guard shelfForDrops() != nil else {
+        guard fileInteraction.armed(at: now) || shelfForDrops() != nil else {
             sayAnyway(DesktopPetAssist.needsShelfText, now: now)
             return false
         }
         lastTouch = now
+        fileInteraction.begin(.hover, at: now)
         state = DesktopPetBrain.expecting(current, now: now)
         render(now: now)
         updateClock(now: now)
@@ -1884,6 +1909,7 @@ final class DesktopPetController: NSObject {
 
     /// 文件移开了没松手：趴回去。
     fileprivate func filesExited() {
+        fileInteraction.leave()
         guard let current = state else { return }
         let now = Date()
         state = DesktopPetBrain.stopExpecting(current, now: now)
@@ -1894,20 +1920,59 @@ final class DesktopPetController: NSObject {
     /// 松手：放进文件暂存（和拖到卡片上一样，只记位置不复制），再走 `.fileStored` 叼过去。
     fileprivate func filesDropped(_ urls: [URL]) -> Bool {
         let now = Date()
+        filesExited()
+        guard settings.enabled, shown, !dragging, !confirmingTrash, !urls.isEmpty else { return false }
+        if fileInteraction.consumeTrash(at: now) {
+            guard urls.count == 1, let url = urls.first, url.isFileURL, url.path != "/" else {
+                sayAnyway(tr("请一次只拖入一个文件"), now: now)
+                return false
+            }
+            // 让访达先结束拖放，再单独确认。取消时不回退到暂存。
+            confirmingTrash = true
+            DispatchQueue.main.async { [weak self] in self?.confirmTrash(url) }
+            return true
+        }
         guard let shelf = shelfForDrops() else {
             sayAnyway(DesktopPetAssist.needsShelfText, now: now)
             return false
         }
         let added = FileShelf.add(urls, to: shelf)
-        guard !added.isEmpty else {
-            filesExited()
-            return false
-        }
-        if let current = state { state = DesktopPetBrain.stopExpecting(current, now: now) }
+        guard !added.isEmpty else { return false }
+        fileFeedback(.stored, now: now)
         // 卡片看得见就叼到卡片旁；看不见时以小熊猫自己的位置为准，叼着走一小步放下。
         let point = DesktopPetCardSpots.shared.center(of: shelf.id) ?? drawnCenter
         handle(.fileStored(count: added.count, widgetID: shelf.id, newItemIDs: added, at: point))
         return true
+    }
+
+    private func confirmTrash(_ url: URL) {
+        defer { confirmingTrash = false }
+        guard settings.enabled, shown, !screensAsleep else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = tr("确认将此项目移到废纸篓？")
+        alert.informativeText = url.path
+        let cancel = alert.addButton(withTitle: tr("取消"))
+        let move = alert.addButton(withTitle: tr("移到废纸篓"))
+        move.hasDestructiveAction = true
+        cancel.keyEquivalent = "\r"
+        move.keyEquivalent = ""
+        guard alert.runModal() == .alertSecondButtonReturn, shown, settings.enabled, !screensAsleep else { return }
+        guard FileBatch.trash([url]).done == [url] else {
+            sayAnyway(tr("未能移到废纸篓"), now: Date())
+            return
+        }
+        fileFeedback(.recycled, now: Date())
+    }
+
+    private func fileFeedback(_ event: DesktopPetFileInteraction.Event, now: Date) {
+        fileInteraction.begin(event, at: now)
+        render(now: now)
+        updateClock(now: now)
+        guard fileAudio else { return }
+        var sound = WidgetSoundSettings()
+        sound.volume = 0.25
+        WidgetSoundEffects.shared.play(event == .stored ? .added : .removed, settings: sound)
     }
 
     private func shelfForDrops() -> WidgetInstance? {
@@ -2262,6 +2327,10 @@ final class DesktopPetSpriteView: NSView {
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
         if accepting { DesktopPetController.shared.filesExited() }
         accepting = false
+    }
+
+    override func draggingEnded(_ sender: any NSDraggingInfo) {
+        if accepting { draggingExited(sender) }
     }
 
     override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { accepting }

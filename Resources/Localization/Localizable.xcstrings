@@ -79938,6 +79938,61 @@
           }
         }
       }
+    },
+    "下次拖入时询问移到废纸篓（30 秒内）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask to Move Next Drop to Trash (Within 30 Seconds)"
+          }
+        }
+      }
+    },
+    "文件互动音效" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File Interaction Sounds"
+          }
+        }
+      }
+    },
+    "请一次只拖入一个文件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop one file at a time"
+          }
+        }
+      }
+    },
+    "确认将此项目移到废纸篓？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move this item to the Trash?"
+          }
+        }
+      }
+    },
+    "未能移到废纸篓" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not move the item to the Trash"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

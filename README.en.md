@@ -42,6 +42,8 @@ Dockling is an unofficial fork of [Docket](https://github.com/nparashar150/docks
 
 ## In development (next version)
 
+- **Pet file interactions**. Drop files on the desktop panda to save references on a File Shelf card. It reaches up, hugs the file and waves on success. Right-click for optional sounds or a one-time prompt to trash a single item dropped within 30 seconds. The nibble appears only after confirmation and success. Not yet verified on a physical Mac.
+
 - Quick Controls adds System Settings shortcuts, resource usage and timed closed-lid sessions for Pro. Each session requires administrator approval. Keep the Mac ventilated. Not yet verified on a physical Mac.
 
 - Magnetic Charging Station is exclusive to Pro, including all three panels and power sounds. The standard battery level, icon-only and multi-device styles remain free. With the updated helper, Pro users on supported Macs can drag the plug to pause charging temporarily or restore their charging policy. Not yet verified on a physical Mac.
