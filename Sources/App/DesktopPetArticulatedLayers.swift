@@ -228,6 +228,9 @@ private final class DesktopPetKeyboardLayers {
     private let paws = [CALayer(), CALayer()]
     private let lights = [CALayer(), CALayer()]
     private var previousSize: CGSize = .zero
+    private var previousFrame: DesktopPetKeyboardFrame?
+    private var previousImage: CGImage?
+    private var previousScale: CGFloat = 0
 
     init(parent: CALayer) {
         parent.addSublayer(root)
@@ -292,6 +295,11 @@ private final class DesktopPetKeyboardLayers {
 
     func show(_ frame: DesktopPetKeyboardFrame, image: CGImage, size: CGSize, scale: CGFloat) {
         root.isHidden = false
+        // 停手后画面不变时，跳过遮罩、内容与变换的重复提交。
+        if previousFrame == frame, previousImage === image, previousSize == size, previousScale == scale { return }
+        previousFrame = frame
+        previousImage = image
+        previousScale = scale
         let parts = [body, head, ear] + paws
         if previousSize != size {
             for layer in parts { layer.transform = CATransform3DIdentity }
@@ -305,17 +313,19 @@ private final class DesktopPetKeyboardLayers {
         }
         caps.contentsScale = scale
         let h = size.height
-        let nod = h * (0.018 * frame.raise - 0.024 * frame.lean)
+        board.opacity = Float(frame.visibility)
+        let nod = h * (0.018 * frame.raise - 0.024 * frame.lean - 0.02 * (1 - frame.seated))
         head.setAffineTransform(CGAffineTransform(translationX: 0, y: nod))
         ear.setAffineTransform(CGAffineTransform(translationX: h * 0.012 * frame.ear,
                                                  y: nod + h * 0.016 * frame.ear))
         body.setAffineTransform(CGAffineTransform(translationX: h * 0.013 * frame.tail, y: 0))
         for i in 0..<2 {
-            let tap = max(0, i == 0 ? frame.beat : -frame.beat)
-            let reach: CGFloat = i == 0 ? -0.064 : 0.034
+            let tap = CGFloat(frame.pawPressure(left: i == 0))
+            // 前爪贴键向外轻推，躯干不跟着每次按键上下跳。
+            let reach: CGFloat = i == 0 ? -0.064 - 0.018 * tap : 0.034 + 0.018 * tap
             paws[i].setAffineTransform(CGAffineTransform(translationX: size.width * reach,
-                                                         y: h * (0.113 - 0.027 * tap)))
-            lights[i].opacity = Float(tap * 0.56)
+                                                         y: h * (0.113 - 0.038 * tap)))
+            lights[i].opacity = Float(tap * 0.82)
         }
     }
 }

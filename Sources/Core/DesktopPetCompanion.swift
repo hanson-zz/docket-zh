@@ -29,12 +29,26 @@ public struct DesktopPetCompanionState: Sendable {
         }
         guard elapsed >= 0, elapsed < 0.2 else { return 0 }
         let lift = min(1, (elapsed + 0.025) / 0.075, (0.2 - elapsed) / 0.1)
-        return right ? -lift : lift
+        let pressure = lift * lift * (3 - 2 * lift)
+        return right ? -pressure : pressure
+    }
+
+    /// 沿用桌宠计时器。睡姿原为每秒两次，加上定时器容差可能错过首键。
+    /// 仅在允许打字时提高采样下限，停手等候时不持续刷新动画。
+    static func samplingRate(base: Double, enabled: Bool, animating: Bool, holding: Bool) -> Double {
+        guard enabled else { return base }
+        if animating { return max(base, 20) }
+        if holding && base <= 10 { return 8 }
+        return max(base, 8)
     }
 
     /// 静止等候时使用原有低频时钟。
     public func animatingTyping(at now: Date) -> Bool {
-        if let lastTypingAt, (1.5..<1.85).contains(now.timeIntervalSince(lastTypingAt)) { return true }
+        if let lastTypingAt {
+            let age = now.timeIntervalSince(lastTypingAt)
+            if (Self.runGap..<(Self.runGap + 0.35)).contains(age)
+                || ((Self.keyboardHold - 0.24)..<Self.keyboardHold).contains(age) { return true }
+        }
         guard typingStrength(at: now) > 0 else { return false }
         if typingBeat(at: now) != 0 { return true }
         guard let visibleResponseStart else { return false }
@@ -172,7 +186,13 @@ public struct DesktopPetCompanionState: Sendable {
         let raise = min(1, max(0, (age - Self.runGap) / 0.3))
         let twitch = elapsed.truncatingRemainder(dividingBy: 3.7)
         let ear = (0.8..<1.1).contains(twitch) ? sin((twitch - 0.8) * .pi / 0.3) : 0
+        // 第一帧即露出键盘，随后平滑坐直。连续输入不重复起身。
+        let entry = previewElapsed ?? visibleResponseStart.map { now.timeIntervalSince($0) } ?? elapsed
+        let t = min(1, max(0, entry / 0.18))
+        let remaining = previewElapsed.map { 3 - $0 } ?? (Self.keyboardHold - age)
+        let out = min(1, max(0, remaining / 0.24))
         return DesktopPetKeyboardFrame(
+            seated: t * t * (3 - 2 * t), visibility: out * out * (3 - 2 * out),
             beat: beat, lean: (0.35 + 0.65 * pace) * motion,
             raise: raise, blink: age >= Self.runGap && age < Self.runGap + 0.15,
             ear: ear * pace * motion, tail: sin(elapsed * 2.5) * motion)
@@ -180,12 +200,24 @@ public struct DesktopPetCompanionState: Sendable {
 }
 
 struct DesktopPetKeyboardFrame: Equatable, Sendable {
+    let seated: Double
+    let visibility: Double
     let beat: Double
     let lean: Double
     let raise: Double
     let blink: Bool
     let ear: Double
     let tail: Double
+
+    func pawPressure(left: Bool) -> Double {
+        max(0, left ? beat : -beat)
+    }
+
+    func apply(to pose: inout DesktopPetPose) {
+        pose.grass = nil
+        pose.wobble = 0
+        pose.lift = 2 + 3 * seated * visibility
+    }
 }
 
 extension DesktopPetStyle {
@@ -203,7 +235,7 @@ extension DesktopPetBrain {
         case .sit: return state
         case .idle(let until):
             if until >= now.addingTimeInterval(1) { return state }
-        case .walk, .edgePause, .sleep, .curl, .peek, .stretch, .yawn:
+        case .walk, .edgePause, .sleep, .curl, .peek, .droop, .stretch, .yawn:
             next.since = now
         default: return nil
         }

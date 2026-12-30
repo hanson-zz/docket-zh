@@ -334,10 +334,55 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertNil(slow.follow(nil, now: t0.addingTimeInterval(5), enabled: true))
     }
 
+    func testFirstKeyFromSleepAndRestingClock() {
+        func rate(_ enabled: Bool, _ animating: Bool, _ holding: Bool) -> Double {
+            DesktopPetCompanionState.samplingRate(base: 2, enabled: enabled,
+                                                  animating: animating, holding: holding)
+        }
+        XCTAssertEqual(rate(false, false, false), 2)
+        let sampling = rate(true, false, false)
+        let worstDelay = 1.2 / sampling
+        XCTAssertLessThan(worstDelay, DesktopPetCompanionState.keyFreshWindow)
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: worstDelay, keyIdle: worstDelay, typing: true)
+        XCTAssertNotNil(state.keyboard(at: t0.addingTimeInterval(worstDelay)))
+        XCTAssertEqual(rate(true, true, true), 20)
+        XCTAssertLessThan(rate(true, false, true), 10)
+    }
+
+    func testTypingClearsGrassAndAlternatesWithoutBodyBounce() throws {
+        var state = DesktopPetCompanionState()
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        state.respondToVisibleTyping(at: t0)
+        let first = try XCTUnwrap(state.keyboard(at: t0))
+        XCTAssertGreaterThan(first.pawPressure(left: true), 0)
+        XCTAssertEqual(first.pawPressure(left: false), 0)
+        XCTAssertEqual(first.visibility, 1)
+        var pose = DesktopPetPose(image: "test", lift: -12)
+        pose.grass = .tall
+        first.apply(to: &pose)
+        XCTAssertNil(pose.grass)
+        XCTAssertGreaterThan(pose.lift, 0)
+        let seated = try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(0.22)))
+        seated.apply(to: &pose)
+        let height = pose.lift
+        _ = sample(&state, offset: 0.3, keyIdle: 0, typing: true)
+        let second = try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(0.36)))
+        XCTAssertEqual(second.pawPressure(left: true), 0)
+        XCTAssertGreaterThan(second.pawPressure(left: false), 0.9)
+        second.apply(to: &pose)
+        XCTAssertEqual(pose.lift, height)
+        let closing = t0.addingTimeInterval(5.18)
+        let last = try XCTUnwrap(state.keyboard(at: closing))
+        XCTAssertEqual(last.visibility, 0.5, accuracy: 0.001)
+        XCTAssertTrue(state.animatingTyping(at: closing))
+        XCTAssertNil(state.keyboard(at: t0.addingTimeInterval(5.31)))
+    }
+
     func testTypingRaisesRestingPandaAndPreservesTasks() throws {
         let later = t0.addingTimeInterval(12)
         let rests: [DesktopPetActivity] = [.curl(until: later), .sleep(since: t0), .peek(until: later),
-            .yawn(since: t0), .stretch(since: t0), .walk(to: 600), .edgePause(until: later)]
+            .droop(until: later), .yawn(since: t0), .stretch(since: t0), .walk(to: 600), .edgePause(until: later)]
         for style in [DesktopPetStyle.stroll, .sit, .curl] {
             for activity in rests {
                 let original = DesktopPetState(x: 265, activity: activity, since: t0)

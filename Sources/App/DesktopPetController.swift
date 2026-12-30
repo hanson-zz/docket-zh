@@ -558,7 +558,7 @@ final class DesktopPetController: NSObject {
         let style = track?.style ?? .stroll
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         // 发呆时转、跳的小动作要顺，也按显示刷新画；低电量时不开，用慢计时器凑合。
-        let fidgeting = !lowPower && (DesktopPetLively.needsSmooth(state, now: now, style: style, motion: Self.motion)
+        let fidgeting = !typingPoseVisible && !lowPower && (DesktopPetLively.needsSmooth(state, now: now, style: style, motion: Self.motion)
             || (livelyShown && DesktopPetFace.needsSmooth(face, now: now, motion: Self.motion)))
         let moving = dragging || transit != nil || DesktopPetBrain.isMoving(state, now: now) || fidgeting
         if moving && !pointerActive {
@@ -576,14 +576,18 @@ final class DesktopPetController: NSObject {
             // 打字只需要 20fps 的轻量计时器，不连续开启 60fps displayLink；
             // 低电量、减弱动态效果时维持原来的节能刷新率。
             let baseRate = DesktopPetBrain.tickRate(state, style: style, lowPower: lowPower)
-            let typingActive = !lowPower && Self.motion == .full && (livelyShown || typingPoseVisible)
-                && settings.typingCompanion
-                && (companionMotion.animatingTyping(at: now) || typingPreviewStrength(at: now) > 0)
+            let canType = settings.typingCompanion && settings.livelyFace && style.supportsTyping
+                && typingPauseReason == nil
+                && FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
+            let typingRate = DesktopPetCompanionState.samplingRate(
+                base: baseRate, enabled: canType,
+                animating: typingPoseVisible && (companionMotion.animatingTyping(at: now)
+                    || typingPreviewStrength(at: now) > 0), holding: typingPoseVisible)
             let mouseActive = !lowPower && Self.motion == .full && livelyShown
                 && settings.mouseButtonCompanion && mousePaws.needsSmooth
             let frame = fileInteraction.frame(at: now)
             let fileActive = frame != nil && frame != .reach
-            let ordinaryRate = typingActive || mouseActive || fileActive ? max(baseRate, 20) : baseRate
+            let ordinaryRate = mouseActive || fileActive ? max(typingRate, 20) : typingRate
             let rate = pointerActive ? pointerMotion.rate
                 : (followsPanda && !lowPower && Self.motion == .full ? max(ordinaryRate, 10) : ordinaryRate)
             guard restingTimer == nil || restingRate != rate else { return }
@@ -1088,6 +1092,7 @@ final class DesktopPetController: NSObject {
 
     private func render(now: Date) {
         guard let track, let state, let panel, let view = spriteView else { return }
+        typingPoseVisible = false
         if renderPointer(now: now, home: panel) { return }
         let previewStrength = typingPreviewStrength(at: now)
         let typingSeat = settings.typingCompanion && settings.livelyFace && !dragging
@@ -1127,24 +1132,26 @@ final class DesktopPetController: NSObject {
             && pose.image.hasPrefix(DesktopPetFace.prefix)
         mousePaws.update(buttons: mouseAllowed ? NSEvent.pressedMouseButtons : 0,
                          now: now, enabled: mouseAllowed)
-        // 首次可见时再起拍，让爪子与身体使用同一帧的节奏。
-        typingPoseVisible = !dragging && settings.livelyFace && settings.typingCompanion
-            && typingPauseReason == nil && face.activeEmote(now: now) == nil
-            && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
-        if typingPoseVisible && previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
+        // 真正能画出键盘时才确认首拍，鼠标和文件动作不会提前消耗反馈。
+        let filePose = mascot == .panda && !dragging
+            ? fileInteraction.pose(at: now, animated: Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
+            : nil
         var keyboard: DesktopPetKeyboardFrame?
-        if typingSeat, typingPoseVisible, mousePaws.left == 0, mousePaws.right == 0,
-           pose.image.hasPrefix(DesktopPetFace.prefix),
-           !pose.image.hasPrefix("pet-sprite-lively-emote-"),
-           let frame = companionMotion.keyboard(at: now, previewElapsed: previewElapsed) {
-            let blink = frame.blink || pose.image == DesktopPetFace.blinkImage
-            let gaze = frame.raise > 0 ? DesktopPetFace.centerImage : DesktopPetFace.prefix + "look-down"
-            let name = blink ? DesktopPetFace.blinkImage : gaze
-            if DesktopPetArt.exists(name) {
-                pose.image = name
-                pose.lift = 0
-                pose.wobble = 0
-                keyboard = frame
+        if typingSeat, filePose == nil, face.activeEmote(now: now) == nil,
+           mousePaws.left == 0, mousePaws.right == 0,
+           DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image) {
+            if previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
+            if let frame = companionMotion.keyboard(at: now, previewElapsed: previewElapsed) {
+                let blink = frame.blink || pose.image == DesktopPetFace.blinkImage
+                let gaze = frame.raise > 0 ? DesktopPetFace.centerImage : DesktopPetFace.prefix + "look-down"
+                let name = blink ? DesktopPetFace.blinkImage : gaze
+                let image = DesktopPetArt.exists(name) ? name : DesktopPetFace.centerImage
+                if DesktopPetArt.exists(image) {
+                    pose.image = image
+                    frame.apply(to: &pose)
+                    keyboard = frame
+                    typingPoseVisible = true
+                }
             }
         }
         let articulation: DesktopPetArticulation?
@@ -1167,10 +1174,6 @@ final class DesktopPetController: NSObject {
             articulation = nil
         }
         let scale = CGFloat(settings.size.scale)
-        // 文件动作自带前爪，避免叠加打字姿势。
-        let filePose = mascot == .panda && !dragging
-            ? fileInteraction.pose(at: now, animated: Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
-            : nil
         if let filePose, DesktopPetArt.exists(filePose.image) { pose = filePose }
         let base = DesktopPetArt.size(pose)
         let size = CGSize(width: base.width * scale, height: base.height * scale)
