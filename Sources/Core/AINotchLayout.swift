@@ -40,30 +40,28 @@ public enum AINotchEntry: Equatable, Sendable {
 
 /// 刘海下沿那一条里显示什么。
 public enum AINotchStripContent: Equatable, Sendable {
-    /// 指针在刘海上：收起态胶囊「● AI 助手」。
+    /// 指针在刘海上：收起态胶囊「AI 助手」。
     case hint
     /// 回答生成中：「DeepSeek 正在思考」加三个小点（减弱动态效果时不跳）。
     case thinking
 }
 
 public enum AINotchLayout {
-    /// 刘海下沿往下长出的那一块胶囊（收起态「● AI 助手」、生成中「ChatGPT 正在思考」）
-    /// 的高度：上面 `stripTextRow` 放一行 13pt 的字，下面吉祥物从下沿探出头来。
-    public static let stripHeight: CGFloat = 38
-    /// 胶囊里放字的那一行。
-    public static let stripTextRow: CGFloat = 22
-    /// 胶囊里探头的吉祥物（整张图的边长；下沿把它裁掉一截，只露头和耳朵）。
-    public static let stripPandaSize: CGFloat = 24
+    /// 头像和标题共用一行，刘海下方不再裁切头像。
+    public static let stripHeight: CGFloat = 34
+    public static let stripPandaSize: CGFloat = 22
+    public static let hoverDelay: TimeInterval = 0.2
+    public static let transitionDuration: TimeInterval = 0.25
+    public static let composerSize = CGSize(width: 380, height: 50)
+
     /// 胶囊字左右的留白。
     public static let stripPadding: CGFloat = 12
-    /// 收起态字前面那颗小圆点和它后面的间距。
-    public static let stripDot: CGFloat = 6
     public static let stripDotGap: CGFloat = 6
     /// 「正在思考」后面三个小点（3pt，间距 2.1）和它前面的间距。
     public static let stripDotsWidth: CGFloat = 3 * 3 + 2 * 2.1
     public static let stripDotsGap: CGFloat = 6
     /// 指针离开刘海后，那一块过多久收回。
-    public static let stripLinger: TimeInterval = 0.3
+    public static let stripLinger: TimeInterval = 0.4
     /// 外接屏胶囊的大小。
     public static let capsuleSize = CGSize(width: 44, height: 18)
     /// 外接屏胶囊离菜单栏下沿的距离。
@@ -160,7 +158,7 @@ public enum AINotchLayout {
     public static func stripContentWidth(_ content: AINotchStripContent, service: String?) -> CGFloat {
         switch content {
         case .hint:
-            return stripDot + stripDotGap + NotchIslandLayout.textWidth(AINotchChatText.entryTitle)
+            return stripPandaSize + stripDotGap + NotchIslandLayout.textWidth(AINotchChatText.entryTitle)
         case .thinking:
             return NotchIslandLayout.textWidth(AINotchChatText.thinking(service)) + stripDotsGap + stripDotsWidth
         }

@@ -11,14 +11,7 @@ struct AIQuickResultActions {
     var settings: @MainActor () -> Void
 }
 
-/// 小组件里用 API 提问后，刘海下方自动长出的快捷结果卡片（备用浮窗也是它，只是不带探头）。
-///
-/// 照效果图：约 420 宽，Liquid Glass（`ReadableGlass`），浅深两套，不铺固定深色底。
-/// 贴在刘海下时，用户选的吉祥物（没解锁 Pro 时是小熊猫）从刘海里探出头，趴在卡片上沿，
-/// 减弱动态效果时直接在位。头部：服务字牌 + 服务名 + 状态胶囊（正在思考 / 正在回答 /
-/// 已完成 / 失败），右边固定、「…」、关闭三个圆按钮。正文是一块浅一档的圆角玻璃，回答
-/// 第一行是标题时加粗；流式回答一边来一边显示，长了在卡片里滚动。底部三个等宽胶囊：
-/// 复制回答、继续追问、展开；失败时可重试、复制已有文字或展开。
+/// 刘海使用单行思考条和紧凑回答卡片，避让到备用浮窗时沿用玻璃面板。
 struct AIQuickResultCard: View {
     var center: AIChatCenter
     var model: AIQuickResultModel
@@ -47,20 +40,17 @@ struct AIQuickResultCard: View {
     private var text: String { reply?.text ?? "" }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            VStack(spacing: 0) {
-                if model.withMascot { Color.clear.frame(height: AINotchLayout.cardGap) }
+        VStack(spacing: 0) {
+            if model.target == .notchCard {
+                compactCard
+            } else if model.target != nil {
                 card
-                    .frame(height: model.cardHeight)
-                    .scaleEffect(appeared ? 1 : 0.94, anchor: .top)
-                    .opacity(appeared ? 1 : 0)
-                Spacer(minLength: 0)
-            }
-            if model.withMascot {
-                mascot
             }
         }
-        .frame(width: AIQuickResult.width)
+        .frame(height: model.cardHeight)
+        .scaleEffect(appeared ? 1 : 0.96, anchor: .top)
+        .opacity(appeared ? 1 : 0)
+        .frame(width: model.target == .notchCard && phase == .thinking ? AIQuickResult.thinkingWidth : AIQuickResult.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .onAppear(perform: enter)
         .onChange(of: model.session) { _, _ in
@@ -72,6 +62,7 @@ struct AIQuickResultCard: View {
         .onChange(of: model.cardHeight) { _, _ in actions.resize() }
         // 答完后按设置倒计时自动收起；固定、指针在卡片上、失败时不倒计时（指针离开后重新计）。
         .task(id: collapseKey) {
+            guard model.target != nil else { return }
             guard let delay = AIQuickResult.collapseDelay(center.settings.afterAnswer, phase: phase,
                                                           pinned: model.pinned || !followsLatest, hovering: model.hovering)
             else { return }
@@ -82,7 +73,7 @@ struct AIQuickResultCard: View {
     }
 
     private var collapseKey: String {
-        "\(model.session)|\(phase.title)|\(model.pinned)|\(followsLatest)|\(model.hovering)|\(center.settings.afterAnswer.rawValue)"
+        "\(model.target != nil)|\(model.session)|\(phase.title)|\(model.pinned)|\(followsLatest)|\(model.hovering)|\(center.settings.afterAnswer.rawValue)"
     }
 
     /// 从刘海下面轻轻长出来；减弱动态效果时直接出现。
@@ -90,16 +81,65 @@ struct AIQuickResultCard: View {
         if reduceMotion {
             appeared = true
         } else {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) { appeared = true }
+            withAnimation(.easeInOut(duration: AINotchLayout.transitionDuration)) { appeared = true }
         }
     }
 
     // MARK: 卡片
 
+    private var compactCard: some View {
+        VStack(spacing: 0) {
+            if phase == .thinking {
+                HStack(spacing: 10) {
+                    AIBouncingDots(dot: 5).fixedSize()
+                    Text(phase.title).font(.system(size: 14, weight: .medium))
+                    circleButton("stop.fill", label: tr("停止生成")) { center.stop(serviceID) }
+                    circleButton("xmark", label: tr("关闭"), action: actions.close)
+                }
+                .padding(.horizontal, 14)
+                .frame(width: AIQuickResult.thinkingWidth, height: AIQuickResult.thinkingHeight)
+            } else {
+                answerArea
+                    .frame(maxHeight: .infinity, alignment: .top)
+                Divider().padding(.horizontal, 14)
+                HStack(spacing: 8) {
+                    if center.isGenerating(serviceID) {
+                        circleButton("stop.fill", label: tr("停止生成")) { center.stop(serviceID) }
+                    } else if case .failed = phase {
+                        circleButton("arrow.clockwise", label: tr("重试")) { center.retry(serviceID) }
+                    }
+                    if !text.isEmpty {
+                        circleButton("doc.on.doc", label: tr("复制回答")) { center.copy(text) }
+                    }
+                    circleButton("arrow.up.left.and.arrow.down.right", label: tr("展开"), action: actions.expand)
+                    Spacer(minLength: 4)
+                    if phase.isFinished {
+                        Button(action: actions.followUp) {
+                            Label(tr("继续追问"), systemImage: "arrowshape.turn.up.left")
+                                .font(.system(size: 13, weight: .medium)).lineLimit(1)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    pinButton
+                    moreMenu
+                    circleButton("xmark", label: tr("关闭"), action: actions.close)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 47)
+            }
+        }
+        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+        .onHover { model.hovering = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(tr("\(title) 的回答"))
+    }
+
     private var card: some View {
         VStack(spacing: 0) {
             header
-                .padding(.top, model.withMascot ? AIQuickResult.mascotInset : 0)
             Rectangle()
                 .fill(.panelSeparator)
                 .frame(height: 0.5)
@@ -265,7 +305,9 @@ struct AIQuickResultCard: View {
                 guard userScrolling, abs(new.offset - old.offset) >= 0.5 else { return }
                 followsLatest = new.distanceFromBottom <= 24
             }
-            .background { ReadableGlass(shape: Self.bodyShape) }
+            .background {
+                if model.target == .floating { ReadableGlass(shape: Self.bodyShape) }
+            }
             .clipShape(Self.bodyShape)
             .overlay(alignment: .bottomTrailing) {
                 if !followsLatest {
@@ -379,30 +421,5 @@ struct AIQuickResultCard: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(label)
-    }
-
-    // MARK: 探头的吉祥物
-
-    /// 用户选的吉祥物（没解锁 Pro 时是小熊猫）从刘海里探出头，趴在卡片上沿。用的是刘海小岛
-    /// 收起时那颗小头（`NotchMascotArt.peek`）；没有这张图时用小熊猫头像。减弱动态效果时不升起。
-    @ViewBuilder private var mascot: some View {
-        let chosen = FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked)
-        let rise: CGFloat = (appeared || reduceMotion) ? 0 : -14
-        Group {
-            if case .image(let name) = NotchMascotArt.peek(chosen, exists: { NotchIslandHanging.exists($0) }),
-               let image = NotchIslandHanging.image(named: name) {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(height: AIQuickResult.mascotHeight)
-            } else {
-                AIPandaAvatar(size: 30)
-                    .padding(.top, 4)
-            }
-        }
-        .offset(y: rise - 6)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }

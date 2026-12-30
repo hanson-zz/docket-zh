@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// 入口：有刘海的屏幕上入口就是刘海本身，不向两侧多出黑块，不占菜单栏的
 /// 水平空间。点一下刘海或按用户自设的快捷键才展开。指针移到刘海上时，刘海
-/// 下沿往下长出收起态胶囊「● AI 助手」，小熊猫从下沿探头，离开约 0.3 秒后收
+/// 下沿往下长出收起态胶囊「AI 助手」，头像与标题同排，离开约 0.4 秒后收
 /// 回；回答生成中胶囊里是「ChatGPT 正在思考」和三个跳动的小点。胶囊只在菜单栏
 /// 下方、宽度按刘海小岛的规则（`AINotchLayout.stripWidth`），不响应鼠标。展开的
 /// 对话卡片放在菜单栏下面（`AINotchLayout.panelFrame`）。没有刘海的屏幕（外接屏）
@@ -152,7 +152,7 @@ final class AINotchController {
             let window = entries[id] ?? makeEntry(id)
             window.model.entry = entry
             window.model.visible = visible
-            if !visible { window.model.hovering = false }
+            if !visible { window.clearHover() }
             window.ignoresMouseEvents = !visible
             if window.frame != entry.frame { window.setFrame(entry.frame, display: true) }
             window.orderFrontRegardless()
@@ -232,14 +232,14 @@ final class AINotchController {
         if isOpen { return close() }
         guard unlockedOrPaywall() else { return }
         guard let anchor = self.anchor(onScreenWithPointer: onScreenWithPointer) else { return }
-        show(below: anchor.entry, screen: anchor.screen)
+        show(below: anchor.entry, screen: anchor.screen, compact: true)
     }
 
     private func toggle(from entryFrame: CGRect) {
         if isOpen { return close() }
         guard unlockedOrPaywall() else { return }
         let screen = NSScreen.screens.first { $0.frame.intersects(entryFrame) } ?? NSScreen.screens.first
-        show(below: entryFrame, screen: screen?.frame ?? entryFrame)
+        show(below: entryFrame, screen: screen?.frame ?? entryFrame, compact: true)
     }
 
     /// 打开（已经开着就留着）。货架的小熊猫和旧提问面板用。
@@ -249,6 +249,7 @@ final class AINotchController {
 
     private func open(focusInput: Bool) {
         if isOpen {
+            if panelModel.compact { return expandComposer() }
             panel?.makeKey()
             if focusInput { AIChatCenter.shared.requestInputFocus() }
             return
@@ -283,12 +284,44 @@ final class AINotchController {
         [NotchIslandOccupancy.shared.frame, IslandOccupancy.shared.frame].compactMap { $0 }
     }
 
-    private func show(below entry: CGRect, screen: CGRect, focusInput: Bool = true) {
+    private var inputAnchor: (entry: CGRect, screen: CGRect)?
+    private weak var previousKeyWindow: NSWindow?
+
+    func expandComposer() {
+        guard let anchor = inputAnchor, isOpen, panelModel.compact else { return }
+        show(below: anchor.entry, screen: anchor.screen)
+    }
+
+    func submitComposer() {
+        let center = AIChatCenter.shared
+        guard isOpen, panelModel.compact, let service = center.current,
+              center.mode(for: service) == .api, !center.isGenerating(service.id),
+              AIAsk.canSubmit(center.draft, hasMarkedText: AskTextView.keyWindowIsComposing),
+              unlockedOrPaywall() else { return }
+        let screenID = (panel?.screen).map { Self.describe($0, isMain: false).id }
+        center.send()
+        switch quickTarget(mode: .api) {
+        case .fullPanel: expandComposer()
+        case .quiet: close()
+        case .notchCard, .floating: presentQuick(serviceID: service.id, screenID: screenID)
+        case .none: close()
+        }
+    }
+
+    private func show(below entry: CGRect, screen: CGRect, focusInput: Bool = true, compact: Bool = false) {
         // 完整对话打开时快捷结果卡片让位（同一个会话，结果在对话里）。
+        let readingResult = isQuickOpen
         closeQuick(animated: false)
         let panel = existingOrNewPanel()
         // 专注计时和系统活动优先：小岛正显示着时，面板挪到它下面，不压住它。
-        let placement = AINotchLayout.placement(below: entry, screen: screen, avoiding: blockers)
+        let center = AIChatCenter.shared
+        if !isOpen { previousKeyWindow = NSApp.keyWindow }
+        inputAnchor = (entry, screen)
+        let ready = center.current.map { center.mode(for: $0) == .api && !center.isGenerating($0.id) } ?? false
+        panelModel.compact = compact && ready && !readingResult && !center.pinned
+            && center.settings.autoShowResult && center.settings.answerPlacement == .notch
+        let size = panelModel.compact ? AINotchLayout.composerSize : AINotchLayout.panelSize
+        let placement = AINotchLayout.placement(below: entry, screen: screen, size: size, avoiding: blockers)
         panel.setFrame(placement.frame, display: false)
         panelModel.isOpen = true
         panelModel.session = UUID()
@@ -297,6 +330,13 @@ final class AINotchController {
         panel.orderFrontRegardless()
         panel.makeKey()
         if focusInput { AIChatCenter.shared.requestInputFocus() }
+        if panelModel.compact && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            panel.alphaValue = 0
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = AINotchLayout.transitionDuration
+                panel.animator().alphaValue = 1
+            }
+        }
         watchForDismissal()
         NotchIslandController.shared.aiPanelChanged()
     }
@@ -309,7 +349,12 @@ final class AINotchController {
         NotchIslandController.shared.aiPanelChanged()
         guard let panel, panel.isVisible else { return }
         if panel.isKeyWindow {
+            // 非激活面板交还外部应用的焦点，只在本应用仍活跃时恢复自己的窗口。
             panel.orderOut(nil)
+            if NSApp.isActive, let previousKeyWindow, previousKeyWindow.isVisible,
+               previousKeyWindow !== panel, NSApp.keyWindow == nil {
+                previousKeyWindow.makeKey()
+            }
             return
         }
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -392,9 +437,10 @@ final class AINotchController {
     }
 
     /// 弹出快捷结果卡片，显示这个服务最新的一问一答。已经开着就换成这一条、留在原处重新摆。
-    func presentQuick(serviceID: String) {
-        guard let place = quickScreen() else { return }
+    func presentQuick(serviceID: String, screenID: UInt32? = nil) {
+        guard let place = quickScreen(id: screenID) else { return }
         if isOpen { close() }
+        quickModel.bodyHeight = 0
         quickModel.serviceID = serviceID
         quickModel.screenID = place.description.id
         quickModel.pinned = false
@@ -425,8 +471,6 @@ final class AINotchController {
         let description = place.description
         let screen = place.screen.frame
         let notchCard = quickModel.target == .notchCard
-        let withMascot = notchCard && description.notch != nil
-        quickModel.withMascot = withMascot
         let height = quickModel.cardHeight
         let card: CGRect
         if notchCard {
@@ -440,7 +484,11 @@ final class AINotchController {
                                                height: height, blockers: others,
                                                animation: BatteryNeonPlugController.shared.playingFrame)
         }
-        let frame = AIQuickResult.windowFrame(card: card, withMascot: withMascot)
+        var frame = card
+        if notchCard && quickPhase == .thinking {
+            frame.size.width = AIQuickResult.thinkingWidth
+            frame.origin.x = card.midX - frame.width / 2
+        }
         guard window.frame != frame else { return }
         guard animated, window.isVisible, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             window.setFrame(frame, display: true)
@@ -467,7 +515,7 @@ final class AINotchController {
             return
         }
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.14
+            context.duration = AINotchLayout.transitionDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
             window.animator().alphaValue = 0
         } completionHandler: { [weak self] in
@@ -510,6 +558,7 @@ final class AINotchController {
                                                                         actions: actions))
         hosting.frame = CGRect(origin: .zero, size: size)
         hosting.autoresizingMask = [.width, .height]
+        hosting.sizingOptions = []
         let window = KeyablePanel(contentRect: CGRect(origin: .zero, size: size),
                                   styleMask: [.borderless, .nonactivatingPanel],
                                   backing: .buffered, defer: false)
@@ -592,6 +641,7 @@ final class AINotchController {
 /// 面板打开的状态，SwiftUI 那边用来重放“长出来”的动画。
 @MainActor @Observable
 final class AINotchPanelModel {
+    var compact = false
     var isOpen = false
     var session = UUID()
     /// 快捷结果卡片贴在刘海下面：刘海下沿那一条「正在思考」收起，由卡片自己显示。
@@ -607,17 +657,20 @@ final class AIQuickResultModel {
     var target: AIQuickResultTarget?
     /// 弹出时所在屏幕。
     var screenID: UInt32 = 0
-    /// 贴在刘海下、刘海里探头的小熊猫。
-    var withMascot = false
     /// 固定：不自动收起，点外面也不收。
     var pinned = false
     var hovering = false
-    /// 正文量出来的高度，卡片高度跟着它在 180 到 300 之间变。
+    /// 记录正文高度，刘海与备用浮窗分别限制可见高度。
     var bodyHeight: CGFloat = 0
     /// 每弹一次换一个，SwiftUI 那边重放出现的动画。
     var session = UUID()
 
-    var cardHeight: CGFloat { AIQuickResult.cardHeight(bodyHeight: bodyHeight, withMascot: withMascot) }
+    var cardHeight: CGFloat {
+        guard target == .notchCard, let serviceID else { return AIQuickResult.cardHeight(bodyHeight: bodyHeight) }
+        let reply = Self.reply(in: AIChatCenter.shared.messages(serviceID))
+        let phase = AIQuickResult.phase(status: reply?.status, text: reply?.text ?? "")
+        return AIQuickResult.compactHeight(bodyHeight: bodyHeight, phase: phase)
+    }
 
     /// 最新那一问后面的回答；问题刚交过去、回答还没建起来时 nil。
     static func reply(in messages: [AIChatMessage]) -> AIChatMessage? {
@@ -671,25 +724,29 @@ final class AINotchEntryWindow: NSPanel {
         contentView = host
     }
 
-    /// 进来马上显示；离开后等一小会儿再收回，指针擦过刘海边缘不会闪。
+    /// 擦过时不展开，移回时取消已经安排的收起。
     private func hover(_ inside: Bool) {
         leaveTask?.cancel()
         leaveTask = nil
-        if inside {
-            set(hovering: true)
-            return
-        }
+        guard model.hovering != inside else { return }
+        let delay = inside ? AINotchLayout.hoverDelay : AINotchLayout.stripLinger
         leaveTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(AINotchLayout.stripLinger))
-            guard !Task.isCancelled else { return }
-            self?.set(hovering: false)
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, self.model.visible else { return }
+            self.set(hovering: inside)
         }
+    }
+
+    func clearHover() {
+        leaveTask?.cancel()
+        leaveTask = nil
+        model.hovering = false
     }
 
     private func set(hovering: Bool) {
         guard model.hovering != hovering else { return }
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        withAnimation(reduce ? nil : .spring(response: 0.3, dampingFraction: 0.82)) {
+        withAnimation(reduce ? nil : .easeInOut(duration: AINotchLayout.transitionDuration)) {
             model.hovering = hovering
         }
     }

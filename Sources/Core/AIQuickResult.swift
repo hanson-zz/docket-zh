@@ -115,6 +115,16 @@ public enum AIQuickResult {
     /// 卡片和屏幕边、菜单栏之间留的距离（同刘海对话面板）。
     public static let margin: CGFloat = AINotchLayout.margin
 
+    public static let thinkingWidth: CGFloat = 206
+    public static let thinkingHeight: CGFloat = 46
+
+    /// 刘海只保留一排操作，正文高度包括上下内边距。
+    public static func compactHeight(bodyHeight: CGFloat, phase: AIQuickResultPhase) -> CGFloat {
+        if phase == .thinking { return thinkingHeight }
+        let measured = bodyHeight.isFinite ? max(0, bodyHeight) : 0
+        return min(360, max(96, ceil(measured) + 48))
+    }
+
     /// 卡片高度：头、尾、正文（量出来的字高）加起来，夹在 180 到 300 之间。
     public static func cardHeight(bodyHeight: CGFloat, withMascot: Bool = false) -> CGFloat {
         let body = bodyHeight.isFinite ? max(0, bodyHeight) : 0

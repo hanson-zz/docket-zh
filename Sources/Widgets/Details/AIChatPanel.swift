@@ -53,28 +53,16 @@ struct AINotchEntryView: View {
     }
 }
 
-/// 刘海下沿往下长出的那一块胶囊：黑色、底部圆角，和刘海连成一体。悬停时是收起态
-/// 「● AI 助手」，回答生成中是「ChatGPT 正在思考」加三个跳动的小点（面板收起也照样
-/// 答完），小熊猫从胶囊下沿探出头来。宽度和刘海小岛同一套规则（`AINotchLayout.stripWidth`）：
-/// 放得进刘海就和刘海同宽，放不下每侧最多加 70，字再长就截断；胶囊整个在菜单栏
-/// 下面，不盖住右边的菜单栏图标。打开“减少动态效果”时不做伸缩、小熊猫不升起、
-/// 小点不跳，直接显示或隐藏。
+/// 入口只在悬停时显示行内头像，生成时改为三个呼吸光点。
 struct AINotchStripView: View {
     var entry: AINotchEntryModel
     var panel: AINotchPanelModel
     var center: AIChatCenter
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+    private static let peek = PandaStateArt.image(NotchHangingPanda.peekImageName)
     private static let shape = UnevenRoundedRectangle(bottomLeadingRadius: 14, bottomTrailingRadius: 14,
                                                       style: .continuous)
-    /// 探头的小熊猫：刘海小岛收起时左边那颗小脑袋，没有图时用站着的小熊猫。
-    private static let peek = PandaStateArt.image(NotchHangingPanda.peekImageName)
-    /// 小熊猫图的高度和顶边位置：图里的头在 31%～80% 高，放在这里头顶刚好接着字那一行，
-    /// 下巴被胶囊下沿裁掉一点，像从下沿探出来。
-    private static let peekHeight: CGFloat = 32
-    private static let peekTop: CGFloat = 14
-
     var body: some View {
         let content = AINotchLayout.stripContent(visible: entry.visible, panelOpen: panel.isOpen || panel.quickCard,
                                                  hovering: entry.hovering, generating: center.isGenerating)
@@ -92,62 +80,41 @@ struct AINotchStripView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.84), value: content)
-        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.84), value: width)
+        .animation(reduceMotion ? nil : .easeInOut(duration: AINotchLayout.transitionDuration), value: content)
+        .animation(reduceMotion ? nil : .easeInOut(duration: AINotchLayout.transitionDuration), value: width)
         .environment(\.colorScheme, .dark)
         .accessibilityHidden(true)
     }
 
     private func capsule(_ content: AINotchStripContent?) -> some View {
-        ZStack(alignment: .top) {
-            mascot(shown: content != nil)
-            HStack(spacing: content == .thinking ? AINotchLayout.stripDotsGap : AINotchLayout.stripDotGap) {
-                switch content {
-                case .thinking?:
-                    Text(AINotchChatText.thinking(center.generatingTitle))
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    AIBouncingDots(dot: 3)
-                        .fixedSize()
-                case .hint?:
-                    Circle()
-                        .fill(Color(hex: AIGlyph.dotHex))
-                        .frame(width: AINotchLayout.stripDot, height: AINotchLayout.stripDot)
-                    Text(AINotchChatText.entryTitle)
-                        .lineLimit(1)
-                case nil:
-                    EmptyView()
+        HStack(spacing: content == .thinking ? AINotchLayout.stripDotsGap : AINotchLayout.stripDotGap) {
+            switch content {
+            case .thinking?:
+                AIBouncingDots(dot: 3).fixedSize()
+                Text(AINotchChatText.thinking(center.generatingTitle))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            case .hint?:
+                if let image = Self.peek {
+                    Image(nsImage: image)
+                        .resizable().scaledToFit()
+                        .frame(width: AINotchLayout.stripPandaSize, height: AINotchLayout.stripPandaSize)
+                } else {
+                    AIPandaAvatar(size: AINotchLayout.stripPandaSize)
                 }
-            }
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.white.opacity(0.92))
-            .padding(.horizontal, AINotchLayout.stripPadding)
-            .frame(maxWidth: .infinity)
-            .frame(height: AINotchLayout.stripTextRow)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-
-    /// 小熊猫从下沿升起来；减弱动态效果时直接在位。
-    @ViewBuilder private func mascot(shown: Bool) -> some View {
-        let rise: CGFloat = (shown || reduceMotion) ? 0 : 12
-        Group {
-            if let image = Self.peek {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(height: Self.peekHeight)
-            } else {
-                AIPandaAvatar(size: AINotchLayout.stripPandaSize)
-                    .padding(.top, 6)
+                Text(AINotchChatText.entryTitle).lineLimit(1)
+            case nil:
+                EmptyView()
             }
         }
-        .offset(y: Self.peekTop + rise)
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.white.opacity(0.94))
+        .padding(.horizontal, AINotchLayout.stripPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// 三个跳动的小点。减少动态效果时不跳。
+/// 可见时依次明暗变化，隐藏或省电时停止刷新。
 struct AIBouncingDots: View {
     @State private var windowShown = false
     var dot: CGFloat
@@ -155,14 +122,14 @@ struct AIBouncingDots: View {
 
     var body: some View {
         let still = reduceMotion || !windowShown || ProcessInfo.processInfo.isLowPowerModeEnabled
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: still)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: dot * 0.7) {
                 ForEach(0 ..< 3, id: \.self) { index in
                     Circle()
-                        .fill(Color(hex: AIGlyph.dotHex))
+                        .fill(Color.orange)
                         .frame(width: dot, height: dot)
-                        .offset(y: still ? 0 : -abs(sin(t * 5 - Double(index) * 0.7)) * dot * 0.9)
+                        .opacity(still ? 1 : 0.65 + 0.35 * sin(t * 5 - Double(index) * 1.2))
                 }
             }
         }
@@ -173,15 +140,7 @@ struct AIBouncingDots: View {
 
 // MARK: - 展开的对话卡片
 
-/// 点刘海展开的对话卡片，约 400 x 520，放在菜单栏下面（和专注卡片一样空 6），
-/// 不接在刘海上，也不往两侧盖住菜单栏图标。
-///
-/// 底色：液态玻璃，跟随设置里的浅色 / 深色，带字的底一律 `ReadableGlass`。
-/// 文字用 PanelColors 语义色，读的字至少 panelSecondary。
-///
-/// 层级：顶上一行是小熊猫 + 「AI 助手」（下面一行小字是当前服务，几个服务时点开换）
-/// + API / 网页 / App 分段控件 + 图钉、收起；中间是对话、网页或 App 方式；API 对话
-/// 底部是「+」「继续追问……」「↑」输入条，「+」里是快捷指令和常用提示词。
+/// 刘海直达 API 使用紧凑输入条，服务切换、网页及历史会话沿用完整面板。
 struct AIChatPanelView: View {
     var center: AIChatCenter
     var model: AINotchPanelModel
@@ -190,9 +149,6 @@ struct AIChatPanelView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
     @State private var choosingService = false
-    /// 顶栏小熊猫的短暂表态（答完、失败），几秒后回常态。
-    @State private var pandaPulse: PandaPulse?
-
     /// 顶栏、网页四周统一的边距。
     static let inset: CGFloat = 14
     /// 实心蓝底白字（App 方式的按钮）：白字对比度 5.2，过 4.5。
@@ -201,6 +157,53 @@ struct AIChatPanelView: View {
     private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
     var body: some View {
+        Group {
+            if model.compact {
+                composer
+            } else {
+                fullPanel
+            }
+        }
+        .onChange(of: center.current?.id) { _, _ in
+            if model.isOpen && model.compact { AINotchController.shared.expandComposer() }
+        }
+    }
+
+    private var composer: some View {
+        HStack(spacing: 10) {
+            Button { AINotchController.shared.expandComposer() } label: {
+                Image(systemName: "sparkles").frame(width: 28, height: 30)
+            }
+            .help(tr("在完整对话中打开"))
+            .accessibilityLabel(tr("展开"))
+            ZStack(alignment: .leading) {
+                AskTextEditor(text: Binding(get: { center.draft }, set: { center.draft = $0 }),
+                              onSubmit: { AINotchController.shared.submitComposer() },
+                              onCancel: close, focusToken: center.focusRequest)
+                    .frame(height: 20)
+                    .accessibilityLabel("要问的问题")
+                if center.draft.isEmpty {
+                    Text(AINotchChatText.inputPlaceholder(hasMessages: false))
+                        .lineLimit(1).foregroundStyle(.secondary).padding(.leading, 5)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            Button { AINotchController.shared.submitComposer() } label: {
+                Image(systemName: "arrow.up").font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white).frame(width: 28, height: 28)
+                    .background(Color.orange, in: Circle())
+            }
+            .disabled(AIAsk.question(center.draft) == nil)
+            .accessibilityLabel(tr("发送"))
+        }
+        .font(.system(size: 14)).foregroundStyle(.white).buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .frame(width: AINotchLayout.composerSize.width, height: AINotchLayout.composerSize.height)
+        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var fullPanel: some View {
         content
             // 高度跟窗口走：小屏上为了让开刘海小岛面板会被缩短（AINotchLayout.fitted），消息在里面滚动。
             .frame(width: AINotchLayout.panelSize.width)
@@ -236,7 +239,7 @@ struct AIChatPanelView: View {
         if reduceMotion {
             appeared = true
         } else {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) { appeared = true }
+            withAnimation(.easeInOut(duration: AINotchLayout.transitionDuration)) { appeared = true }
         }
     }
 
@@ -284,14 +287,7 @@ struct AIChatPanelView: View {
     }
 
     private var header: some View {
-        let phase = center.pandaPhase(center.current)
-        return HStack(spacing: 10) {
-            // 同小组件面板：生成中思考，答完短暂完成，失败短暂提醒，其余待机。
-            PandaStateView(PandaStateResolver.aiBase(phase), pulse: pandaPulse, size: 32,
-                           fallbackSymbol: "bubble.left.and.text.bubble.right.fill")
-                .onChange(of: phase) { old, new in
-                    if let pulse = PandaStateResolver.aiPulse(from: old, to: new, at: .now) { pandaPulse = pulse }
-                }
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(tr("AI 助手"))
                     .font(.system(size: 16, weight: .semibold))
@@ -540,6 +536,8 @@ private struct AIAPIChatPane: View {
     var service: AIService
     var close: () -> Void
 
+    @State private var followsEnd = true
+    @State private var scrolling = false
     @State private var focusToken = 0
 
     private var messages: [AIChatMessage] { center.messages(service.id) }
@@ -590,8 +588,28 @@ private struct AIAPIChatPane: View {
             }
             .scrollIndicators(.never)
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
-            .onChange(of: messages.last?.text) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
+            .onScrollPhaseChange { _, phase in
+                scrolling = phase == .interacting || phase == .decelerating
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentSize.height + geometry.contentInsets.bottom - geometry.visibleRect.maxY <= 24
+            } action: { _, nearEnd in
+                if scrolling { followsEnd = nearEnd }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !followsEnd {
+                    Button(tr("回到最新")) {
+                        followsEnd = true
+                        proxy.scrollTo("bottom", anchor: .bottom)
+                    }
+                    .buttonStyle(.plain).padding(8).readableGlass(in: Capsule()).padding(8)
+                }
+            }
+            .onChange(of: messages.last?.text) { _, _ in
+                if followsEnd && !scrolling { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
             .onChange(of: messages.count) { _, _ in
+                followsEnd = true
                 withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
             }
         }
@@ -622,9 +640,6 @@ private struct AIAPIChatPane: View {
             }
         case .assistant:
             HStack(alignment: .top, spacing: 8) {
-                AIPandaAvatar(size: 28)
-                    .frame(width: 28, height: 28)
-                    .accessibilityHidden(true)
                 answer(message, isLast: isLast)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)

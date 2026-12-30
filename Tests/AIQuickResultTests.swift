@@ -68,6 +68,15 @@ final class AIQuickResultTests: XCTestCase {
 
     // MARK: 高度
 
+    func testCompactThinkingAndAnswerHeight() {
+        XCTAssertLessThan(AIQuickResult.thinkingWidth, AIQuickResult.width)
+        XCTAssertEqual(AIQuickResult.compactHeight(bodyHeight: 350, phase: .thinking), 46)
+        XCTAssertEqual(AIQuickResult.compactHeight(bodyHeight: 0, phase: .answering), 96)
+        XCTAssertEqual(AIQuickResult.compactHeight(bodyHeight: 100.2, phase: .done), 149)
+        XCTAssertEqual(AIQuickResult.compactHeight(bodyHeight: 900, phase: .failed("断网")), 360)
+        XCTAssertEqual(AIQuickResult.compactHeight(bodyHeight: .nan, phase: .done), 96)
+    }
+
     func testCardHeightIsClamped() {
         XCTAssertEqual(AIQuickResult.cardHeight(bodyHeight: 0), 180)
         XCTAssertEqual(AIQuickResult.cardHeight(bodyHeight: 20), 180)

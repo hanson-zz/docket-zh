@@ -58,7 +58,7 @@ final class AINotchLayoutTests: XCTestCase {
         let bar = AINotchLayout.menuBar(of: screen)
         XCTAssertEqual(strip.maxY, bar.minY, "和刘海下沿连成一体")
         XCTAssertFalse(strip.intersects(bar), "在菜单栏下方")
-        XCTAssertEqual(strip.height, 38)
+        XCTAssertEqual(strip.height, 34)
         XCTAssertEqual(strip.midX, notch.midX, "以刘海中线对称")
         XCTAssertEqual(strip.width, notch.width + 140, "窗口按每侧最多 70 留好")
         XCTAssertEqual(strip.maxY, frame.minY)
@@ -66,14 +66,14 @@ final class AINotchLayoutTests: XCTestCase {
 
     /// 胶囊宽度和刘海小岛同一套规则：13pt 字、放得进刘海就和刘海一样宽，放不下每侧最多加 70。
     func testStripCapsuleIsNotMuchWiderThanTheNotch() {
-        XCTAssertEqual(AINotchLayout.stripWidth(.hint, service: nil, notchWidth: 185), 185, "「● AI 助手」和刘海同宽")
+        XCTAssertEqual(AINotchLayout.stripWidth(.hint, service: nil, notchWidth: 185), 185, "「AI 助手」和刘海同宽")
         XCTAssertEqual(AINotchLayout.stripWidth(.thinking, service: "ChatGPT", notchWidth: 185), 185,
                        "「ChatGPT 正在思考」加三个点也放得进刘海")
         XCTAssertEqual(AINotchLayout.stripWidth(.thinking, service: "DeepSeek", notchWidth: 185), 185)
         // 「ChatGPT 正在思考」：(7 × 0.62 + 0.28 + 4) × 13 = 112.06，加 6 + 13.2 的三个点。
         XCTAssertEqual(AINotchLayout.stripContentWidth(.thinking, service: "ChatGPT"), 131.26, accuracy: 0.01)
-        // 「● AI 助手」：6 + 6 + (2 × 0.62 + 0.28 + 2) × 13 = 57.76。
-        XCTAssertEqual(AINotchLayout.stripContentWidth(.hint, service: nil), 57.76, accuracy: 0.01)
+        // 「AI 助手」：22 + 6 + (2 × 0.62 + 0.28 + 2) × 13 = 73.76。
+        XCTAssertEqual(AINotchLayout.stripContentWidth(.hint, service: nil), 73.76, accuracy: 0.01)
         // 窄刘海（150）放不下：每侧多出 (131.26 + 24 − 150) / 2 取整 3。
         XCTAssertEqual(AINotchLayout.stripSideExtra(contentWidth: 131.26, notchWidth: 150), 3)
         XCTAssertEqual(AINotchLayout.stripWidth(.thinking, service: "ChatGPT", notchWidth: 150), 156)
@@ -83,6 +83,21 @@ final class AINotchLayoutTests: XCTestCase {
         XCTAssertEqual(AINotchLayout.stripSideExtra(contentWidth: 1000, notchWidth: 185), NotchIslandLayout.maxWing)
         XCTAssertEqual(NotchIslandLayout.maxWing, 70)
         XCTAssertEqual(AINotchLayout.stripSideExtra(contentWidth: 10, notchWidth: 185), 0)
+    }
+
+    func testCompactComposerAvoidsMenuAndIsland() {
+        let size = AINotchLayout.composerSize
+        XCTAssertEqual(size, CGSize(width: 380, height: 50))
+        XCTAssertLessThanOrEqual(AINotchLayout.stripPandaSize, AINotchLayout.stripHeight)
+        XCTAssertEqual(AINotchLayout.hoverDelay, 0.2)
+        XCTAssertEqual(AINotchLayout.stripLinger, 0.4)
+        let normal = AINotchLayout.panelFrame(below: notch, screen: laptop, size: size)
+        XCTAssertEqual(normal.midX, notch.midX)
+        XCTAssertLessThanOrEqual(normal.maxY, notch.minY)
+        let shifted = AINotchLayout.placement(below: notch, screen: laptop, size: size, avoiding: [normal])
+        XCTAssertTrue(shifted.clearedBlockers)
+        XCTAssertEqual(shifted.frame.size, size)
+        XCTAssertLessThanOrEqual(shifted.frame.maxY, normal.minY)
     }
 
     func testStripContent() {
