@@ -31,7 +31,7 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertEqual(paws, DesktopPetMousePaws(), "禁用、表情、拖动或睡眠立即归零")
     }
 
-    func testTypingDisabledClearsLaptopAndCannotResumeOldActivity() {
+    func testTypingDisabledClearsKeyboardAndCannotResumeOldActivity() {
         var state = DesktopPetCompanionState()
         let start = Date(timeIntervalSinceReferenceDate: 100)
         for i in 0...40 {
@@ -39,16 +39,16 @@ final class DesktopPetCompanionTests: XCTestCase {
                               center: .zero, scale: 1, keyIdle: 0.05,
                               typingEnabled: true, huntEnabled: false, reduceMotion: false)
         }
-        XCTAssertTrue(state.laptop(at: start.addingTimeInterval(4)))
+        XCTAssertTrue(state.needsSmooth(at: start.addingTimeInterval(4)))
         _ = state.observe(now: start.addingTimeInterval(4.1), pointer: nil,
                           center: .zero, scale: 1, keyIdle: nil,
                           typingEnabled: false, huntEnabled: false, reduceMotion: false)
         XCTAssertEqual(state.typingStrength(at: start.addingTimeInterval(4.1)), 0)
-        XCTAssertFalse(state.laptop(at: start.addingTimeInterval(4.1)))
+        XCTAssertFalse(state.needsSmooth(at: start.addingTimeInterval(4.1)))
         _ = state.observe(now: start.addingTimeInterval(4.2), pointer: nil,
                           center: .zero, scale: 1, keyIdle: 0.05,
                           typingEnabled: true, huntEnabled: false, reduceMotion: false)
-        XCTAssertFalse(state.laptop(at: start.addingTimeInterval(4.2)))
+        XCTAssertFalse(state.needsSmooth(at: start.addingTimeInterval(4.2)))
     }
 
     private let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
@@ -128,30 +128,32 @@ final class DesktopPetCompanionTests: XCTestCase {
             _ = state.observe(now: date, pointer: nil, center: .zero, scale: 1,
                               keyIdle: 0, typingEnabled: true, huntEnabled: false, reduceMotion: false)
         }
-        let pose = DesktopPetPose(image: "pet-sprite-front-sit-1")
         observe(t0)
-        let seated = t0.addingTimeInterval(0.2)
+        let seated = t0.addingTimeInterval(0.25)
         state.respondToVisibleTyping(at: seated)
-        let peak = seated.addingTimeInterval(0.24)
-        XCTAssertGreaterThan(state.decorate(pose, now: peak, motion: .full).lift, 5)
-        let later = seated.addingTimeInterval(0.7)
-        observe(later)
+        XCTAssertGreaterThan(state.typingBeat(at: seated), 0)
+        let later = seated.addingTimeInterval(0.3)
         state.respondToVisibleTyping(at: later)
-        XCTAssertLessThanOrEqual(state.decorate(pose, now: later.addingTimeInterval(0.24), motion: .full).lift, 3)
+        XCTAssertEqual(state.typingBeat(at: later), 0)
         let nextRun = later.addingTimeInterval(6)
         observe(nextRun)
         state.respondToVisibleTyping(at: nextRun)
-        XCTAssertGreaterThan(state.decorate(pose, now: nextRun.addingTimeInterval(0.24), motion: .full).lift, 5)
+        XCTAssertGreaterThan(state.typingBeat(at: nextRun), 0)
     }
 
-    func testMotionDecorationIsTemporaryAndRespectReducedMotion() {
-        var state = DesktopPetCompanionState()
-        _ = sample(&state, offset: 0, keyIdle: 0.05, typing: true)
-        let pose = DesktopPetPose(image: "pet-sprite-front-sit-1")
-        XCTAssertEqual(state.decorate(pose, now: t0, motion: .reduced), pose)
-        XCTAssertNotEqual(state.decorate(pose, now: t0.addingTimeInterval(0.1), motion: .full), pose)
-        XCTAssertEqual(state.decorate(pose, now: t0.addingTimeInterval(1.5), motion: .full), pose)
+    func testPreviewHasIndependentAlternationAndRest() throws {
+        let state = DesktopPetCompanionState()
+        func frame(_ t: Double) throws -> DesktopPetKeyboardFrame {
+            try XCTUnwrap(state.keyboard(at: t0, previewElapsed: t))
+        }
+        XCTAssertGreaterThan(try frame(0.06).beat, 0)
+        XCTAssertLessThan(try frame(0.36).beat, 0)
+        XCTAssertEqual(try frame(1.25).beat, 0)
+        XCTAssertTrue(try frame(2.76).blink)
+        XCTAssertGreaterThan(try frame(2.95).raise, 0.75)
+        XCTAssertNil(state.keyboard(at: t0))
     }
+
     func testArticulatedGazeAndDistance() {
         let center = CGPoint(x: 500, y: 300)
         let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
@@ -226,47 +228,39 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertNil(pose(2, reduceMotion: true))
     }
 
-    func testLaptopOpensAfterSustainedTypingAndClosesAfterPause() {
-        var state = DesktopPetCompanionState()
-        for i in 0..<8 { _ = sample(&state, offset: Double(i) * 0.1, keyIdle: 0.05, typing: true) }
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(0.7)))
-        _ = sample(&state, offset: 0.9, keyIdle: 0.05, typing: true)
-        XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(0.9)))
-        XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(5.8)))
-        _ = sample(&state, offset: 6, keyIdle: 5.1, typing: true)
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(6)))
-    }
-
-    func testRepeatedPollsAfterShortBurstDoNotOpenLaptop() {
+    func testSingleKeyLooksUpThenRestsFromLastActualKey() throws {
         var state = DesktopPetCompanionState()
         _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 0.4, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 0.9, keyIdle: 0.5, typing: true)
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(0.9)))
-        XCTAssertEqual(state.typingStrength(at: t0.addingTimeInterval(1.5)), 0)
+        _ = sample(&state, offset: 0.5, keyIdle: 0.5, typing: true)
+        func frame(_ t: Double) throws -> DesktopPetKeyboardFrame {
+            try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(t)))
+        }
+        XCTAssertGreaterThan(try frame(0).beat, 0)
+        XCTAssertEqual(try frame(1.49).raise, 0)
+        XCTAssertTrue(try frame(1.5).blink)
+        XCTAssertEqual(try frame(1.81).raise, 1)
+        XCTAssertEqual(try frame(4.99).beat, 0)
+        XCTAssertNil(state.keyboard(at: t0.addingTimeInterval(5)))
+        XCTAssertFalse(state.needsSmooth(at: t0.addingTimeInterval(5)))
     }
 
-    func testLaptopHoldStartsAtLastKeyInsteadOfLastPoll() {
+    func testFastTypingLeansInAndResumesWithoutReplayingBacklog() throws {
         var state = DesktopPetCompanionState()
-        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 1, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 1.5, keyIdle: 0.5, typing: true)
-        XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(5.9)))
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(6.1)))
-    }
-
-    func testLaptopRunRestartsAfterGapAndIgnoresASingleKey() {
-        var state = DesktopPetCompanionState()
-        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 0.45, keyIdle: 0.45, typing: true)
-        _ = sample(&state, offset: 0.9, keyIdle: 0.9, typing: true)
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(0.9)))
-
-        _ = sample(&state, offset: 2.1, keyIdle: 0, typing: true)
-        _ = sample(&state, offset: 2.5, keyIdle: 0, typing: true)
-        XCTAssertFalse(state.laptop(at: t0.addingTimeInterval(2.5)))
-        _ = sample(&state, offset: 3, keyIdle: 0, typing: true)
-        XCTAssertTrue(state.laptop(at: t0.addingTimeInterval(3)))
+        func press(_ t: Double) throws -> DesktopPetKeyboardFrame {
+            _ = sample(&state, offset: t, keyIdle: 0, typing: true)
+            return try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(t)))
+        }
+        let first = try press(0)
+        let rapid = try press(0.15)
+        XCTAssertGreaterThan(rapid.lean, first.lean)
+        XCTAssertLessThan(rapid.beat, 0)
+        _ = try press(0.19)
+        XCTAssertEqual(state.typingBeat(at: t0.addingTimeInterval(0.5)), 0)
+        let resumed = try press(2)
+        XCTAssertEqual(resumed.raise, 0)
+        XCTAssertEqual(resumed.lean, first.lean)
+        XCTAssertTrue(state.needsSmooth(at: t0.addingTimeInterval(6.99)))
+        XCTAssertFalse(state.needsSmooth(at: t0.addingTimeInterval(7)))
     }
 
     func testPausedKeyDoesNotReplayOnResume() {
@@ -309,7 +303,7 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertFalse(state.animatingTyping(at: t0.addingTimeInterval(0.26)))
     }
 
-    func testTypingClockRestsBeforeLaptopCloses() {
+    func testTypingClockRestsBeforeKeyboardCloses() {
         var state = DesktopPetCompanionState()
         _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
         state.respondToVisibleTyping(at: t0)
@@ -317,7 +311,7 @@ final class DesktopPetCompanionTests: XCTestCase {
         _ = sample(&state, offset: 0.9, keyIdle: 0, typing: true)
         XCTAssertTrue(state.animatingTyping(at: t0.addingTimeInterval(1)))
         let rest = t0.addingTimeInterval(1.2)
-        XCTAssertTrue(state.laptop(at: rest))
+        XCTAssertTrue(state.needsSmooth(at: rest))
         XCTAssertFalse(state.animatingTyping(at: rest))
     }
 

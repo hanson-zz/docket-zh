@@ -7,6 +7,7 @@ import QuartzCore
 /// 不运动时直接显示原图。
 @MainActor
 final class DesktopPetArticulatedLayers {
+    private var typingLayers: DesktopPetKeyboardLayers?
     private let base = CALayer()
     private let baseMask = CAShapeLayer()
     private let head = CALayer()
@@ -57,11 +58,20 @@ final class DesktopPetArticulatedLayers {
     /// `image` 始终传入完整 PNG，不论有没有局部动作。
     /// 动画停下或素材缺失时，原底图继续可见，不留下空洞。
     func update(name: String, image: CGImage?, size: CGSize,
-                pose: DesktopPetArticulation?, contentsScale: CGFloat) {
+                pose: DesktopPetArticulation?, keyboard: DesktopPetKeyboardFrame?, contentsScale: CGFloat) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
+        if let keyboard, let image, let parent = base.superlayer, size.width > 0, size.height > 0 {
+            hide()
+            base.isHidden = true
+            if typingLayers == nil { typingLayers = DesktopPetKeyboardLayers(parent: parent) }
+            typingLayers?.show(keyboard, image: image, size: size, scale: contentsScale)
+            return
+        }
+        typingLayers?.root.isHidden = true
+        base.isHidden = false
         guard let image, size.width > 0, size.height > 0 else {
             hide()
             base.contents = nil
@@ -143,7 +153,7 @@ final class DesktopPetArticulatedLayers {
         layer.transform = transform
     }
 
-    /// 前爪打字时最多抬起的距离（56pt 高时约 3pt）与最大转角。
+    /// 鼠标点击时前爪最多抬起的距离（56pt 高时约 3pt）与最大转角。
     private static let pawLift: CGFloat = 3
     private static let pawAngle: CGFloat = .pi / 70
 
@@ -201,6 +211,111 @@ final class DesktopPetArticulatedLayers {
         for (mask, path) in [(headMask, headPath), (leftMask, leftPath), (rightMask, rightPath)] {
             mask.frame = CGRect(origin: .zero, size: size)
             mask.path = path
+        }
+    }
+}
+
+
+/// 复用正面素材的毛色、表情和前爪。键盘固定在脚底，不让敲击带动整只桌宠跳动。
+@MainActor
+private final class DesktopPetKeyboardLayers {
+    let root = CALayer()
+    private let body = CALayer()
+    private let head = CALayer()
+    private let ear = CALayer()
+    private let board = CAGradientLayer()
+    private let caps = CAShapeLayer()
+    private let paws = [CALayer(), CALayer()]
+    private let lights = [CALayer(), CALayer()]
+    private var previousSize: CGSize = .zero
+
+    init(parent: CALayer) {
+        parent.addSublayer(root)
+        for layer in [body, head, ear, board] {
+            root.addSublayer(layer)
+        }
+        board.colors = [NSColor(white: 0.96, alpha: 1).cgColor, NSColor(white: 0.65, alpha: 1).cgColor]
+        board.borderColor = NSColor(white: 0.35, alpha: 0.55).cgColor
+        board.borderWidth = 0.5
+        board.addSublayer(caps)
+        caps.fillColor = NSColor(white: 1, alpha: 0.94).cgColor
+        for i in 0..<2 {
+            lights[i].backgroundColor = NSColor(red: 1, green: 0.64, blue: 0.25, alpha: 1).cgColor
+            board.addSublayer(lights[i])
+            root.addSublayer(paws[i])
+        }
+    }
+
+    private func layout(_ size: CGSize) {
+        let w = size.width, h = size.height
+        root.frame = CGRect(origin: .zero, size: size)
+        func part(_ layer: CALayer, _ rect: CGRect, oval: Bool = false) {
+            layer.frame = root.bounds
+            let mask = CAShapeLayer()
+            mask.frame = root.bounds
+            mask.path = oval ? CGPath(ellipseIn: rect, transform: nil) : CGPath(rect: rect, transform: nil)
+            layer.mask = mask
+        }
+        // 正面坐姿的两只前爪在中间，外侧带肉垫的是后脚。
+        part(body, CGRect(x: 0, y: h * 0.12, width: w, height: h * 0.35))
+        part(head, CGRect(x: 0, y: h * 0.41, width: w, height: h * 0.59))
+        part(ear, CGRect(x: w * 0.66, y: h * 0.76, width: w * 0.34, height: h * 0.24))
+        // 右耳与头部只在接缝处重叠，避免轻颤时出现双轮廓。
+        let outline = CGMutablePath()
+        outline.addRect(CGRect(x: 0, y: h * 0.41, width: w, height: h * 0.38))
+        outline.addRect(CGRect(x: 0, y: h * 0.79, width: w * 0.68, height: h * 0.21))
+        (head.mask as? CAShapeLayer)?.path = outline
+        board.frame = CGRect(x: w * 0.05, y: 0, width: w * 0.9, height: h * 0.18)
+        board.cornerRadius = h * 0.04
+        caps.frame = board.bounds
+        let keys = CGMutablePath()
+        let dx = board.bounds.width / 11
+        let dy = board.bounds.height / 3.5
+        for row in 0..<3 {
+            for col in 0..<10 {
+                let key = CGRect(x: (CGFloat(col) + 0.55) * dx, y: (CGFloat(row) + 0.35) * dy,
+                                 width: dx * 0.88, height: dy * 0.78)
+                keys.addRoundedRect(in: key, cornerWidth: dy * 0.2, cornerHeight: dy * 0.2)
+                if row == 1 && (col == 3 || col == 6) {
+                    let light = lights[col == 3 ? 0 : 1]
+                    light.frame = key
+                    light.cornerRadius = dy * 0.2
+                }
+            }
+        }
+        caps.path = keys
+        for i in 0..<2 {
+            let x: CGFloat = i == 0 ? 0.44 : 0.59
+            part(paws[i], CGRect(x: w * (x - 0.079), y: h * 0.012, width: w * 0.158, height: h * 0.165), oval: true)
+        }
+    }
+
+    func show(_ frame: DesktopPetKeyboardFrame, image: CGImage, size: CGSize, scale: CGFloat) {
+        root.isHidden = false
+        let parts = [body, head, ear] + paws
+        if previousSize != size {
+            for layer in parts { layer.transform = CATransform3DIdentity }
+            layout(size)
+            previousSize = size
+        }
+        for layer in parts {
+            layer.contents = image
+            layer.contentsScale = scale
+            layer.mask?.contentsScale = scale
+        }
+        caps.contentsScale = scale
+        let h = size.height
+        let nod = h * (0.018 * frame.raise - 0.024 * frame.lean)
+        head.setAffineTransform(CGAffineTransform(translationX: 0, y: nod))
+        ear.setAffineTransform(CGAffineTransform(translationX: h * 0.012 * frame.ear,
+                                                 y: nod + h * 0.016 * frame.ear))
+        body.setAffineTransform(CGAffineTransform(translationX: h * 0.013 * frame.tail, y: 0))
+        for i in 0..<2 {
+            let tap = max(0, i == 0 ? frame.beat : -frame.beat)
+            let reach: CGFloat = i == 0 ? -0.064 : 0.034
+            paws[i].setAffineTransform(CGAffineTransform(translationX: size.width * reach,
+                                                         y: h * (0.113 - 0.027 * tap)))
+            lights[i].opacity = Float(tap * 0.56)
         }
     }
 }

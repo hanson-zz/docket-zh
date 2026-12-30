@@ -160,8 +160,6 @@ final class DesktopPetController: NSObject {
 
     /// 窗口边长（中号）：放得下最宽的跑步帧压扁、拖着晃的时候。
     static let windowSide: CGFloat = 132
-    /// 办公形态那张图（抱着小电脑），和 lively-center 同尺寸同锚点。
-    static let laptopImage = "pet-sprite-lively-laptop"
 
     private override init() { super.init() }
 
@@ -218,8 +216,8 @@ final class DesktopPetController: NSObject {
                 ? tr("打字陪伴：已检测到输入，正在陪伴")
                 : tr("打字陪伴：已检测到输入，等待小熊猫坐好")
         }
-        if typingPoseVisible, companionMotion.laptop(at: now) {
-            return tr("打字陪伴：小电脑即将收起")
+        if typingPoseVisible, companionMotion.needsSmooth(at: now) {
+            return tr("打字陪伴：即将收起键盘")
         }
         return tr("打字陪伴：等待输入")
     }
@@ -1037,7 +1035,7 @@ final class DesktopPetController: NSObject {
         let nearDock = dockRect?.insetBy(dx: -24, dy: -42).contains(point) == true
             || shelfRect?.insetBy(dx: -16, dy: -24).contains(point) == true
         let typing = Self.keyIdleSeconds() < 2 || typingPreviewStrength(at: now) > 0
-            || (settings.typingCompanion && companionMotion.laptop(at: now))
+            || (settings.typingCompanion && companionMotion.needsSmooth(at: now))
         let available: Bool
         switch state?.activity {
         case .idle, .sit, .edgePause, .walk, .sleep, .curl, .peek, .stretch, .yawn: available = true
@@ -1116,17 +1114,6 @@ final class DesktopPetController: NSObject {
                                           motion: Self.motion, exists: { DesktopPetArt.exists($0) })
         }
         let previewElapsed = previewStrength > 0 ? typingPreviewUntil.map { 3 - $0.timeIntervalSince(now) } : nil
-        let showsLaptop = previewElapsed.map { $0 >= DesktopPetCompanionState.laptopAfter }
-            ?? companionMotion.laptop(at: now)
-        // 办公形态：连续打字约 1 秒，正面小熊猫换成抱着小电脑那张；停手约 5 秒收起。
-        // 只换正面坐姿那几张，正在演表情、拖动、其他吉祥物、缺图时照旧。
-        if !dragging, !IsSecureEventInputEnabled(), mascot == .panda, settings.livelyFace, settings.typingCompanion,
-           Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
-           pose.image.hasPrefix(DesktopPetFace.prefix), face.activeEmote(now: now) == nil,
-           showsLaptop,
-           DesktopPetArt.exists(Self.laptopImage) {
-            pose.image = Self.laptopImage
-        }
         if mascot != .panda {
             let skinned = DesktopPetSkin.apply(pose, mascot: mascot)
             if DesktopPetArt.image(skinned.image) != nil { pose = skinned }
@@ -1137,7 +1124,7 @@ final class DesktopPetController: NSObject {
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled
             && !screensAsleep && face.activeEmote(now: now) == nil
             && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
-            && pose.image.hasPrefix(DesktopPetFace.prefix) && pose.image != Self.laptopImage
+            && pose.image.hasPrefix(DesktopPetFace.prefix)
         mousePaws.update(buttons: mouseAllowed ? NSEvent.pressedMouseButtons : 0,
                          now: now, enabled: mouseAllowed)
         // 首次可见时再起拍，让爪子与身体使用同一帧的节奏。
@@ -1145,29 +1132,39 @@ final class DesktopPetController: NSObject {
             && typingPauseReason == nil && face.activeEmote(now: now) == nil
             && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
         if typingPoseVisible && previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
+        var keyboard: DesktopPetKeyboardFrame?
+        if typingSeat, typingPoseVisible, mousePaws.left == 0, mousePaws.right == 0,
+           pose.image.hasPrefix(DesktopPetFace.prefix),
+           !pose.image.hasPrefix("pet-sprite-lively-emote-"),
+           let frame = companionMotion.keyboard(at: now, previewElapsed: previewElapsed) {
+            let blink = frame.blink || pose.image == DesktopPetFace.blinkImage
+            let gaze = frame.raise > 0 ? DesktopPetFace.centerImage : DesktopPetFace.prefix + "look-down"
+            let name = blink ? DesktopPetFace.blinkImage : gaze
+            if DesktopPetArt.exists(name) {
+                pose.image = name
+                pose.lift = 0
+                pose.wobble = 0
+                keyboard = frame
+            }
+        }
         let articulation: DesktopPetArticulation?
-        if !dragging, settings.livelyFace,
+        if keyboard == nil, !dragging, settings.livelyFace,
            settings.headParallax || settings.typingCompanion || settings.mouseButtonCompanion,
            DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image),
-           pose.image.hasPrefix("pet-sprite-lively-"), pose.image != Self.laptopImage,
+           pose.image.hasPrefix("pet-sprite-lively-"),
            face.activeEmote(now: now) == nil {
             let target = DesktopPetArticulationLogic.pose(
                 pointer: NSEvent.mouseLocation, center: drawnCenter, scale: settings.size.scale,
                 headTracking: settings.headParallax && face.gaze != .center,
-                typingStrength: settings.typingCompanion && !IsSecureEventInputEnabled()
-                    ? max(companionMotion.typingStrength(at: now), typingPreviewStrength(at: now)) : 0,
+                typingStrength: 0,
                 now: now, reduceMotion: Self.motion == .reduced,
                 lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-                mousePaws: mousePaws, typingBeat: companionMotion.typingBeat(at: now, previewElapsed: previewElapsed))
+                mousePaws: mousePaws)
             articulation = headMotion.follow(target, now: now, enabled: settings.headParallax
                 && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
         } else {
             headMotion = DesktopPetHeadMotion()
             articulation = nil
-        }
-        if typingPoseVisible {
-            pose = companionMotion.decorate(pose, now: now, motion: Self.motion,
-                                            previewStrength: previewStrength, previewElapsed: previewElapsed)
         }
         let scale = CGFloat(settings.size.scale)
         // 文件动作自带前爪，避免叠加打字姿势。
@@ -1233,7 +1230,8 @@ final class DesktopPetController: NSObject {
         let localPivot = CGPoint(x: pivot.x - originX, y: pivot.y - originY)
         view.draw(image: pose.image, size: size, anchor: pose.anchor, position: localPivot,
                   rotation: pose.wobble, scaleX: pose.scaleX * (flip ? -1 : 1), scaleY: pose.scaleY,
-                  articulation: filePose == nil ? articulation : nil)
+                  articulation: filePose == nil ? articulation : nil,
+                  keyboard: filePose == nil ? keyboard : nil)
         // 草丛：草根贴在没沉、没跳时脚底那条线上，横向以小熊猫为中。拖着时没有。
         if let grass = pose.grass, !dragging, !track.edge.vertical {
             let root = CGPoint(x: feet.x - originX, y: feet.y - CGFloat(pose.lift) * scale - originY)
@@ -2209,12 +2207,13 @@ final class DesktopPetSpriteView: NSView {
     /// `anchor` 是转动、缩放的那一点在图高的哪儿（0 脚底，拎着时是后颈，吊着时是图顶的前爪抓握线），
     /// `position` 是那一点在窗口里的位置。
     func draw(image: String, size: CGSize, anchor: Double, position: CGPoint, rotation: Double,
-              scaleX: Double, scaleY: Double, articulation: DesktopPetArticulation?) {
+              scaleX: Double, scaleY: Double, articulation: DesktopPetArticulation?,
+              keyboard: DesktopPetKeyboardFrame? = nil) {
         if let last = lastDrawn, last.image == image, last.size == size, last.anchor == anchor,
            last.position == position, last.rotation == rotation, last.scaleX == scaleX, last.scaleY == scaleY,
            imageName == image {
             articulated?.update(name: image, image: DesktopPetArt.cgImage(image),
-                                size: size, pose: articulation,
+                                size: size, pose: articulation, keyboard: keyboard,
                                 contentsScale: window?.backingScaleFactor ?? 2)
             return
         }
@@ -2233,7 +2232,7 @@ final class DesktopPetSpriteView: NSView {
         transform = CATransform3DScale(transform, CGFloat(scaleX), CGFloat(scaleY), 1)
         sprite.transform = transform
         articulated?.update(name: image, image: DesktopPetArt.cgImage(image),
-                            size: size, pose: articulation,
+                            size: size, pose: articulation, keyboard: keyboard,
                             contentsScale: window?.backingScaleFactor ?? 2)
         CATransaction.commit()
     }

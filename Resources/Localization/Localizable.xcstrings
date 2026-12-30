@@ -78,13 +78,13 @@
         }
       }
     },
-    "先点预览查看抬头和轻敲，再正常输入。连续打字约 1 秒后，小熊猫会拿出小电脑。上方状态会显示当前的触发条件。" : {
+    "点预览查看左右爪交替轻敲。正常输入时，停手约 1.5 秒后小熊猫会抬头，5 秒后收起键盘。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview the head lift and paw taps, then type normally. The red panda takes out its laptop after about one second. The status above shows whether the animation can play."
+            "value" : "Preview alternating paw taps. When you stop typing, the red panda looks up after 1.5 seconds and puts the keyboard away after 5 seconds."
           }
         }
       }
@@ -100,13 +100,13 @@
         }
       }
     },
-    "打字陪伴：小电脑即将收起" : {
+    "打字陪伴：即将收起键盘" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The red panda will put its laptop away shortly"
+            "value" : "The red panda will put the keyboard away shortly"
           }
         }
       }
