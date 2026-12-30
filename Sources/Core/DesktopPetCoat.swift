@@ -4,15 +4,6 @@ import CoreGraphics
 enum DesktopPetCoat: Equatable {
     case lively, movement, standard
 
-    static func profile(for name: String) -> Self? {
-        if name.hasPrefix("pet-sprite-lively-") { return .lively }
-        guard let pose = DesktopPetSkin.parse(name) else { return nil }
-        switch pose.strip {
-        case .walk, .run, .carry: return .movement
-        default: return .standard
-        }
-    }
-
     /// 输入和输出都是预乘透明度的 sRGB。只收敛橙棕色，保留亮度纹理和原有阴影。
     func tone(_ red: Int, _ green: Int, _ blue: Int, alpha: Int) -> (Int, Int, Int) {
         guard alpha > 32, red > green, green > blue else { return (red, green, blue) }
@@ -57,8 +48,7 @@ struct PandaCoat {
     private let layout: Layout
     private let profile: DesktopPetCoat
 
-    init?(name: String) {
-        let sprite = DesktopPetCoat.profile(for: name)
+    init?(name: String, sprite: DesktopPetCoat?) {
         guard !name.contains("skeleton") else { return nil }
         switch name {
         case "magnetic-awake", "magnetic-sleep": layout = .charger

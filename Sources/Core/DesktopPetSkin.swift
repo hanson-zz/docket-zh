@@ -123,3 +123,21 @@ public enum DesktopPetSkin {
         }
     }
 }
+
+/// 只有逐帧素材需要解析桌宠动作。独立面板素材不依赖桌宠状态机。
+extension DesktopPetCoat {
+    static func profile(for name: String) -> Self? {
+        if name.hasPrefix("pet-sprite-lively-") { return .lively }
+        guard let pose = DesktopPetSkin.parse(name) else { return nil }
+        switch pose.strip {
+        case .walk, .run, .carry: return .movement
+        default: return .standard
+        }
+    }
+}
+
+extension PandaCoat {
+    init?(name: String) {
+        self.init(name: name, sprite: DesktopPetCoat.profile(for: name))
+    }
+}

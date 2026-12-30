@@ -5,11 +5,7 @@ extension PandaCoat {
     /// 保留最高分辨率和原来的逻辑尺寸，不改写系统共享的图片。
     @MainActor static func image(_ source: NSImage, named name: String) -> NSImage {
         guard let coat = PandaCoat(name: name) else { return source }
-        let best = source.representations.compactMap { $0 as? NSBitmapImageRep }
-            .max { $0.pixelsWide < $1.pixelsWide }
-        guard let bitmap = best?.cgImage ?? source.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        else { return source }
-        return NSImage(cgImage: coat.render(bitmap), size: source.size)
+        return coat.styled(source)
     }
 }
 

@@ -63,6 +63,7 @@ def verify_app(app, output, spec):
     with tempfile.TemporaryDirectory() as tmp:
         check = str(Path(tmp) / 'verify-panel-artwork')
         subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-target', 'arm64-apple-macos26.0', '-swift-version', '6',
+                        str(ROOT / 'Sources/Core/DesktopPetCoat.swift'),
                         str(ROOT / 'Sources/Widgets/Details/PanelArtwork.swift'),
                         str(ROOT / 'scripts/verify-panel-artwork.swift'), '-o', check], check=True)
         subprocess.run([check, str(resources)], check=True)
