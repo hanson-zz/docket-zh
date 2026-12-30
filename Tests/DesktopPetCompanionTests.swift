@@ -45,10 +45,16 @@ final class DesktopPetCompanionTests: XCTestCase {
                           typingEnabled: false, huntEnabled: false, reduceMotion: false)
         XCTAssertEqual(state.typingStrength(at: start.addingTimeInterval(4.1)), 0)
         XCTAssertFalse(state.needsSmooth(at: start.addingTimeInterval(4.1)))
+        // 设置在第 4.2 秒重新打开，最近的按键发生在第 4.15 秒，仍在关闭期间。
+        state.typingAvailabilityChanged(at: start.addingTimeInterval(4.2))
         _ = state.observe(now: start.addingTimeInterval(4.2), pointer: nil,
                           center: .zero, scale: 1, keyIdle: 0.05,
                           typingEnabled: true, huntEnabled: false, reduceMotion: false)
         XCTAssertFalse(state.needsSmooth(at: start.addingTimeInterval(4.2)))
+        _ = state.observe(now: start.addingTimeInterval(4.3), pointer: nil,
+                          center: .zero, scale: 1, keyIdle: 0.08,
+                          typingEnabled: true, huntEnabled: false, reduceMotion: false)
+        XCTAssertGreaterThan(state.typingBeat(at: start.addingTimeInterval(4.3)), 0)
     }
 
     private let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)

@@ -63,6 +63,17 @@ public struct DesktopPetCompanionState: Sendable {
         pausedAt = now
     }
 
+    /// 开关变化以设置生效的时刻为界，保留鼠标掠过的冷却记录。
+    mutating func typingAvailabilityChanged(at now: Date) {
+        pausedAt = now
+        beatAt = nil
+        lastTypingAt = nil
+        typingRunStart = nil
+        speed = 0
+        acknowledgedRun = nil
+        visibleResponseStart = nil
+    }
+
     public func acceptsKey(idle: TimeInterval, now: Date) -> Bool {
         guard idle.isFinite, (0...Self.keyFreshWindow).contains(idle) else { return false }
         guard let pausedAt else { return true }
@@ -99,13 +110,7 @@ public struct DesktopPetCompanionState: Sendable {
             previousPointerAt = pointer == nil ? nil : now
         }
         if !typingEnabled || reduceMotion {
-            pausedAt = now
-            beatAt = nil
-            lastTypingAt = nil
-            typingRunStart = nil
-            speed = 0
-            acknowledgedRun = nil
-            visibleResponseStart = nil
+            typingAvailabilityChanged(at: now)
         } else if let keyIdle, acceptsKey(idle: keyIdle, now: now) {
             // 同一按键可能被多帧采到，用按键时刻计算持续时间和停手时间。
             let keyAt = now.addingTimeInterval(-keyIdle)

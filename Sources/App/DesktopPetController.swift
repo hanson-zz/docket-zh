@@ -225,6 +225,11 @@ final class DesktopPetController: NSObject {
     func apply(_ next: DesktopPetSettings) {
         let before = settings
         settings = next
+        let wasTypingEnabled = before.enabled && before.livelyFace && before.typingCompanion
+        let typingEnabled = next.enabled && next.livelyFace && next.typingCompanion
+        if typingEnabled != wasTypingEnabled {
+            companionMotion.typingAvailabilityChanged(at: Date())
+        }
         DesktopPetHotKey.shared.onPress = { DesktopPetController.shared.summon() }
         DesktopPetHotKey.shared.update(next.enabled ? next.hotKey : nil)
         DesktopPetPointerPeekController.shared.apply(next)
