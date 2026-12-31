@@ -356,6 +356,23 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertLessThan(rate(true, false, true), 10)
     }
 
+    func testTypingStaysOnKeysAndOnlyReseatsAfterKeyboardCloses() throws {
+        var state = DesktopPetCompanionState()
+        func stroke(_ time: Double) throws -> DesktopPetKeyboardFrame {
+            _ = sample(&state, offset: time, keyIdle: 0, typing: true)
+            state.respondToVisibleTyping(at: t0.addingTimeInterval(time))
+            return try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(time + 0.06)))
+        }
+        let left = try stroke(0)
+        let right = try stroke(0.15)
+        let travel = right.pawOffsetY(left: true) - left.pawOffsetY(left: true)
+        XCTAssertGreaterThan(travel, 0)
+        XCTAssertLessThan(travel, 0.01)
+        XCTAssertEqual(left.pawOffsetY(left: false) - right.pawOffsetY(left: false), travel, accuracy: 0.0001)
+        XCTAssertEqual(try stroke(2).seated, 1)
+        XCTAssertLessThan(try stroke(8).seated, 1)
+    }
+
     func testTypingClearsGrassAndAlternatesWithoutBodyBounce() throws {
         var state = DesktopPetCompanionState()
         _ = sample(&state, offset: 0, keyIdle: 0, typing: true)

@@ -279,7 +279,7 @@ private final class DesktopPetKeyboardLayers {
                 let key = CGRect(x: (CGFloat(col) + 0.55) * dx, y: (CGFloat(row) + 0.35) * dy,
                                  width: dx * 0.88, height: dy * 0.78)
                 keys.addRoundedRect(in: key, cornerWidth: dy * 0.2, cornerHeight: dy * 0.2)
-                if row == 1 && (col == 3 || col == 6) {
+                if row == 0 && (col == 3 || col == 6) {
                     let light = lights[col == 3 ? 0 : 1]
                     light.frame = key
                     light.cornerRadius = dy * 0.2
@@ -314,18 +314,18 @@ private final class DesktopPetKeyboardLayers {
         caps.contentsScale = scale
         let h = size.height
         board.opacity = Float(frame.visibility)
-        let nod = h * (0.018 * frame.raise - 0.024 * frame.lean - 0.02 * (1 - frame.seated))
+        let nod = h * (0.018 * frame.raise - 0.009 * frame.lean - 0.02 * (1 - frame.seated))
         head.setAffineTransform(CGAffineTransform(translationX: 0, y: nod))
         ear.setAffineTransform(CGAffineTransform(translationX: h * 0.012 * frame.ear,
                                                  y: nod + h * 0.016 * frame.ear))
         body.setAffineTransform(CGAffineTransform(translationX: h * 0.013 * frame.tail, y: 0))
         for i in 0..<2 {
             let tap = CGFloat(frame.pawPressure(left: i == 0))
-            // 前爪贴键向外轻推，躯干不跟着每次按键上下跳。
-            let reach: CGFloat = i == 0 ? -0.064 - 0.018 * tap : 0.034 + 0.018 * tap
+            // 固定在对应键列，前排键帽亮起，避免被爪尖挡住。
+            let reach: CGFloat = i == 0 ? -0.064 : 0.034
             paws[i].setAffineTransform(CGAffineTransform(translationX: size.width * reach,
-                                                         y: h * (0.113 - 0.038 * tap)))
-            lights[i].opacity = Float(tap * 0.82)
+                                                         y: h * CGFloat(frame.pawOffsetY(left: i == 0))))
+            lights[i].opacity = Float(min(1, tap * 1.5))
         }
     }
 }

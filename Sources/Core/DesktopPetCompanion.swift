@@ -117,6 +117,8 @@ public struct DesktopPetCompanionState: Sendable {
             // 同一事件的空闲时间有微小误差。密集输入合并到可分辨的节奏，不排队补播。
             if lastTypingAt.map({ keyAt.timeIntervalSince($0) > 0.012 }) ?? true {
                 let interval = lastTypingAt.map { keyAt.timeIntervalSince($0) } ?? .infinity
+                // 键盘还在时续打，只重置节奏，不让身体重新坐起。
+                if interval >= Self.keyboardHold { visibleResponseStart = nil }
                 if interval >= Self.runGap {
                     typingRunStart = keyAt
                     speed = 0
@@ -163,7 +165,7 @@ public struct DesktopPetCompanionState: Sendable {
         guard typingStrength(at: now) > 0, let typingRunStart,
               acknowledgedRun != typingRunStart else { return }
         acknowledgedRun = typingRunStart
-        visibleResponseStart = now
+        if visibleResponseStart == nil { visibleResponseStart = now }
         if beatAt.map({ now.timeIntervalSince($0) >= 0.2 }) ?? true {
             beatAt = now
             rightBeat = false
@@ -216,6 +218,11 @@ struct DesktopPetKeyboardFrame: Equatable, Sendable {
 
     func pawPressure(left: Bool) -> Double {
         max(0, left ? beat : -beat)
+    }
+
+    // 以桌宠高度为单位，爪尖始终落在键盘上，按下时只下沉不到身高的百分之一。
+    func pawOffsetY(left: Bool) -> Double {
+        0.092 - 0.009 * pawPressure(left: left)
     }
 
     func apply(to pose: inout DesktopPetPose) {
