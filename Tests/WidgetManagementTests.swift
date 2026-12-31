@@ -101,6 +101,18 @@ final class WidgetManagementTests: XCTestCase {
 
     // MARK: 搜索
 
+    func testOpeningWithoutSearchDoesNotLoadAliases() {
+        let widgets = [WidgetInstance(kind: .clock, config: WidgetConfig()),
+                       WidgetInstance(kind: .weather, config: WidgetConfig())]
+        for query in ["", "  \n "] {
+            let shown = WidgetManagement.filter(widgets, query: query) { _ in
+                XCTFail("空搜索不应解析名称或加载别名")
+                return []
+            }
+            XCTAssertEqual(shown.map(\.id), widgets.map(\.id))
+        }
+    }
+
     func testSearchMatchesChineseEnglishAndPinyin() {
         let list = [candidate(.weather, "天气", .weather, aliases: ["Weather"]),
                     candidate(.clock, "时钟", .time, aliases: ["Clock"]),

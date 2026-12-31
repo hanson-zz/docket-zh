@@ -44,7 +44,8 @@ struct WidgetManagerPane: View {
     private var list: some View {
         let placed = WidgetManagement.widgets(activeItems)
         let shown = WidgetManagement.filter(placed, query: query) { WidgetNames.all(for: $0.kind) }
-        let unadded = WidgetManagement.unadded(WidgetNames.candidates, placed: placed.map(\.kind))
+        let catalog = searching ? WidgetNames.searchCandidates : WidgetNames.candidates
+        let unadded = WidgetManagement.unadded(catalog, placed: placed.map(\.kind))
         let sections = WidgetManagement.sections(unadded, query: query)
         let unaddedCount = sections.reduce(0) { $0 + $1.items.count }
         return List {
@@ -314,9 +315,13 @@ struct WidgetManagerPane: View {
 /// 目录里的名字是按界面语言查过表的；另一种语言从 String Catalog 的英文表里取：
 /// 中文界面查英文译文，英文界面反查中文原文。表在第一次用到时读一次。
 enum WidgetNames {
-    /// 下半用的目录，带好别名。目录不会在运行时变，算一次。
-    static let candidates: [WidgetManagement.Candidate] =
-        WidgetManagement.catalogCandidates { other($0) }
+    /// 切页不读取整份英文表。第一次搜索才补齐另一种语言的别名。
+    static let candidates = WidgetManagement.catalogCandidates()
+    static let searchCandidates = candidates.map { candidate in
+        var searchable = candidate
+        searchable.aliases = other(candidate.name)
+        return searchable
+    }
 
     static func name(_ kind: WidgetKind) -> String {
         WidgetCatalog.entry(kind)?.name ?? kind.rawValue

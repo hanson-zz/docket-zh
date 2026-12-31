@@ -169,11 +169,16 @@ struct SettingsView: View {
         NavigationSplitView {
             List(selection: Binding(
                 get: { selection.current },
-                set: { selection.current = $0 ?? "Shelf" })) {
-                ForEach(Array(Self.sections.enumerated()), id: \.element.id) { index, section in
+                set: { value in
+                    // 换行时列表可能短暂取消选择，不要先加载一次扩展栏。
+                    guard let value, value != selection.current else { return }
+                    var change = Transaction(animation: nil)
+                    change.disablesAnimations = true
+                    withTransaction(change) { selection.current = value }
+                })) {
+                ForEach(Self.sections, id: \.id) { section in
                     Label(section.title, systemImage: section.symbol)
                         .tag(section.id)
-                        .staggered(index, step: 0.05)
                 }
             }
             .listStyle(.sidebar)
@@ -183,16 +188,13 @@ struct SettingsView: View {
                 // Opens at the top. The Shelf pane landed scrolled past its
                 // own setup cards, onto whichever control took focus.
                 .defaultScrollAnchor(.top)
-                // Keyed on the section, so switching sections replays the
-                // stagger instead of swapping a finished pane for another
-                // finished pane.
-                .id(selection.current)
+                // switch 已区分页面，避免额外重建滚动容器。
                 .navigationTitle(Self.sections.first { $0.id == selection.current }?.title ?? tr("设置"))
         }
         // A minimum rather than a fixed size: the window is resizable, and a
         // hard frame here would win against it.
         .frame(minWidth: 640, minHeight: 440)
-        .onAppear { selection.current = initialTab }
+        .onAppear { if selection.current != initialTab { selection.current = initialTab } }
     }
 
     @ViewBuilder private var pane: some View {

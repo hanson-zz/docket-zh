@@ -18,7 +18,11 @@ struct WidgetSettingsSections: View {
     @State private var cityPickerFor: UUID?
 
     var body: some View {
-        if instances.isEmpty {
+        // 一次刷新只构造一份选项，标题、选择回退和正文共用。
+        let placed = instances
+        let configurable = choices(for: placed)
+        let chosen = configurable.first { $0.instance.id == selection } ?? configurable.first
+        if placed.isEmpty {
             Section("小组件") {
                 Label("程序坞上还没有小组件，点按末端的 + 按钮即可添加。",
                       systemImage: "square.grid.2x2")
@@ -42,7 +46,7 @@ struct WidgetSettingsSections: View {
                     get: { chosen?.instance.id },
                     set: { selection = $0 })) {
                     ForEach(configurable, id: \.instance.id) { pair in
-                        Text(sectionTitle(for: pair)).tag(Optional(pair.instance.id))
+                        Text(pair.title).tag(Optional(pair.instance.id))
                     }
                 }
             }
@@ -51,12 +55,13 @@ struct WidgetSettingsSections: View {
                 // Numbered only when there is more than one of a kind. Two
                 // Sticky Notes produced two headings both called "Sticky
                 // Note", with nothing to say which note each one edited.
-                if !pair.entry.variants.isEmpty || !options(for: pair.entry, pair.instance).isEmpty {
-                    Section(sectionTitle(for: pair)) {
+                let keys = options(for: pair.entry, pair.instance)
+                if !pair.entry.variants.isEmpty || !keys.isEmpty {
+                    Section(pair.title) {
                         if !pair.entry.variants.isEmpty {
                             stylePicker(pair.entry, pair.instance)
                         }
-                        ForEach(options(for: pair.entry, pair.instance), id: \.self) { key in
+                        ForEach(keys, id: \.self) { key in
                             control(key, entry: pair.entry, instance: pair.instance)
                         }
                     }
@@ -101,19 +106,6 @@ struct WidgetSettingsSections: View {
         }
     }
 
-    /// The selected widget, or the first one.
-    ///
-    /// Resolved rather than stored, so deleting the selected widget, or
-    /// switching to a profile that does not have it, falls back instead of
-    /// showing an empty pane with a picker that has nothing selected.
-    private var chosen: (instance: WidgetInstance, entry: WidgetCatalog.Entry)? {
-        let all = configurable
-        if let selection, let match = all.first(where: { $0.instance.id == selection }) {
-            return match
-        }
-        return all.first
-    }
-
     // MARK: Model
 
     private var profileIndex: Int? {
@@ -126,16 +118,18 @@ struct WidgetSettingsSections: View {
         return state.profiles[index].items.compactMap(\.widget)
     }
 
-    /// Only widgets that actually have something to configure.
-    ///
-    /// A section with nothing in it draws as a lone heading, which reads as a
-    /// control that failed to load rather than a widget with no options.
-    private var configurable: [(instance: WidgetInstance, entry: WidgetCatalog.Entry)] {
-        instances.compactMap { instance in
+    /// 先统计同类总数，再按扩展栏顺序编号。单个实例保留原名。
+    private func choices(for placed: [WidgetInstance])
+        -> [(instance: WidgetInstance, entry: WidgetCatalog.Entry, title: String)] {
+        var counts: [WidgetKind: Int] = [:]
+        for widget in placed { counts[widget.kind, default: 0] += 1 }
+        var ordinals: [WidgetKind: Int] = [:]
+        return placed.compactMap { instance in
             guard let entry = WidgetCatalog.entry(instance.kind) else { return nil }
-            // Every widget now has at least its display options, so every
-            // widget on the shelf is listed.
-            return (instance, entry)
+            ordinals[instance.kind, default: 0] += 1
+            let number = ordinals[instance.kind, default: 1]
+            let title = counts[instance.kind] == 1 ? entry.name : "\(entry.name) \(number)"
+            return (instance, entry, title)
         }
     }
 
@@ -146,17 +140,6 @@ struct WidgetSettingsSections: View {
         var updated = instance
         change(&updated.config)
         state.profiles[p].items[i] = .widget(updated)
-    }
-
-    /// "Sticky Note" alone, or "Sticky Note 1" and "Sticky Note 2" when there
-    /// are several. Ordinal rather than identifier: a UUID in a heading tells
-    /// nobody anything, and the order matches the shelf.
-    private func sectionTitle(for pair: (instance: WidgetInstance, entry: WidgetCatalog.Entry)) -> String {
-        let sameKind = configurable.filter { $0.entry.kind == pair.entry.kind }
-        guard sameKind.count > 1,
-              let n = sameKind.firstIndex(where: { $0.instance.id == pair.instance.id })
-        else { return pair.entry.name }
-        return "\(pair.entry.name) \(n + 1)"
     }
 
     /// Everything configurable except `layout`, which the style picker owns,

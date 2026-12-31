@@ -139,17 +139,19 @@ public enum WidgetManagement {
     /// 按搜索词筛过、按库的分类顺序（`WidgetCategory.ordered`）分好的分类；
     /// 没有小组件的分类不列。分类里保持传进来的顺序。
     public static func sections(_ candidates: [Candidate], query: String = "") -> [Section] {
-        let matching = candidates.filter { $0.matches(query) }
+        let matching = hasQuery(query) ? candidates.filter { $0.matches(query) } : candidates
+        let grouped = Dictionary(grouping: matching, by: \.category)
         return WidgetCategory.ordered.compactMap { category in
-            let items = matching.filter { $0.category == category }
-            return items.isEmpty ? nil : Section(category: category, items: items)
+            guard let items = grouped[category] else { return nil }
+            return Section(category: category, items: items)
         }
     }
 
     /// 上半按搜索词筛：`names` 给出每个小组件可比对的名字（中文名、英文名）。
     public static func filter(_ widgets: [WidgetInstance], query: String,
                               names: (WidgetInstance) -> [String]) -> [WidgetInstance] {
-        widgets.filter { WidgetSearch.matches(query, names: names($0), kind: $0.kind.rawValue) }
+        guard hasQuery(query) else { return widgets }
+        return widgets.filter { WidgetSearch.matches(query, names: names($0), kind: $0.kind.rawValue) }
     }
 
     /// 搜索词是不是有内容（全是空白算没有，和搜索本身一样不分空格）。
