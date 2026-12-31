@@ -1476,8 +1476,13 @@ private extension NSScreen {
 /// A choice shown as a picture of its result, with its name under it.
 ///
 @MainActor
-@ViewBuilder private func settingsItemIcon(for item: DockItem) -> some View {
-    if let image = item.listIcon {
+private func settingsItemIcon(for item: DockItem) -> some View {
+    settingsItemIcon(for: item, image: item.listIcon)
+}
+
+@MainActor
+@ViewBuilder private func settingsItemIcon(for item: DockItem, image: NSImage?) -> some View {
+    if let image {
         Image(nsImage: image).resizable().interpolation(.high)
     } else {
         Image(systemName: item.listSymbol)
@@ -1491,14 +1496,29 @@ private extension NSScreen {
 private struct ShelfItemSummary: View, Equatable {
     let item: DockItem
 
+    @State private var resolved: (reference: FileRef, url: URL?)?
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.item == rhs.item }
+
     var body: some View {
-        HStack(spacing: 9) {
-            settingsItemIcon(for: item).frame(width: 20, height: 20)
-            Text(item.displayName).lineLimit(1)
+        let reference = item.fileRef
+        let ready = resolved?.reference == reference
+        // 先按已有路径画名称。书签可指向慢速磁盘，校验后图标与名称共用一次解析结果。
+        let url = ready ? resolved?.url : reference?.url
+        return HStack(spacing: 9) {
+            settingsItemIcon(for: item, image: ready ? item.listImage(resolved: url) : nil)
+                .frame(width: 20, height: 20)
+            Text(item.listName(resolved: url)).lineLimit(1)
             Spacer(minLength: 8)
             Text(item.kindName)
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
+        }
+        .task(id: reference) {
+            guard let reference, !Task.isCancelled else { return }
+            let location = await Task.detached(priority: .utility) { reference.resolve() }.value
+            guard !Task.isCancelled else { return }
+            resolved = (reference, location)
         }
     }
 }

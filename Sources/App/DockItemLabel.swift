@@ -10,13 +10,17 @@ import SwiftUI
 /// what a row is.
 public extension DockItem {
     @MainActor var displayName: String {
+        listName(resolved: fileRef?.resolve())
+    }
+
+    @MainActor func listName(resolved url: URL?) -> String {
         switch self {
-        case .app(_, let bundleID, let ref):
-            ref.resolve()?.deletingPathExtension().lastPathComponent
+        case .app(_, let bundleID, _):
+            url?.deletingPathExtension().lastPathComponent
                 ?? AppCatalog.shared.running.first { $0.id == bundleID }?.name
                 ?? bundleID
-        case .folder(_, let ref, _), .file(_, let ref):
-            ref.resolve()?.lastPathComponent ?? tr("项目缺失")
+        case .folder, .file:
+            url?.lastPathComponent ?? tr("项目缺失")
         case .link(_, _, let title): title
         case .group(let group): group.name
         case .spacer(_, let size): size == .small ? tr("小间隔") : tr("间隔")
@@ -43,18 +47,22 @@ public extension DockItem {
     /// so those get symbols. Everything else resolves through `AppCatalog`,
     /// which caches: `NSWorkspace.icon(forFile:)` hits the disk.
     @MainActor var listIcon: NSImage? {
+        listImage(resolved: fileRef?.resolve())
+    }
+
+    @MainActor func listImage(resolved url: URL?) -> NSImage? {
         switch self {
-        case .app(_, let bundleID, let ref):
+        case .app(_, let bundleID, _):
             // 设置里的列表和扩展栏画同一张（自定义 App 图标，Pro）。
-            if let url = ref.resolve() {
+            if let url {
                 return DockAppIconStore.shared.icon(for: bundleID, fallback: AppCatalog.shared.icon(for: url),
                                                     unlocked: ProAccess.isUnlocked)
             }
             return AppCatalog.shared.icon(forBundleID: bundleID).map {
                 DockAppIconStore.shared.icon(for: bundleID, fallback: $0, unlocked: ProAccess.isUnlocked)
             }
-        case .folder(_, let ref, _), .file(_, let ref):
-            guard let url = ref.resolve() else { return nil }
+        case .folder, .file:
+            guard let url else { return nil }
             return AppCatalog.shared.icon(for: url)
         case .link, .spacer, .widget, .group:
             return nil
