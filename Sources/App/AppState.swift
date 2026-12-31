@@ -23,7 +23,7 @@ public final class AppState {
             // every pointer event, and re-placing the window under each one
             // fights the resize it is reporting.
             guard !ShelfResize.isDragging else { return }
-            if state.customDock != oldValue.customDock || state.setup != oldValue.setup {
+            if state.setup != oldValue.setup || state.customDock.needsShelfRefresh(comparedTo: oldValue.customDock) {
                 onShelfSettingsChanged?()
             }
             // The label names the active layouts, and a hotkey, a Focus or a
@@ -820,12 +820,16 @@ public final class AppState {
     public func setScale(_ scale: Double) {
         // An override of the size alone. Everything else - edge, hiding,
         // magnification - keeps following the real Dock.
-        state.customDock.scaleOverridden = true
         let clamped = Geometry.clamp(scale, Geometry.scaleRange)
-        state.customDock.scale = clamped
-        if let id = state.customDock.profileID, let index = index(of: id) {
-            state.profiles[index].scale = clamped
-        }
+        let profile = state.customDock.profileID.flatMap { index(of: $0) }
+        let updateProfile = profile.map { state.profiles[$0].scale != clamped } ?? false
+        guard state.customDock.scaleOverridden != true || state.customDock.scale != clamped || updateProfile else { return }
+        // 同步提交大小、手动覆盖标记和布局，避免刷新时读到一半更新的状态。
+        var next = state
+        next.customDock.scaleOverridden = true
+        next.customDock.scale = clamped
+        if let profile, updateProfile { next.profiles[profile].scale = clamped }
+        state = next
     }
 
     /// Whether the shelf's size is the user's rather than the Dock's.

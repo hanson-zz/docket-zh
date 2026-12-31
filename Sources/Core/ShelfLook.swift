@@ -87,3 +87,18 @@ public enum ShelfLook: String, CaseIterable, Sendable {
         }
     }
 }
+
+extension CustomDockSettings {
+    /// 纯外观变更由扩展栏视图直接观察。未知的新字段默认仍触发窗口同步。
+    func needsShelfRefresh(comparedTo previous: Self) -> Bool {
+        guard self != previous else { return false }
+        var normalized = self
+        normalized.material = previous.material
+        normalized.glass = previous.glass
+        normalized.glassTint = previous.glassTint
+        normalized.shelfColor = previous.shelfColor
+        normalized.widgetColor = previous.widgetColor
+        normalized.reduceTransparency = previous.reduceTransparency
+        return normalized != previous
+    }
+}

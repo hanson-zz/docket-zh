@@ -3,6 +3,28 @@ import XCTest
 
 /// The shelf's look is offered as one choice and stored as three settings.
 final class ShelfLookTests: XCTestCase {
+    func testShelfAppearanceSkipsWindowRefreshOnlyForDrawingChanges() {
+        let base = CustomDockSettings()
+        XCTAssertFalse(base.needsShelfRefresh(comparedTo: base))
+        for look in ShelfLook.allCases {
+            var next = base
+            look.apply(to: &next)
+            XCTAssertFalse(next.needsShelfRefresh(comparedTo: base))
+            next.shelfColor = "blue"
+            next.widgetColor = .monochrome
+            next.reduceTransparency = true
+            XCTAssertFalse(next.needsShelfRefresh(comparedTo: base))
+            next.position = .top
+            XCTAssertTrue(next.needsShelfRefresh(comparedTo: base))
+        }
+        var changed = base
+        changed.autoHide.toggle()
+        XCTAssertTrue(changed.needsShelfRefresh(comparedTo: base))
+        changed = base
+        changed.profileID = UUID()
+        XCTAssertTrue(changed.needsShelfRefresh(comparedTo: base))
+    }
+
     func testEveryLookRoundTripsThroughTheSettings() {
         for look in ShelfLook.allCases {
             var settings = CustomDockSettings()

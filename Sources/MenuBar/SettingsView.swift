@@ -224,13 +224,12 @@ struct SettingsView: View {
                     ForEach(DockSetup.allCases, id: \.self) { setup in
                         ChoiceCard(title: title(setup), caption: detail(setup),
                                    selected: state.setup == setup) {
-                            withAnimation(.smooth(duration: 0.2)) {
-                                // 选了一种布置就不再浮动：浮动只和“两者都显示”搭配。
-                                var next = state
-                                next.setup = setup
-                                next.customDock.floating = false
-                                state = next
-                            }
+                            // 布置切换可能增删整页表单，只让选中框做过渡。
+                            guard state.setup != setup || state.customDock.floating else { return }
+                            var next = state
+                            next.setup = setup
+                            next.customDock.floating = false
+                            state = next
                         } picture: {
                             SetupSketch(setup: setup).frame(height: 58)
                         }
@@ -398,7 +397,7 @@ struct SettingsView: View {
     private func strip(_ items: [DockItem]) -> some View {
         HStack(spacing: 3) {
             ForEach(items.prefix(7)) { item in
-                icon(for: item).frame(width: 18, height: 18)
+                settingsItemIcon(for: item).frame(width: 18, height: 18)
             }
             if items.count > 7 {
                 Text("+\(items.count - 7)")
@@ -840,6 +839,7 @@ struct SettingsView: View {
                 HStack(spacing: 10) {
                     ForEach(DockPosition.allCases, id: \.self) { edge in
                         ChoiceCard(title: title(edge), selected: state.customDock.position == edge) {
+                            guard state.customDock.position != edge else { return }
                             state.customDock.position = edge
                         } picture: {
                             EdgeSketch(edge: edge).frame(height: 44)
@@ -920,7 +920,7 @@ struct SettingsView: View {
                     ChoiceCard(title: option.title, selected: look.wrappedValue == option) {
                         look.wrappedValue = option
                     } picture: {
-                        MaterialSample(look: option).frame(height: 44)
+                        MaterialSample(look: option).equatable().frame(height: 44)
                     }
                 }
             }
@@ -1144,7 +1144,12 @@ struct SettingsView: View {
     private var look: Binding<ShelfLook> {
         Binding(
             get: { ShelfLook(state.customDock) },
-            set: { $0.apply(to: &state.customDock) })
+            set: { option in
+                guard ShelfLook(state.customDock) != option else { return }
+                var dock = state.customDock
+                option.apply(to: &dock)
+                state.customDock = dock
+            })
     }
 
     // MARK: - Widgets
@@ -1242,14 +1247,7 @@ struct SettingsView: View {
                             .foregroundStyle(.tertiary)
                             .frame(width: 16)
                             .help("拖动排序")
-                        icon(for: item)
-                            .frame(width: 20, height: 20)
-                        Text(item.displayName)
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(item.kindName)
-                            .font(.system(size: 13))
-                            .foregroundStyle(.secondary)
+                        ShelfItemSummary(item: item).equatable()
                         Button {
                             remove(item.id)
                         } label: {
@@ -1270,7 +1268,7 @@ struct SettingsView: View {
                     }
                     .draggable(item.id.uuidString) {
                         HStack(spacing: 8) {
-                            icon(for: item).frame(width: 20, height: 20)
+                            settingsItemIcon(for: item).frame(width: 20, height: 20)
                             Text(item.displayName).lineLimit(1)
                         }
                         .padding(.horizontal, 10)
@@ -1299,7 +1297,6 @@ struct SettingsView: View {
                         Button("移到最后") { onEdgeItem(item.id, false) }
                             .disabled(index == items.count - 1)
                     }
-                    .staggered(index)
                 }
             }
         } header: {
@@ -1317,17 +1314,6 @@ struct SettingsView: View {
               let from = items.firstIndex(where: { $0.id == moving }),
               let to = items.firstIndex(where: { $0.id == target }) else { return .top }
         return from < to ? .bottom : .top
-    }
-
-    @ViewBuilder private func icon(for item: DockItem) -> some View {
-        if let image = item.listIcon {
-            Image(nsImage: image).resizable().interpolation(.high)
-        } else {
-            Image(systemName: item.listSymbol)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
     }
 
     private var activeProfileIndex: Int? {
@@ -1487,6 +1473,34 @@ private extension NSScreen {
 
 /// A choice shown as a picture of its result, with its name under it.
 ///
+@MainActor
+@ViewBuilder private func settingsItemIcon(for item: DockItem) -> some View {
+    if let image = item.listIcon {
+        Image(nsImage: image).resizable().interpolation(.high)
+    } else {
+        Image(systemName: item.listSymbol)
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// 行内名称和图标可能解析文件书签。选择外观、位置时保持内容不变，拖放操作留在外层。
+private struct ShelfItemSummary: View, Equatable {
+    let item: DockItem
+
+    var body: some View {
+        HStack(spacing: 9) {
+            settingsItemIcon(for: item).frame(width: 20, height: 20)
+            Text(item.displayName).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(item.kindName)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// Used wherever the options differ in how something looks. A segmented
 /// control of three words asks you to imagine each one; a picture shows it.
 private struct ChoiceCard<Picture: View>: View {
@@ -1495,6 +1509,7 @@ private struct ChoiceCard<Picture: View>: View {
     let selected: Bool
     let action: () -> Void
     @ViewBuilder let picture: () -> Picture
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -1520,6 +1535,7 @@ private struct ChoiceCard<Picture: View>: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .strokeBorder(selected ? Color.accentColor : .primary.opacity(0.08),
                                   lineWidth: selected ? 2 : 1)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: selected)
             }
             .contentShape(.rect(cornerRadius: 10))
         }
@@ -1566,7 +1582,7 @@ private struct EdgeSketch: View {
 }
 
 /// The shelf's material, for real, over a scrap of colour.
-private struct MaterialSample: View {
+private struct MaterialSample: View, Equatable {
     let look: ShelfLook
 
     var body: some View {
@@ -1957,6 +1973,7 @@ private struct ShelfBackgroundColorPicker: View {
     private func swatch(_ choice: ShelfColorChoice) -> some View {
         let chosen = current == choice
         return Button {
+            guard current != choice else { return }
             selection = choice.raw
         } label: {
             ZStack {
