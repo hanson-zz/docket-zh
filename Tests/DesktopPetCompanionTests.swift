@@ -356,6 +356,24 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertLessThan(rate(true, false, true), 10)
     }
 
+    func testPlushTypingFramesAndHighlightsFollowInput() throws {
+        var state = DesktopPetCompanionState()
+        func pose(_ time: Double) throws -> DesktopPetKeyboardFrame.Pose {
+            try XCTUnwrap(state.keyboard(at: t0.addingTimeInterval(time))).spritePose
+        }
+        _ = sample(&state, offset: 0, keyIdle: 0, typing: true)
+        XCTAssertEqual(try pose(0), .ready)
+        XCTAssertEqual(try pose(0.06), .left)
+        XCTAssertEqual(try pose(0.06).keyCenterX, 232)
+        XCTAssertNil(try pose(0.22).keyCenterX)
+        _ = sample(&state, offset: 0.3, keyIdle: 0, typing: true)
+        XCTAssertEqual(try pose(0.36), .right)
+        XCTAssertEqual(try pose(0.36).keyCenterX, 469)
+        XCTAssertEqual(try pose(2.2), .lookingUp)
+        XCTAssertNil(try pose(2.2).keyCenterX)
+        XCTAssertNil(state.keyboard(at: t0.addingTimeInterval(5.4)))
+    }
+
     func testTypingStaysOnKeysAndOnlyReseatsAfterKeyboardCloses() throws {
         var state = DesktopPetCompanionState()
         func stroke(_ time: Double) throws -> DesktopPetKeyboardFrame {

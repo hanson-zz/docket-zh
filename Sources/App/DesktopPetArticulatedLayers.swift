@@ -1,5 +1,6 @@
 import AppKit
 import QuartzCore
+import ImageIO
 
 /// 小熊猫正面 PNG 的轻量局部动画。
 /// 底图通过 even-odd 遮罩挖掉当前正在运动的区域，三个局部图层再把原图相同像素画回。
@@ -8,6 +9,7 @@ import QuartzCore
 @MainActor
 final class DesktopPetArticulatedLayers {
     private var typingLayers: DesktopPetKeyboardLayers?
+    private var plush: DesktopPetTypingArt?
     private let base = CALayer()
     private let baseMask = CAShapeLayer()
     private let head = CALayer()
@@ -66,10 +68,16 @@ final class DesktopPetArticulatedLayers {
         if let keyboard, let image, let parent = base.superlayer, size.width > 0, size.height > 0 {
             hide()
             base.isHidden = true
+            if let frames = DesktopPetTypingArt.frames {
+                if plush == nil { plush = DesktopPetTypingArt(parent: parent) }
+                plush?.show(keyboard.spritePose, frames: frames, size: size, scale: contentsScale)
+                return
+            }
             if typingLayers == nil { typingLayers = DesktopPetKeyboardLayers(parent: parent) }
             typingLayers?.show(keyboard, image: image, size: size, scale: contentsScale)
             return
         }
+        plush?.root.isHidden = true
         typingLayers?.root.isHidden = true
         base.isHidden = false
         guard let image, size.width > 0, size.height > 0 else {
@@ -216,7 +224,62 @@ final class DesktopPetArticulatedLayers {
 }
 
 
-/// 复用正面素材的毛色、表情和前爪。键盘固定在脚底，不让敲击带动整只桌宠跳动。
+/// 四个姿势共享键盘基线。直接读取原色，避免重复应用毛色校正。
+@MainActor
+final class DesktopPetTypingArt {
+    typealias Pose = DesktopPetKeyboardFrame.Pose
+    static let width: CGFloat = 608
+    static let height: CGFloat = 480
+    private static let inset: CGFloat = 72
+
+    static let frames: [CGImage]? = {
+        guard let url = Bundle.main.url(forResource: "dockling-typing-plush", withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              sheet.width == 1536, sheet.height == 1024 else { return nil }
+        var result: [CGImage] = []
+        for pose in Pose.allCases {
+            let rect = CGRect(x: inset + CGFloat(pose.rawValue % 2) * 768,
+                              y: CGFloat(pose.rawValue / 2) * 512, width: width, height: height)
+            guard let image = sheet.cropping(to: rect) else { return nil }
+            result.append(image)
+        }
+        return result
+    }()
+
+    let root = CALayer()
+    private let light = CALayer()
+    private var previous: Pose?
+
+    init(parent: CALayer) {
+        parent.addSublayer(root)
+        root.minificationFilter = .trilinear
+        root.addSublayer(light)
+        light.backgroundColor = NSColor.orange.cgColor
+        light.borderColor = NSColor(white: 1, alpha: 0.92).cgColor
+    }
+
+    func show(_ pose: Pose, frames: [CGImage], size: CGSize, scale: CGFloat) {
+        root.isHidden = false
+        guard previous != pose || root.bounds.size != size || root.contentsScale != scale else { return }
+        previous = pose
+        root.frame = CGRect(origin: .zero, size: size)
+        root.contentsScale = scale
+        root.contents = frames[pose.rawValue]
+        light.isHidden = pose.keyCenterX == nil
+        if let x = pose.keyCenterX {
+            // 图集从左上角计数，桌宠图层从左下角计数。
+            let unit = size.height / Self.height
+            light.frame = CGRect(x: (x - Self.inset - 23) * unit, y: (Self.height - 441) * unit,
+                                 width: 46 * unit, height: 16 * unit)
+            light.cornerRadius = 4 * unit
+            light.borderWidth = 3 * unit
+            light.contentsScale = scale
+        }
+    }
+}
+
+/// 图集缺失时复用正面素材的毛色、表情和前爪。
 @MainActor
 private final class DesktopPetKeyboardLayers {
     let root = CALayer()

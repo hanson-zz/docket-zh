@@ -216,6 +216,25 @@ struct DesktopPetKeyboardFrame: Equatable, Sendable {
     let ear: Double
     let tail: Double
 
+    // 与透明图集的行优先顺序一致。两次快敲之间回到贴键姿势。
+    enum Pose: Int, CaseIterable, Sendable {
+        case ready, left, right, lookingUp
+
+        var keyCenterX: CGFloat? {
+            switch self {
+            case .left: 232
+            case .right: 469
+            default: nil
+            }
+        }
+    }
+
+    var spritePose: Pose {
+        if beat >= 0.5 { return .left }
+        if beat <= -0.5 { return .right }
+        return raise >= 0.5 ? .lookingUp : .ready
+    }
+
     func pawPressure(left: Bool) -> Double {
         max(0, left ? beat : -beat)
     }

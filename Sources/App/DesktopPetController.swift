@@ -1180,7 +1180,11 @@ final class DesktopPetController: NSObject {
         }
         let scale = CGFloat(settings.size.scale)
         if let filePose, DesktopPetArt.exists(filePose.image) { pose = filePose }
-        let base = DesktopPetArt.size(pose)
+        var base = DesktopPetArt.size(pose)
+        if keyboard != nil, DesktopPetTypingArt.frames != nil {
+            // 保持桌宠高度和脚底锚点，点击范围随键盘宽度一起变化。
+            base.width = base.height * DesktopPetTypingArt.width / DesktopPetTypingArt.height
+        }
         let size = CGSize(width: base.width * scale, height: base.height * scale)
         let tall = size.height * CGFloat(pose.scaleY)
         let wide = size.width * abs(CGFloat(pose.scaleX))
