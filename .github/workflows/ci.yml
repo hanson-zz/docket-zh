@@ -340,7 +340,7 @@ jobs:
 
       # The integrated beta is an Actions artifact, never a published release.
       - name: Package integrated beta.49 test build
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/integration-beta49-visual'
+        if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/integration-beta49-visual') || (github.event_name == 'pull_request' && github.base_ref == 'test/integration-beta49-visual')
         shell: bash
         env:
           HEAD_SHA: ${{ github.sha }}
@@ -364,7 +364,7 @@ jobs:
           echo "Integrated beta.49: all source PRs verified; app, browser extension, setup notes and BUILD-INFO included." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload integrated beta.49 test build
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/integration-beta49-visual'
+        if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/integration-beta49-visual') || (github.event_name == 'pull_request' && github.base_ref == 'test/integration-beta49-visual')
         uses: actions/upload-artifact@v7
         with:
           name: Dockling-beta.49-Integrated-Test-${{ github.sha }}

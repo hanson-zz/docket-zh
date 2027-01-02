@@ -126,12 +126,10 @@ struct DesktopPetSettingsSection: View {
                                 typingPreviewStart = Date()
                                 DesktopPetController.shared.previewTyping()
                             }
-                            .disabled(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-                                      || ProcessInfo.processInfo.isLowPowerModeEnabled)
-                            .help("独立播放动作，不依赖系统键盘检测。")
+                            .help("独立播放动作，不依赖系统键盘检测；仅手动预览会暂时忽略减弱动态效果和低电量设置。")
                             Spacer(minLength: 8)
                             if let start = typingPreviewStart, let frames = DesktopPetTypingArt.frames {
-                                TimelineView(.animation(minimumInterval: 0.05)) { context in
+                                TimelineView(.periodic(from: .now, by: 0.05)) { context in
                                     let elapsed = max(0, context.date.timeIntervalSince(start))
                                     let pose = DesktopPetCompanionState().keyboard(at: context.date,
                                         previewElapsed: elapsed)?.spritePose ?? .ready

@@ -136,6 +136,8 @@ final class DesktopPetController: NSObject {
     private var mousePaws = DesktopPetMousePaws()
     /// 设置页的 3 秒动画预览：无需真实键盘事件，便于区分输入检测与绘制问题。
     private var typingPreviewUntil: Date?
+    /// 手动预览可越过系统动态设置，真实键盘活动仍由 typingPauseReason 管控。
+    private var typingPreviewForced = false
     private var typingPoseVisible = false
     private var follower: NSPanel?
     private var pointerMotion = PetPointerMotion()
@@ -170,12 +172,12 @@ final class DesktopPetController: NSObject {
         guard settings.enabled, settings.livelyFace, settings.typingCompanion,
               let track, shown, !screensAsleep, !dragging, let current = state,
               !KeyboardBlocker.shared.isActive, !CleanMode.shared.isActive,
-              Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
               FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
         else { return }
         let now = Date()
         guard let seated = DesktopPetBrain.seatForTyping(current, style: track.style, now: now) else { return }
         state = seated
+        typingPreviewForced = true
         typingPreviewUntil = now.addingTimeInterval(3)
         render(now: now)
         updateClock(now: now)
@@ -185,8 +187,19 @@ final class DesktopPetController: NSObject {
         guard !dragging, !screensAsleep,
               let typingPreviewUntil, now < typingPreviewUntil,
               !KeyboardBlocker.shared.isActive, !CleanMode.shared.isActive,
-              Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return 0 }
+              typingAnimationAllowed else {
+            typingPreviewForced = false
+            return 0
+        }
         return min(1, max(0, typingPreviewUntil.timeIntervalSince(now) / 0.35))
+    }
+
+    private var typingPreviewIsForced: Bool {
+        typingPreviewForced && typingPreviewUntil.map { Date() < $0 } == true
+    }
+
+    private var typingAnimationAllowed: Bool {
+        typingPreviewIsForced || (Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
     }
 
     // 安全输入禁止采样。手动预览只使用时间生成动作。
@@ -254,7 +267,10 @@ final class DesktopPetController: NSObject {
         if !next.stretchReminder { stretchClock = DesktopPetStretchClock() }
         if !next.livelyFace { face.reset() }
         if !next.livelyFace || (!next.typingCompanion && !next.mouseHunt) { companionMotion.reset() }
-        if !next.livelyFace || !next.typingCompanion { typingPreviewUntil = nil }
+        if !next.livelyFace || !next.typingCompanion {
+            typingPreviewUntil = nil
+            typingPreviewForced = false
+        }
     }
 
     /// 下载完成提示：总开关和子开关都开着才看下载文件夹。
@@ -307,6 +323,7 @@ final class DesktopPetController: NSObject {
         stretchClock = DesktopPetStretchClock()
         companionMotion.reset()
         typingPreviewUntil = nil
+        typingPreviewForced = false
         fetching = nil
         recentDownloads = nil
         downloadReview = nil
@@ -354,6 +371,7 @@ final class DesktopPetController: NSObject {
                 pet.headMotion = DesktopPetHeadMotion()
                 pet.mousePaws = DesktopPetMousePaws()
                 pet.typingPreviewUntil = nil
+                pet.typingPreviewForced = false
                 pet.stopClocks()
                 pet.feedAway(.blocked(.displayOff))
             }
@@ -890,7 +908,10 @@ final class DesktopPetController: NSObject {
         let safeTyping = settings.typingCompanion && settings.livelyFace && !dragging
             && typingPauseReason == nil
         let previewing = typingPreviewStrength(at: now) > 0
-        if !previewing { typingPreviewUntil = nil }
+        if !previewing {
+            typingPreviewUntil = nil
+            typingPreviewForced = false
+        }
         if safeTyping || (livelyShown && settings.mouseHunt && !dragging
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled) {
             let hunted = companionMotion.observe(
