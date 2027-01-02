@@ -168,10 +168,9 @@ final class DesktopPetController: NSObject {
     /// 测试按钮强制展示 3 秒打字动作；不会录制或模拟系统按键，也不更改持久化设置。
     func previewTyping() {
         guard settings.enabled, settings.livelyFace, settings.typingCompanion,
-              let track, shown, !dragging, let current = state,
-              typingPauseReason == nil,
+              let track, shown, !screensAsleep, !dragging, let current = state,
+              !KeyboardBlocker.shared.isActive, !CleanMode.shared.isActive,
               Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled,
-              !IsSecureEventInputEnabled(),
               FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
         else { return }
         let now = Date()
@@ -183,12 +182,14 @@ final class DesktopPetController: NSObject {
     }
 
     private func typingPreviewStrength(at now: Date) -> Double {
-        guard typingPauseReason == nil, !dragging, !screensAsleep,
-              let typingPreviewUntil, now < typingPreviewUntil else { return 0 }
+        guard !dragging, !screensAsleep,
+              let typingPreviewUntil, now < typingPreviewUntil,
+              !KeyboardBlocker.shared.isActive, !CleanMode.shared.isActive,
+              Self.motion == .full, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return 0 }
         return min(1, max(0, typingPreviewUntil.timeIntervalSince(now) / 0.35))
     }
 
-    // These conditions also gate real input sampling and the preview.
+    // 安全输入禁止采样。手动预览只使用时间生成动作。
     private var typingPauseReason: String? {
         if KeyboardBlocker.shared.isActive || CleanMode.shared.isActive {
             return tr("打字陪伴：清洁或锁键期间已暂停")
@@ -200,13 +201,13 @@ final class DesktopPetController: NSObject {
     }
 
     func typingCompanionStatus(at now: Date) -> String {
+        if typingPreviewStrength(at: now) > 0, typingPoseVisible { return tr("打字陪伴：正在预览") }
         if let typingPauseReason { return typingPauseReason }
         guard shown, !screensAsleep, let track else { return tr("打字陪伴：等待桌宠显示") }
         guard FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda,
               track.style.supportsTyping else {
             return tr("打字陪伴：请选择小熊猫并使用程序坞、屏幕底边或随意摆放")
         }
-        if typingPreviewStrength(at: now) > 0, typingPoseVisible { return tr("打字陪伴：正在预览") }
         let idle = Self.keyIdleSeconds()
         guard idle.isFinite, idle >= 0 else { return tr("打字陪伴：系统暂时无法检测键盘活动") }
         let inputActive = companionMotion.acceptsKey(idle: idle, now: now)
@@ -582,7 +583,7 @@ final class DesktopPetController: NSObject {
             // 低电量、减弱动态效果时维持原来的节能刷新率。
             let baseRate = DesktopPetBrain.tickRate(state, style: style, lowPower: lowPower)
             let canType = settings.typingCompanion && settings.livelyFace && style.supportsTyping
-                && typingPauseReason == nil
+                && (typingPreviewStrength(at: now) > 0 || typingPauseReason == nil)
                 && FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
             let typingRate = DesktopPetCompanionState.samplingRate(
                 base: baseRate, enabled: canType,
@@ -888,7 +889,8 @@ final class DesktopPetController: NSObject {
         // 不检查窗口内容，不申请新权限。只有鼠标掠过功能仍按原方式工作。
         let safeTyping = settings.typingCompanion && settings.livelyFace && !dragging
             && typingPauseReason == nil
-        if !safeTyping { typingPreviewUntil = nil }
+        let previewing = typingPreviewStrength(at: now) > 0
+        if !previewing { typingPreviewUntil = nil }
         if safeTyping || (livelyShown && settings.mouseHunt && !dragging
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled) {
             let hunted = companionMotion.observe(
@@ -923,8 +925,8 @@ final class DesktopPetController: NSObject {
         }
         current = greetIfNeeded(current, style: track.style, now: now)
         // 在日常动作和问候选定后处理，避免刚坐好就被趴下或伸懒腰覆盖。
-        if safeTyping, pressPoint == nil, transit == nil,
-           companionMotion.needsSmooth(at: now) || typingPreviewStrength(at: now) > 0,
+        if pressPoint == nil, transit == nil,
+           previewing || (safeTyping && companionMotion.needsSmooth(at: now)),
            FocusMascot.of(timer, unlocked: ProAccess.isUnlocked) == .panda,
            let seated = DesktopPetBrain.seatForTyping(current, style: track.style, now: now) {
             current = seated
@@ -998,7 +1000,7 @@ final class DesktopPetController: NSObject {
     fileprivate func pointerMoved(_ point: CGPoint?, pressed: Bool) {
         let now = Date()
         if point != nil { lastPet = now }
-        guard mood.rubbed(x: point.map { Double($0.x) }, pressed: pressed, now: now),
+        guard !typingPoseVisible, mood.rubbed(x: point.map { Double($0.x) }, pressed: pressed, now: now),
               let track, let current = state, !dragging else { return }
         if livelyShown {
             // 灵动小熊猫：摸头害羞，不跳不欢呼。
@@ -1101,8 +1103,7 @@ final class DesktopPetController: NSObject {
         if renderPointer(now: now, home: panel) { return }
         let previewStrength = typingPreviewStrength(at: now)
         let typingSeat = settings.typingCompanion && settings.livelyFace && !dragging
-            && (companionMotion.needsSmooth(at: now) || previewStrength > 0)
-            && typingPauseReason == nil
+            && (previewStrength > 0 || (companionMotion.needsSmooth(at: now) && typingPauseReason == nil))
             && FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked) == .panda
             && DesktopPetBrain.seatForTyping(state, style: track.style, now: now) != nil
         let faceStyle: DesktopPetStyle = typingSeat && track.style == .curl ? .sit : track.style
@@ -1117,7 +1118,7 @@ final class DesktopPetController: NSObject {
         let mascot = FocusMascot.of(TimerStateProvider.shared.state, unlocked: ProAccess.isUnlocked)
         // 灵动小熊猫：正面坐着时换成看向、眨眼、表情那几张，缺图时照旧。
         faceBase = dragging ? "" : brain.image
-        if !dragging, DesktopPetFace.applies(enabled: settings.livelyFace, mascot: mascot, style: faceStyle,
+        if !typingSeat, !dragging, DesktopPetFace.applies(enabled: settings.livelyFace, mascot: mascot, style: faceStyle,
                                              image: brain.image) {
             pose = DesktopPetFace.overlay(pose, base: brain.image, state: state, face: face, now: now,
                                           drowsy: DesktopPetFace.drowsy(userIdle: lastIdle, night: lastNight),
@@ -1130,7 +1131,7 @@ final class DesktopPetController: NSObject {
         }
         // 2.5D 头部微倾与左右前爪交替轻点，只对正面 lively PNG 生效。
         // 缺素材、拖动、睡觉、其他吉祥物时回退整张原图。
-        let mouseAllowed = !dragging && settings.livelyFace && settings.mouseButtonCompanion
+        let mouseAllowed = !typingSeat && !dragging && settings.livelyFace && settings.mouseButtonCompanion
             && Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled
             && !screensAsleep && face.activeEmote(now: now) == nil
             && DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image)
@@ -1142,21 +1143,17 @@ final class DesktopPetController: NSObject {
             ? fileInteraction.pose(at: now, animated: Self.motion == .full && !ProcessInfo.processInfo.isLowPowerModeEnabled)
             : nil
         var keyboard: DesktopPetKeyboardFrame?
-        if typingSeat, filePose == nil, face.activeEmote(now: now) == nil,
-           mousePaws.left == 0, mousePaws.right == 0,
-           DesktopPetFace.applies(enabled: true, mascot: mascot, style: faceStyle, image: brain.image) {
+        if typingSeat, filePose == nil {
             if previewStrength == 0 { companionMotion.respondToVisibleTyping(at: now) }
             if let frame = companionMotion.keyboard(at: now, previewElapsed: previewElapsed) {
-                let blink = frame.blink || pose.image == DesktopPetFace.blinkImage
-                let gaze = frame.raise > 0 ? DesktopPetFace.centerImage : DesktopPetFace.prefix + "look-down"
-                let name = blink ? DesktopPetFace.blinkImage : gaze
-                let image = DesktopPetArt.exists(name) ? name : DesktopPetFace.centerImage
-                if DesktopPetArt.exists(image) {
-                    pose.image = image
-                    frame.apply(to: &pose)
-                    keyboard = frame
-                    typingPoseVisible = true
+                // 完整图集不依赖旧表情是否存在，也不等待鼠标松开或表情播放结束。
+                pose = frame.bodyPose
+                if DesktopPetTypingArt.frames == nil {
+                    let gaze = frame.blink ? DesktopPetFace.blinkImage : DesktopPetFace.prefix + "look-down"
+                    if DesktopPetArt.exists(gaze) { pose.image = gaze }
                 }
+                keyboard = frame
+                typingPoseVisible = true
             }
         }
         let articulation: DesktopPetArticulation?
@@ -1320,6 +1317,10 @@ final class DesktopPetController: NSObject {
     private func tapped() {
         let now = Date()
         lastPet = now
+        if typingPoseVisible, review == nil, downloadReview == nil {
+            showBar(for: DesktopPetQuickAction.shownAfterClick)
+            return
+        }
         if livelyShown, review == nil, downloadReview == nil {
             // 灵动小熊猫：单击吃一惊，连点 4 下晕乎乎（不跳、不耷拉耳朵）。
             if face.tapped(now: now) == .dizzy {

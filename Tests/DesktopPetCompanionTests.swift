@@ -420,6 +420,27 @@ final class DesktopPetCompanionTests: XCTestCase {
         XCTAssertNil(state.keyboard(at: t0.addingTimeInterval(5.31)))
     }
 
+    func testKeyboardReplacesGrassAndMouseReactionOnFirstFrame() throws {
+        var motion = DesktopPetCompanionState()
+        _ = sample(&motion, offset: 0, keyIdle: 0, typing: true)
+        let later = t0.addingTimeInterval(3)
+        for style in [DesktopPetStyle.curl, .stroll] {
+            for activity in [DesktopPetActivity.curl(until: later), .jump(since: t0), .cheer(until: later)] {
+                let pet = DesktopPetState(x: 200, activity: activity, since: t0)
+                let seated = try XCTUnwrap(DesktopPetBrain.seatForTyping(pet, style: style, now: t0))
+                XCTAssertEqual(seated.x, 200)
+                for elapsed: Double? in [nil, 0, 0.06, 0.36, 2.95] {
+                    let pose = try XCTUnwrap(motion.keyboard(at: t0, previewElapsed: elapsed)).bodyPose
+                    XCTAssertNil(pose.grass)
+                    XCTAssertGreaterThan(pose.lift, 0)
+                    XCTAssertEqual(pose.wobble, 0)
+                    XCTAssertEqual(pose.zzz, 0)
+                    XCTAssertEqual(pose.height, 76)
+                }
+            }
+        }
+    }
+
     func testTypingRaisesRestingPandaAndPreservesTasks() throws {
         let later = t0.addingTimeInterval(12)
         let rests: [DesktopPetActivity] = [.curl(until: later), .sleep(since: t0), .peek(until: later),

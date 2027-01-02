@@ -8,6 +8,7 @@ struct DesktopPetSettingsSection: View {
 
     @AppStorage("desktopPet.rescueExplained") private var explained = false
     @State private var explaining = false
+    @State private var typingPreviewStart: Date?
     private var trash: TrashMonitor { .shared }
 
     var body: some View {
@@ -122,16 +123,32 @@ struct DesktopPetSettingsSection: View {
                     if settings.typingCompanion {
                         HStack {
                             Button("预览打字动作（3 秒）") {
+                                typingPreviewStart = Date()
                                 DesktopPetController.shared.previewTyping()
                             }
                             .disabled(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
                                       || ProcessInfo.processInfo.isLowPowerModeEnabled)
                             .help("独立播放动作，不依赖系统键盘检测。")
                             Spacer(minLength: 8)
+                            if let start = typingPreviewStart, let frames = DesktopPetTypingArt.frames {
+                                TimelineView(.animation(minimumInterval: 0.05)) { context in
+                                    let elapsed = max(0, context.date.timeIntervalSince(start))
+                                    let pose = DesktopPetCompanionState().keyboard(at: context.date,
+                                        previewElapsed: elapsed)?.spritePose ?? .ready
+                                    Image(decorative: frames[pose.rawValue], scale: 2)
+                                        .resizable().scaledToFit()
+                                }
+                                .frame(width: 114, height: 90)
+                                .task(id: start) {
+                                    do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                                    if typingPreviewStart == start { typingPreviewStart = nil }
+                                }
+                                .onDisappear { typingPreviewStart = nil }
+                            }
                         }
                         TimelineView(.periodic(from: .now, by: 0.5)) { context in
                             Text(DesktopPetController.shared.typingCompanionStatus(at: context.date))
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(.secondary)
                         }
                         Text("点预览查看左右爪交替轻敲。正常输入时，停手约 1.5 秒后小熊猫会抬头，5 秒后收起键盘。")

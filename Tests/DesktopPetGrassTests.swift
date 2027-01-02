@@ -20,7 +20,15 @@ final class DesktopPetGrassTests: XCTestCase {
         XCTAssertEqual(start.lift, -DesktopPetGrass.hiddenSink, accuracy: 0.001, "从草里冒出来")
         XCTAssertEqual(up.lift, -DesktopPetGrass.peekSink, accuracy: 0.001)
         XCTAssertEqual(up.grass, .low, "冒头时前景草压矮")
-        XCTAssertTrue(up.image.hasPrefix("pet-sprite-front-wave-"), "挥爪")
+        XCTAssertTrue(up.image.hasPrefix("pet-sprite-front-sit-"))
+        XCTAssertEqual(up.wobble, 0, accuracy: 0.001)
+        for activity in [state.activity, .jump(since: t0), .cheer(until: t0.addingTimeInterval(2))] {
+            var pet = state
+            pet.activity = activity
+            let mid = DesktopPetBrain.pose(pet, now: t0.addingTimeInterval(0.275), style: .curl, edge: .bottom)
+            XCTAssertGreaterThan(mid.wobble, 3.9)
+            XCTAssertTrue(mid.image.hasPrefix("pet-sprite-front-sit-"))
+        }
     }
 
     func testSleepCurlsUpInGrass() {

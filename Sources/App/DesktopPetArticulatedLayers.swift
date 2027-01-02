@@ -65,7 +65,7 @@ final class DesktopPetArticulatedLayers {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        if let keyboard, let image, let parent = base.superlayer, size.width > 0, size.height > 0 {
+        if let keyboard, let parent = base.superlayer, size.width > 0, size.height > 0 {
             hide()
             base.isHidden = true
             if let frames = DesktopPetTypingArt.frames {
@@ -73,9 +73,11 @@ final class DesktopPetArticulatedLayers {
                 plush?.show(keyboard.spritePose, frames: frames, size: size, scale: contentsScale)
                 return
             }
-            if typingLayers == nil { typingLayers = DesktopPetKeyboardLayers(parent: parent) }
-            typingLayers?.show(keyboard, image: image, size: size, scale: contentsScale)
-            return
+            if let image {
+                if typingLayers == nil { typingLayers = DesktopPetKeyboardLayers(parent: parent) }
+                typingLayers?.show(keyboard, image: image, size: size, scale: contentsScale)
+                return
+            }
         }
         plush?.root.isHidden = true
         typingLayers?.root.isHidden = true

@@ -244,6 +244,13 @@ struct DesktopPetKeyboardFrame: Equatable, Sendable {
         0.092 - 0.009 * pawPressure(left: left)
     }
 
+    /// 键盘是独立的全身姿势，不能继承草丛下沉、举爪或趴睡的变形。
+    var bodyPose: DesktopPetPose {
+        var pose = DesktopPetPose(image: DesktopPetStrip.frontSit.imageName(0), height: 76)
+        apply(to: &pose)
+        return pose
+    }
+
     func apply(to pose: inout DesktopPetPose) {
         pose.grass = nil
         pose.wobble = 0
@@ -266,7 +273,7 @@ extension DesktopPetBrain {
         case .sit: return state
         case .idle(let until):
             if until >= now.addingTimeInterval(1) { return state }
-        case .walk, .edgePause, .sleep, .curl, .peek, .droop, .stretch, .yawn:
+        case .walk, .edgePause, .sleep, .curl, .peek, .droop, .stretch, .yawn, .jump, .cheer:
             next.since = now
         default: return nil
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 小熊猫身边的草丛：屏幕下边缘平时藏在草里只露耳朵，点一下冒头挥爪，久了趴进草里；
+/// 小熊猫身边的草丛：屏幕下边缘平时藏在草里只露耳朵，点一下冒头轻歪头，久了趴进草里；
 /// 程序坞上待着时脚边一小丛。走、跑、跳、叼着的时候没有草。
 /// 草分前后两层：`back` 在小熊猫身后，`front` 挡在身前。素材是用户画的毛绒草（768 画布，草根在脚线），
 /// 和小熊猫帧同一缩放裁成 @2x，草根贴图底，横向以小熊猫为中。
@@ -16,7 +16,7 @@ public enum DesktopPetGrass: Equatable, Sendable {
     public static let swayPeriod: Double = 2.4
     /// 藏身时往草里沉多少（点，乘大小设置）：耳朵尖刚好露出前景草。
     public static let hiddenSink: Double = 18
-    /// 冒头挥爪时还沉多少：脚和尾巴根留在草里。
+    /// 冒头时还沉多少：脚和尾巴根留在草里。
     public static let peekSink: Double = 7
     /// 从藏着到冒出来、缩回去用多久。
     public static let riseDuration: TimeInterval = 0.28
@@ -41,7 +41,7 @@ public enum DesktopPetGrass: Equatable, Sendable {
 }
 
 extension DesktopPetBrain {
-    /// 屏幕下边缘（蜷着那种）在草里：歇着藏身只露耳朵（耳朵偶尔抖），被点、来了事冒头挥爪，
+    /// 屏幕下边缘（蜷着那种）在草里：歇着藏身只露耳朵（耳朵偶尔抖），被点、来了事冒头，
     /// 坐着、哈欠、伸懒腰时冒出来压矮草，睡着趴进草里；走、跳等有方向的动作没有草，按侧面画。
     static func grassPose(_ state: DesktopPetState, now: Date, scale: Double) -> DesktopPetPose {
         let elapsed = max(0, now.timeIntervalSince(state.since))
@@ -56,7 +56,10 @@ extension DesktopPetBrain {
             hidden.grass = t < 0.5 ? .low : .tall
             return hidden
         case .peek, .jump, .cheer, .celebrate:
-            hidden = DesktopPetPose(image: DesktopPetStrip.frontWave.imageName(Int(elapsed * 3)))
+            // 经过、点按或摸头时只歪头一次，避免两张高举爪帧循环切换。
+            let tilt = sin(.pi * min(1, elapsed / 0.55))
+            hidden = DesktopPetPose(image: DesktopPetStrip.frontSit.imageName(DesktopPetHug.idleFrame(time: time)),
+                                    wobble: 4 * tilt)
             let t = min(1, elapsed / DesktopPetGrass.riseDuration)
             hidden.lift = -(DesktopPetGrass.hiddenSink - (DesktopPetGrass.hiddenSink - DesktopPetGrass.peekSink) * t)
             hidden.grass = t < 0.5 ? .tall : .low
