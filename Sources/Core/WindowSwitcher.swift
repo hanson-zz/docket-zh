@@ -548,10 +548,14 @@ public enum WindowSwitcherSearch {
     public static func filter(_ query: String, indexes: [Index]) -> [Int] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return Array(indexes.indices) }
-        return indexes.enumerated()
-            .compactMap { offset, index in score(q, index).map { (offset, $0) } }
-            .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 < $1.0 }
-            .map(\.0)
+        let matches: [(offset: Int, score: Int)] = indexes.enumerated().compactMap { offset, index in
+            guard let score = score(q, index) else { return nil }
+            return (offset: offset, score: score)
+        }
+        let ordered = matches.sorted { lhs, rhs in
+            lhs.score == rhs.score ? lhs.offset < rhs.offset : lhs.score < rhs.score
+        }
+        return ordered.map(\.offset)
     }
 }
 
